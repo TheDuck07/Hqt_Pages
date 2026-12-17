@@ -211,6 +211,67 @@
     .letter-card { background: #0c0d0c; border: 1.5px solid var(--stage-hairline); border-radius: 8px; padding: 10px 12px; }
     .letter-card.is-unread { border-color: var(--brand-gold); }
     .letter-card p { margin-top: 4px; font-size: 0.9rem; color: #e2e7e0; }
+
+    /* Selected Placed Item Action Bar */
+    .selected-item-bar {
+      width: 100%;
+      margin-top: 12px;
+      background: #1c1f1c;
+      border: 2px solid var(--brand-gold);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Character Customizer Modal */
+    .char-custom-grid {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .char-preview-box {
+      background: #0c0d0c;
+      border: 3px solid var(--brand-gold);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    #char-preview-canvas {
+      width: 112px;
+      height: 112px;
+      image-rendering: pixelated;
+    }
+    .char-options-col { display: flex; flex-direction: column; gap: 12px; }
+    .char-opt-group { display: flex; flex-direction: column; gap: 6px; }
+    .char-opt-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .char-chip {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 6px 10px;
+      border: 1.5px solid var(--stage-hairline);
+      background: #0c0d0c;
+      color: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .char-chip.is-active {
+      background: var(--brand-gold);
+      color: #0c0d0c;
+      border-color: var(--brand-gold);
+      font-weight: 700;
+    }
+
+    @media (max-width: 560px) {
+      .char-custom-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body class="theme-gold">
@@ -233,9 +294,10 @@
         <div class="isla-nav-group">
           <button type="button" class="px-btn px-btn-pine" id="btn-go-plaza">LA PLAZA</button>
           <button type="button" class="px-btn" id="btn-go-myhouse">MI CASA</button>
+          <button type="button" class="px-btn px-btn-dark" id="btn-open-customizer">PERSONAJE</button>
           <button type="button" class="px-btn px-btn-red" id="btn-open-mailbox">BUZÓN (0)</button>
         </div>
-        <span class="mono-label" style="color:var(--stage-muted); font-size:0.68rem;">CLIC O WASD PARA CAMINAR</span>
+        <span class="mono-label" style="color:var(--stage-muted); font-size:0.68rem;">CLIC O WASD · TECLA R PARA ROTAR</span>
       </div>
 
       <!-- Crisp 16-bit Pixel Art Canvas -->
@@ -249,6 +311,16 @@
         <button type="button" class="px-btn" id="btn-visit-send-letter">ENVIAR CARTA A ESTA CASA</button>
       </div>
 
+      <!-- Selected Placed Item Edit Bar (Rotate / Move / Delete) -->
+      <div class="selected-item-bar" id="selected-item-bar" hidden>
+        <span class="mono-label text-gold">SELECCIONADO: <strong id="selected-item-name">OBJETO</strong></span>
+        <div class="isla-nav-group">
+          <button type="button" class="px-btn" id="btn-placed-rotate">ROTAR</button>
+          <button type="button" class="px-btn px-btn-pine" id="btn-placed-move">MOVER</button>
+          <button type="button" class="px-btn px-btn-red" id="btn-placed-delete">ELIMINAR</button>
+        </div>
+      </div>
+
       <!-- House Decorator Panel (Visible inside MI CASA) -->
       <div class="decorator-panel" id="house-decorator-panel" hidden>
         <div class="decorator-tabs">
@@ -258,7 +330,10 @@
             <button type="button" class="cat-tab" data-cat="consolas">CONSOLAS</button>
             <button type="button" class="cat-tab" data-cat="juguetes">JUGUETES</button>
           </div>
-          <button type="button" class="px-btn px-btn-dark" id="btn-erase-mode">QUITAR OBJETO</button>
+          <div class="isla-nav-group">
+            <button type="button" class="px-btn" id="btn-rotate-preview">ROTAR [R]</button>
+            <button type="button" class="px-btn px-btn-dark" id="btn-cancel-place">SOLTAR</button>
+          </div>
         </div>
         <div class="pixel-catalog-grid" id="pixel-catalog-grid"></div>
       </div>
@@ -270,6 +345,26 @@
       </div>
     </div>
   </main>
+
+  <!-- Character Customizer Modal -->
+  <div id="customizer-modal" class="mailbox-backdrop" hidden>
+    <div class="mailbox-card">
+      <div class="mailbox-header">
+        <h2 class="mailbox-title">PERSONALIZAR PERSONAJE</h2>
+        <button type="button" class="px-btn px-btn-red" id="btn-close-customizer">X</button>
+      </div>
+
+      <div class="char-custom-grid">
+        <div class="char-preview-box">
+          <canvas id="char-preview-canvas" width="56" height="56"></canvas>
+          <span class="mono-label text-gold">VISTA PIXEL</span>
+        </div>
+        <div class="char-options-col" id="char-options-col"></div>
+      </div>
+
+      <button type="button" class="px-btn px-btn-pine" id="btn-save-character">GUARDAR PERSONAJE</button>
+    </div>
+  </div>
 
   <!-- Mailbox & Send Letters Modal -->
   <div id="mailbox-modal" class="mailbox-backdrop" hidden>
@@ -295,8 +390,8 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="../supabase-config.js?v=13"></script>
-  <script src="./game-shell.js?v=13"></script>
-  <script src="./isla-pixel.js?v=13"></script>
+  <script src="../supabase-config.js?v=14"></script>
+  <script src="./game-shell.js?v=14"></script>
+  <script src="./isla-pixel.js?v=14"></script>
 </body>
 </html>
