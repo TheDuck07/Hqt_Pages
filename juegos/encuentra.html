@@ -8,8 +8,143 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css?v=9" />
-  <link rel="stylesheet" href="./game-shell.css?v=9" />
+  <link rel="stylesheet" href="../styles.css?v=10" />
+  <link rel="stylesheet" href="./game-shell.css?v=10" />
+  <style>
+    .shell-table {
+      position: relative;
+      width: 100%;
+      height: 330px;
+      background: linear-gradient(180deg, #e8ecef 0%, #dce1e6 68%, #c6cdd4 68%, #b3bcc6 100%);
+      border: 4px solid #0C0D0C;
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.08);
+    }
+
+    .shell-round-pill {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0C0D0C;
+      color: var(--brand-gold);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      z-index: 20;
+      white-space: nowrap;
+    }
+
+    .cup-unit {
+      position: absolute;
+      bottom: 42px;
+      width: var(--cup-w, 118px);
+      height: var(--cup-h, 138px);
+      transform: translateX(-50%);
+      transition: left var(--swap-ms, 380ms) cubic-bezier(0.45, 0.05, 0.55, 0.95);
+      cursor: default;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .cup-unit.is-pickable {
+      cursor: pointer;
+    }
+    .cup-unit.is-pickable:hover .cup-shell-svg {
+      transform: translateY(-8px) scale(1.04);
+      filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.25));
+    }
+
+    .cup-unit.is-arc-up {
+      z-index: 12;
+    }
+    .cup-unit.is-arc-up .cup-shell-wrap {
+      transform: translateY(-22px);
+    }
+    .cup-unit.is-arc-down .cup-shell-wrap {
+      transform: translateY(14px);
+    }
+
+    .cup-shadow {
+      position: absolute;
+      bottom: -8px;
+      left: 12%;
+      width: 76%;
+      height: 16px;
+      background: rgba(12, 13, 12, 0.22);
+      border-radius: 50%;
+      z-index: 1;
+    }
+
+    .cup-under-item {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 68%;
+      height: auto;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+    }
+
+    .cup-unit.is-lifted .cup-under-item {
+      opacity: 1;
+    }
+
+    .cup-shell-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cup-unit.is-lifted .cup-shell-wrap {
+      transform: translateY(-72%);
+    }
+
+    .cup-shell-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 0.18s ease, filter 0.18s ease;
+      filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.18));
+    }
+
+    .cup-empty-x {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 2.2rem;
+      color: var(--brand-red);
+      text-shadow: 0 2px 0 #0C0D0C;
+    }
+
+    .shell-meta-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      color: var(--stage-muted);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .shell-table { height: 265px; }
+      .cup-unit { bottom: 30px; }
+    }
+  </style>
 </head>
 <body>
   <header class="arcade-topbar">
@@ -21,84 +156,265 @@
   <main class="arcade-main">
     <div class="arcade-hud-bar mono-label">
       <span>PUNTOS: <strong id="mg-live-score">0</strong></span>
-      <span id="mg-live-status">MEMORIZA DÓNDE ESTÁ PATO</span>
-      <span>RONDA: <strong id="mg-live-timer">1/4</strong></span>
+      <span id="mg-live-status">LISTO PARA JUGAR</span>
+      <span>TIEMPO: <strong id="mg-live-timer">00:00</strong></span>
     </div>
 
-    <div class="arcade-stage-card" id="arcade-stage"></div>
+    <div class="arcade-stage-card" id="arcade-stage">
+      <div class="arcade-finish-box">
+        <div class="arcade-finish-trophy">🦆</div>
+        <div class="arcade-finish-score">ENCUENTRA A PATO</div>
+        <p class="arcade-finish-msg">
+          Sigue el vaso donde se esconde Pato. Empieza con <strong>2 vasos</strong> y sube hasta <strong>6 vasos</strong> cada vez más rápido. ¡Un solo error y pierdes! Cuanto más dures, más puntos ganas.
+        </p>
+        <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-game">COMENZAR →</button>
+      </div>
+    </div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="../supabase-config.js?v=9"></script>
-  <script src="./game-shell.js?v=9"></script>
+  <script src="../supabase-config.js?v=10"></script>
+  <script src="./game-shell.js?v=10"></script>
   <script>
     (() => {
+      'use strict';
+
       const stage = document.getElementById('arcade-stage');
       const scoreEl = document.getElementById('mg-live-score');
       const statusEl = document.getElementById('mg-live-status');
       const timerEl = document.getElementById('mg-live-timer');
 
-      let round = 1, score = 0, patoPos = 0, canClick = false, hideTimeout = null;
+      let round = 1;
+      let score = 0;
+      let elapsedSeconds = 0;
+      let survivalClock = null;
+      let isPlaying = false;
+      let canPick = false;
+      let duckCupIndex = 0;
+      let cupElements = [];
+      let slotOrder = []; // slotOrder[slotIdx] = cupIdx
 
-      function startRound() {
-        clearTimeout(hideTimeout);
-        canClick = false;
-        patoPos = Math.floor(Math.random() * 9);
-        timerEl.textContent = `${round}/4`;
-        statusEl.textContent = `RONDA ${round}/4 · ¡MEMORIZA DÓNDE ESTÁ PATO!`;
-        stage.innerHTML = `<div class="memory-grid">${Array.from({ length: 9 }, (_, i) => `<button type="button" class="mem-tile ${i === patoPos ? 'is-flipped' : ''}" data-pos="${i}">${i === patoPos ? '🦆' : '🎄'}</button>`).join('')}</div>`;
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-        hideTimeout = setTimeout(() => {
-          stage.querySelectorAll('.mem-tile').forEach((t) => {
-            t.classList.remove('is-flipped');
-            t.textContent = '?';
+      function createCupSVG() {
+        return `
+          <svg class="cup-shell-svg" viewBox="0 0 120 135" xmlns="http://www.w3.org/2000/svg">
+            <!-- Blue Pou-style Cup Body -->
+            <path d="M24 22 L96 22 L112 114 C112 124, 8 124, 8 114 Z" fill="#0B84F3" stroke="#0C0D0C" stroke-width="5" stroke-linejoin="round"/>
+            <!-- Top Rim -->
+            <ellipse cx="60" cy="22" rx="36" ry="11" fill="#2A9DFF" stroke="#0C0D0C" stroke-width="5"/>
+            <!-- Highlight Stripe -->
+            <path d="M32 34 L22 106" stroke="rgba(255,255,255,0.38)" stroke-width="7" stroke-linecap="round"/>
+            <!-- Bottom Lip -->
+            <path d="M8 114 C8 124, 112 124, 112 114" fill="none" stroke="#0C0D0C" stroke-width="5"/>
+          </svg>
+        `;
+      }
+
+      function createDuckSVG() {
+        return `
+          <svg width="68" height="68" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="48" cy="68" rx="34" ry="22" fill="#FFD65A" stroke="#0C0D0C" stroke-width="5"/>
+            <path d="M16 62 L8 50 L24 56 Z" fill="#FFD65A" stroke="#0C0D0C" stroke-width="5" stroke-linejoin="round"/>
+            <circle cx="62" cy="36" r="20" fill="#FFD65A" stroke="#0C0D0C" stroke-width="5"/>
+            <path d="M78 34 C90 32, 95 38, 92 43 C88 47, 79 46, 76 42 Z" fill="#FF7A1A" stroke="#0C0D0C" stroke-width="4"/>
+            <circle cx="67" cy="31" r="4" fill="#0C0D0C"/>
+            <circle cx="68.5" cy="29.5" r="1.4" fill="#FFFFFF"/>
+          </svg>
+        `;
+      }
+
+      function formatClock(sec) {
+        return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+      }
+
+      function getSlotPercent(slotIdx, numCups) {
+        const margin = numCups >= 6 ? 10 : numCups >= 5 ? 12 : 16;
+        const usable = 100 - margin * 2;
+        if (numCups === 1) return 50;
+        return margin + (usable * slotIdx) / (numCups - 1);
+      }
+
+      function getCupDimensions(numCups) {
+        const isSmall = window.innerWidth < 600;
+        if (isSmall) {
+          const w = numCups <= 3 ? 84 : numCups === 4 ? 72 : numCups === 5 ? 60 : 52;
+          return { w, h: Math.round(w * 1.15) };
+        }
+        const w = numCups <= 3 ? 124 : numCups === 4 ? 112 : numCups === 5 ? 98 : 86;
+        return { w, h: Math.round(w * 1.15) };
+      }
+
+      function playSwapWhoosh() {
+        window.HQTGameShell.playTone(300 + Math.random() * 140, 0.06, 'sine', 0.07);
+      }
+
+      function playQuack() {
+        window.HQTGameShell.playTone(680, 0.07, 'triangle', 0.14);
+        setTimeout(() => window.HQTGameShell.playTone(860, 0.09, 'triangle', 0.14), 65);
+      }
+
+      async function runRound() {
+        if (!isPlaying) return;
+        canPick = false;
+
+        // Progressive cups: Round 1 = 2, Round 2 = 3, Round 3 = 4, Round 4 = 5, Round 5+ = 6!
+        const numCups = Math.min(6, round + 1);
+        const swapsCount = 3 + round * 2;
+        const swapMs = Math.max(155, 470 - round * 34);
+        const dims = getCupDimensions(numCups);
+
+        statusEl.textContent = `RONDA ${round} · ${numCups} VASOS · ¡MEMORIZA A PATO!`;
+
+        stage.innerHTML = `
+          <div class="shell-table" id="shell-table">
+            <div class="shell-round-pill">RONDA ${round} · ${numCups} VASOS · VELOCIDAD x${(1 + (round - 1) * 0.25).toFixed(2)}</div>
+          </div>
+          <div class="shell-meta-row mono-label">
+            <span>UN ERROR = FIN DEL JUEGO</span>
+            <span>+${50 + round * 20} PTS POR RONDA + BONUS DE TIEMPO</span>
+          </div>
+        `;
+
+        const table = document.getElementById('shell-table');
+        duckCupIndex = Math.floor(Math.random() * numCups);
+        cupElements = [];
+        slotOrder = [];
+
+        for (let i = 0; i < numCups; i++) {
+          slotOrder.push(i);
+          const cup = document.createElement('div');
+          cup.className = 'cup-unit';
+          cup.style.setProperty('--cup-w', `${dims.w}px`);
+          cup.style.setProperty('--cup-h', `${dims.h}px`);
+          cup.style.setProperty('--swap-ms', `${swapMs}ms`);
+          cup.style.left = `${getSlotPercent(i, numCups)}%`;
+          cup.dataset.cupIdx = String(i);
+          cup.innerHTML = `
+            <div class="cup-shadow"></div>
+            <div class="cup-under-item">${i === duckCupIndex ? createDuckSVG() : '<span class="cup-empty-x">✕</span>'}</div>
+            <div class="cup-shell-wrap">${createCupSVG()}</div>
+          `;
+          cup.addEventListener('click', () => handlePick(i));
+          table.appendChild(cup);
+          cupElements.push(cup);
+        }
+
+        // 1. Reveal Pato under his cup
+        await wait(280);
+        if (!isPlaying) return;
+        cupElements[duckCupIndex].classList.add('is-lifted');
+        playQuack();
+        await wait(Math.max(550, 1050 - round * 55));
+        if (!isPlaying) return;
+
+        // 2. Drop cup over Pato
+        cupElements[duckCupIndex].classList.remove('is-lifted');
+        await wait(340);
+        if (!isPlaying) return;
+
+        // 3. Shuffle cups!
+        statusEl.textContent = `RONDA ${round} · ¡SIGUE EL VASO DE PATO!`;
+        for (let s = 0; s < swapsCount; s++) {
+          if (!isPlaying) return;
+          const slotA = Math.floor(Math.random() * numCups);
+          let slotB = Math.floor(Math.random() * numCups);
+          while (slotB === slotA) slotB = Math.floor(Math.random() * numCups);
+
+          const cupAIdx = slotOrder[slotA];
+          const cupBIdx = slotOrder[slotB];
+          const cupA = cupElements[cupAIdx];
+          const cupB = cupElements[cupBIdx];
+
+          cupA.classList.add('is-arc-up');
+          cupB.classList.add('is-arc-down');
+          playSwapWhoosh();
+
+          // Swap slots
+          slotOrder[slotA] = cupBIdx;
+          slotOrder[slotB] = cupAIdx;
+          cupA.style.left = `${getSlotPercent(slotB, numCups)}%`;
+          cupB.style.left = `${getSlotPercent(slotA, numCups)}%`;
+
+          await wait(swapMs + 25);
+          cupA.classList.remove('is-arc-up');
+          cupB.classList.remove('is-arc-down');
+        }
+
+        if (!isPlaying) return;
+        statusEl.textContent = `RONDA ${round} · ¿EN QUÉ VASO ESTÁ PATO?`;
+        cupElements.forEach((c) => c.classList.add('is-pickable'));
+        canPick = true;
+      }
+
+      async function handlePick(cupIdx) {
+        if (!canPick || !isPlaying) return;
+        canPick = false;
+        cupElements.forEach((c) => c.classList.remove('is-pickable'));
+
+        const picked = cupElements[cupIdx];
+        picked.classList.add('is-lifted');
+
+        if (cupIdx === duckCupIndex) {
+          // Correct!
+          playQuack();
+          const roundBonus = 50 + round * 20;
+          score += roundBonus;
+          scoreEl.textContent = score;
+          statusEl.textContent = `✓ ¡ENCONTRASTE A PATO! +${roundBonus} PTS`;
+          await wait(850);
+          round += 1;
+          runRound();
+        } else {
+          // Wrong! Reveal real Pato cup and end game
+          window.HQTGameShell.playTone(210, 0.16, 'sawtooth', 0.16);
+          setTimeout(() => window.HQTGameShell.playTone(150, 0.24, 'sawtooth', 0.18), 130);
+          statusEl.textContent = '✕ ¡FALLASTE! PATO ESTABA EN EL OTRO VASO';
+          await wait(300);
+          cupElements[duckCupIndex].classList.add('is-lifted');
+          isPlaying = false;
+          clearInterval(survivalClock);
+
+          // Survival time bonus: +3 pts per second survived!
+          const timeBonus = elapsedSeconds * 3;
+          const finalScore = score + timeBonus;
+          scoreEl.textContent = finalScore;
+
+          await wait(1100);
+          window.HQTGameShell.renderFinishScreen({
+            stage,
+            statusEl,
+            gameKey: 'encuentra',
+            score: finalScore,
+            message: `Llegaste a la <strong>Ronda ${round}</strong> y duraste <strong>${formatClock(elapsedSeconds)}</strong> (+${timeBonus} PTS por tiempo).`,
+            onReplay: startGame
           });
-          statusEl.textContent = `RONDA ${round}/4 · ¿DÓNDE ESTABA PATO?`;
-          canClick = true;
-        }, Math.max(550, 1200 - round * 150));
-
-        stage.querySelectorAll('.mem-tile').forEach((tile) => {
-          tile.addEventListener('click', () => {
-            if (!canClick) return;
-            canClick = false;
-            if (Number(tile.dataset.pos) === patoPos) {
-              tile.textContent = '🦆';
-              tile.classList.add('is-flipped');
-              score += 55;
-              window.HQTGameShell.playTone(880, 0.12, 'triangle', 0.14);
-            } else {
-              tile.textContent = '✕';
-              window.HQTGameShell.playTone(210, 0.14, 'sawtooth', 0.12);
-            }
-            scoreEl.textContent = score;
-            setTimeout(() => {
-              round += 1;
-              if (round <= 4) startRound();
-              else {
-                window.HQTGameShell.renderFinishScreen({
-                  stage,
-                  statusEl,
-                  gameKey: 'encuentra',
-                  score,
-                  message: '¡Gran memoria encontrando a Pato!',
-                  onReplay: startGame
-                });
-              }
-            }, 650);
-          });
-        });
+        }
       }
 
       function startGame() {
+        clearInterval(survivalClock);
         round = 1;
         score = 0;
+        elapsedSeconds = 0;
+        isPlaying = true;
         scoreEl.textContent = '0';
-        startRound();
+        timerEl.textContent = '00:00';
+
+        survivalClock = setInterval(() => {
+          if (!isPlaying) return;
+          elapsedSeconds += 1;
+          timerEl.textContent = formatClock(elapsedSeconds);
+          // Live time points feel rewarding
+          scoreEl.textContent = score + elapsedSeconds * 3;
+        }, 1000);
+
+        runRound();
       }
 
       document.addEventListener('DOMContentLoaded', async () => {
         await window.HQTGameShell.initSession();
-        startGame();
+        document.getElementById('btn-start-game').addEventListener('click', startGame);
       });
     })();
   </script>
