@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HQT — 02 · ISLA NAVIDEÑA</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon-tree.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css?v=9" />
+  <link rel="stylesheet" href="./game-shell.css?v=9" />
+</head>
+<body>
+  <header class="arcade-topbar">
+    <a href="../index.html#minijuegos" class="arcade-back-btn">← VOLVER A NAVIDAD</a>
+    <div class="arcade-brand-title">02 · ISLA NAVIDEÑA</div>
+    <span class="arcade-user-pill" id="arcade-user-pill">INVITADO</span>
+  </header>
+
+  <main class="arcade-main">
+    <div class="arcade-hud-bar mono-label">
+      <span>PUNTOS: <strong id="mg-live-score">0</strong></span>
+      <span id="mg-live-status">CONSTRUYE TU CASA NAVIDEÑA</span>
+      <span>ELEMENTOS: <strong id="mg-live-timer">0/6</strong></span>
+    </div>
+
+    <div class="arcade-stage-card" id="arcade-stage"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="../supabase-config.js?v=9"></script>
+  <script src="./game-shell.js?v=9"></script>
+  <script>
+    (() => {
+      const stage = document.getElementById('arcade-stage');
+      const scoreEl = document.getElementById('mg-live-score');
+      const statusEl = document.getElementById('mg-live-status');
+      const timerEl = document.getElementById('mg-live-timer');
+
+      const catalog = [
+        { id: 'cabana', icon: '🏠', name: 'Cabaña Base' },
+        { id: 'arbol', icon: '🎄', name: 'Árbol Gigante' },
+        { id: 'nieve', icon: '⛄', name: 'Muñeco Nieve' },
+        { id: 'luces', icon: '✨', name: 'Luces LED' },
+        { id: 'reno', icon: '🦌', name: 'Reno Guardián' },
+        { id: 'regalos', icon: '🎁', name: 'Montaña Regalos' }
+      ];
+      let built = new Set();
+
+      function renderIsland() {
+        const icons = catalog.filter((c) => built.has(c.id)).map((c) => c.icon).join(' ') || '🏝️ (Isla vacía)';
+        const pts = built.size * 30;
+        scoreEl.textContent = pts;
+        timerEl.textContent = `${built.size}/${catalog.length}`;
+
+        stage.innerHTML = `
+          <div style="width:100%; max-width:520px; text-align:center;">
+            <div class="island-preview">${icons}</div>
+            <div class="island-grid" style="margin:18px auto 0;">
+              ${catalog
+                .map(
+                  (c) => `
+                <button type="button" class="island-item-btn ${built.has(c.id) ? 'is-bought' : ''}" data-item="${c.id}">
+                  <span style="font-size:2rem;">${c.icon}</span>
+                  <span class="mono-label">${c.name}</span>
+                </button>
+              `
+                )
+                .join('')}
+            </div>
+            <button type="button" class="arcade-btn arcade-btn-gold" id="btn-save-island" style="margin-top:22px;">GUARDAR MI ISLA (+${pts} PTS)</button>
+          </div>
+        `;
+
+        stage.querySelectorAll('[data-item]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.item;
+            if (built.has(id)) built.delete(id);
+            else built.add(id);
+            window.HQTGameShell.playTone(660, 0.09, 'triangle', 0.12);
+            renderIsland();
+          });
+        });
+
+        document.getElementById('btn-save-island').addEventListener('click', async () => {
+          await window.HQTGameShell.saveIslandItems([...built]);
+          window.HQTGameShell.renderFinishScreen({
+            stage,
+            statusEl,
+            gameKey: 'isla',
+            score: built.size * 30,
+            message: `Construiste tu Isla Navideña con ${built.size}/${catalog.length} elementos.`,
+            onReplay: renderIsland
+          });
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        await window.HQTGameShell.initSession();
+        built = new Set(window.HQTGameShell.getIslandItems());
+        renderIsland();
+      });
+    })();
+  </script>
+</body>
+</html>

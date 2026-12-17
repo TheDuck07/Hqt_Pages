@@ -1,0 +1,147 @@
+/* =========================================================
+   HQT ARCADE — SHARED SUPABASE SCORE & AUDIO HELPER
+========================================================= */
+'use strict';
+
+window.HQTGameShell = (() => {
+  const LOCAL_CACHE_KEY = 'estaciones_navidad_local_v5';
+  const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+  let authUser = null;
+  let userProfile = null;
+  let audioCtx = null;
+
+  function playTone(freq, duration = 0.14, type = 'triangle', vol = 0.15) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx || !freq) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function playWinFanfare() {
+    playTone(523.25, 0.12, 'triangle', 0.16);
+    setTimeout(() => playTone(659.25, 0.12, 'triangle', 0.16), 90);
+    setTimeout(() => playTone(783.99, 0.14, 'triangle', 0.18), 180);
+    setTimeout(() => playTone(1046.5, 0.28, 'sine', 0.2), 270);
+  }
+
+  function loadLocalPrefs() {
+    try { return JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}'); }
+    catch { return {}; }
+  }
+
+  function saveLocalPrefs(prefs) {
+    try { localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(prefs)); }
+    catch { /* ignore */ }
+  }
+
+  async function initSession() {
+    const pill = document.getElementById('arcade-user-pill');
+    if (sb) {
+      const { data } = await sb.auth.getSession();
+      authUser = data && data.session ? data.session.user : null;
+      if (authUser) {
+        const { data: prof } = await sb.from('profiles').select('*').eq('id', authUser.id).maybeSingle();
+        userProfile = prof;
+        if (pill && prof) {
+          pill.textContent = `${prof.avatar || '🎅'} ${prof.username.toUpperCase()}`;
+        }
+      }
+    }
+    return { authUser, userProfile };
+  }
+
+  function getBestScore(gameKey) {
+    if (userProfile && userProfile.best_scores) {
+      return Number(userProfile.best_scores[gameKey]) || 0;
+    }
+    const prefs = loadLocalPrefs();
+    return Number((prefs.guestBestScores && prefs.guestBestScores[gameKey]) || 0);
+  }
+
+  function getIslandItems() {
+    if (userProfile && Array.isArray(userProfile.island_items)) return userProfile.island_items;
+    const prefs = loadLocalPrefs();
+    return Array.isArray(prefs.guestIslandItems) ? prefs.guestIslandItems : [];
+  }
+
+  async function saveIslandItems(items) {
+    if (sb && authUser && userProfile) {
+      const { data } = await sb
+        .from('profiles')
+        .update({ island_items: items })
+        .eq('id', authUser.id)
+        .select()
+        .single();
+      if (data) userProfile = data;
+    } else {
+      const prefs = loadLocalPrefs();
+      prefs.guestIslandItems = items;
+      saveLocalPrefs(prefs);
+    }
+  }
+
+  async function saveScore(gameKey, score) {
+    const prevBest = getBestScore(gameKey);
+    const isRecord = score > prevBest;
+
+    if (sb && authUser && userProfile) {
+      const nextPts = (Number(userProfile.extra_pts) || 0) + score;
+      const nextBest = { ...(userProfile.best_scores || {}) };
+      if (isRecord) nextBest[gameKey] = score;
+      const { data } = await sb
+        .from('profiles')
+        .update({ extra_pts: nextPts, best_scores: nextBest })
+        .eq('id', authUser.id)
+        .select()
+        .single();
+      if (data) userProfile = data;
+    } else {
+      const prefs = loadLocalPrefs();
+      prefs.guestExtraPts = (Number(prefs.guestExtraPts) || 0) + score;
+      prefs.guestBestScores = { ...(prefs.guestBestScores || {}) };
+      if (isRecord) prefs.guestBestScores[gameKey] = score;
+      saveLocalPrefs(prefs);
+    }
+
+    return { isRecord, best: Math.max(prevBest, score) };
+  }
+
+  async function renderFinishScreen({ stage, statusEl, gameKey, score, message, onReplay }) {
+    const { isRecord } = await saveScore(gameKey, score);
+    if (statusEl) statusEl.textContent = 'PARTIDA TERMINADA';
+    playWinFanfare();
+    stage.innerHTML = `
+      <div class="arcade-finish-box">
+        <div class="arcade-finish-trophy">🏆</div>
+        <div class="arcade-finish-score">${score} PUNTOS</div>
+        <p class="arcade-finish-msg">${message} ${isRecord ? '<strong>¡Nuevo récord guardado!</strong>' : ''}</p>
+        <div class="arcade-finish-actions">
+          <button type="button" class="arcade-btn arcade-btn-gold" id="arcade-replay-btn">JUGAR OTRA VEZ</button>
+          <a href="../index.html#minijuegos" class="arcade-btn arcade-btn-outline">← VOLVER A NAVIDAD</a>
+        </div>
+      </div>
+    `;
+    document.getElementById('arcade-replay-btn').addEventListener('click', onReplay);
+  }
+
+  return {
+    initSession,
+    playTone,
+    playWinFanfare,
+    getBestScore,
+    getIslandItems,
+    saveIslandItems,
+    saveScore,
+    renderFinishScreen
+  };
+})();

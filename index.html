@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <!-- Ambient Snowfall Layer -->
@@ -433,7 +433,7 @@
             <h3>RÁPIDOS PERO TONOTOS</h3>
             <p>Trivia y minijuegos cada vez mas rápidos ¿Podrás con la velocidad del rayo?</p>
             <div class="mg-footer">
-              <button type="button" class="mg-play-link" data-play-game="rapidos">JUGAR AHORA →</button>
+              <a href="./juegos/rapidos.html" class="mg-play-link">JUGAR AHORA →</a>
               <span class="mono-label">WEB ARCADE</span>
             </div>
           </article>
@@ -446,7 +446,7 @@
             <h3>ISLA NAVIDEÑA</h3>
             <p>Contruye tu propia casa navideña con tus puntos acumulados</p>
             <div class="mg-footer">
-              <button type="button" class="mg-play-link" data-play-game="isla">JUGAR AHORA →</button>
+              <a href="./juegos/isla.html" class="mg-play-link">JUGAR AHORA →</a>
               <span class="mono-label">WEB ARCADE</span>
             </div>
           </article>
@@ -459,7 +459,7 @@
             <h3>ADIVINA EL TEMA</h3>
             <p>Adivina la canción y pon su nombre</p>
             <div class="mg-footer">
-              <button type="button" class="mg-play-link" data-play-game="adivina">JUGAR AHORA →</button>
+              <a href="./juegos/adivina.html" class="mg-play-link">JUGAR AHORA →</a>
               <span class="mono-label">WEB ARCADE</span>
             </div>
           </article>
@@ -472,7 +472,7 @@
             <h3>ESQUIVA A PATO</h3>
             <p>Salta obstáculos invernales y sobrevive el mayor tiempo posible en la pista.</p>
             <div class="mg-footer">
-              <button type="button" class="mg-play-link" data-play-game="esquiva">JUGAR AHORA →</button>
+              <a href="./juegos/esquiva.html" class="mg-play-link">JUGAR AHORA →</a>
               <span class="mono-label">WEB ARCADE</span>
             </div>
           </article>
@@ -485,7 +485,7 @@
             <h3>ENCUENTRA A PATO</h3>
             <p>Encuentra y memoriza donde esta el pato</p>
             <div class="mg-footer">
-              <button type="button" class="mg-play-link" data-play-game="encuentra">JUGAR AHORA →</button>
+              <a href="./juegos/encuentra.html" class="mg-play-link">JUGAR AHORA →</a>
               <span class="mono-label">WEB ARCADE</span>
             </div>
           </article>
@@ -498,7 +498,7 @@
             <h3>GAY</h3>
             <p>...</p>
             <div class="mg-footer">
-              <button type="button" class="mg-play-link text-gold" data-play-game="gay">JUGAR AHORA →</button>
+              <a href="./juegos/gay.html" class="mg-play-link text-gold">JUGAR AHORA →</a>
               <span class="mono-label">WEB ARCADE</span>
             </div>
           </article>
@@ -934,27 +934,6 @@
     </div>
   </section>
 
-  <!-- =========================================================
-       PLAYABLE MINIGAME MODAL
-  ========================================================== -->
-  <div id="minigame-modal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-header">
-        <div>
-          <span class="mono-label text-gold" id="modal-game-kicker">WEB ARCADE NAVIDEÑO</span>
-          <h2 class="modal-title" id="modal-game-title">TÍTULO</h2>
-        </div>
-        <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Cerrar minijuego">✕</button>
-      </div>
-      <div class="modal-stats-bar mono-label">
-        <span>PUNTOS: <strong id="mg-live-score">0</strong></span>
-        <span id="mg-live-status">LISTO PARA JUGAR</span>
-        <span>TIEMPO: <strong id="mg-live-timer">--</strong></span>
-      </div>
-      <div class="modal-game-stage" id="modal-game-stage"></div>
-    </div>
-  </div>
-
   <!-- FULLSCREEN GLITCH TRANSITION OVERLAY (PATO BUG -> SECRETO DVD) -->
   <div id="glitch-transition-overlay" class="glitch-overlay" aria-hidden="true">
     <div class="glitch-scanlines"></div>
@@ -967,8 +946,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="./supabase-config.js?v=8"></script>
-  <script src="./minigame-rapidos.js?v=8"></script>
-  <script src="./app.js?v=8"></script>
+  <script src="./supabase-config.js?v=9"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>

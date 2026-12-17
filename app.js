@@ -1929,7 +1929,6 @@
     initWishWall();
     initMolestarPato();
     initMusicPlayer();
-    initMinigames();
     initAuthView();
     initProfileView();
     initAdminView();

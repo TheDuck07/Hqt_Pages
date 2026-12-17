@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HQT — 01 · RÁPIDOS PERO TONOTOS</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon-tree.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css?v=9" />
+  <link rel="stylesheet" href="./game-shell.css?v=9" />
+</head>
+<body>
+  <header class="arcade-topbar">
+    <a href="../index.html#minijuegos" class="arcade-back-btn">← VOLVER A NAVIDAD</a>
+    <div class="arcade-brand-title">01 · RÁPIDOS PERO TONOTOS</div>
+    <span class="arcade-user-pill" id="arcade-user-pill">INVITADO</span>
+  </header>
+
+  <main class="arcade-main">
+    <div class="arcade-hud-bar mono-label">
+      <span>PUNTOS: <strong id="mg-live-score">0</strong></span>
+      <span id="mg-live-status">LISTO PARA JUGAR</span>
+      <span>TIEMPO: <strong id="mg-live-timer">--</strong></span>
+    </div>
+
+    <div class="arcade-stage-card" id="arcade-stage">
+      <div class="arcade-finish-box">
+        <div class="arcade-finish-trophy">⚡</div>
+        <div class="arcade-finish-score">RÁPIDOS PERO TONOTOS</div>
+        <p class="arcade-finish-msg">Trivia y microjuegos estilo WarioWare cada vez más rápidos. ¿Podrás con la velocidad del rayo?</p>
+        <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-game">COMENZAR AHORA →</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="../supabase-config.js?v=9"></script>
+  <script src="./game-shell.js?v=9"></script>
+  <script src="../minigame-rapidos.js?v=9"></script>
+  <script>
+    (() => {
+      const stage = document.getElementById('arcade-stage');
+      const scoreEl = document.getElementById('mg-live-score');
+      const statusEl = document.getElementById('mg-live-status');
+      const timerEl = document.getElementById('mg-live-timer');
+      let cleanup = null;
+
+      function startGame() {
+        if (cleanup) { cleanup(); cleanup = null; }
+        scoreEl.textContent = '0';
+        cleanup = window.launchRapidosPeroTonotos({
+          stage,
+          scoreEl,
+          statusEl,
+          timerEl,
+          playTone: window.HQTGameShell.playTone,
+          finishMinigame: (key, score, msg) => {
+            if (cleanup) { cleanup(); cleanup = null; }
+            window.HQTGameShell.renderFinishScreen({
+              stage,
+              statusEl,
+              gameKey: key,
+              score,
+              message: msg,
+              onReplay: startGame
+            });
+          }
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        await window.HQTGameShell.initSession();
+        document.getElementById('btn-start-game').addEventListener('click', startGame);
+      });
+    })();
+  </script>
+</body>
+</html>

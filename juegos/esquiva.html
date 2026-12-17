@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HQT — 04 · ESQUIVA A PATO</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon-tree.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css?v=9" />
+  <link rel="stylesheet" href="./game-shell.css?v=9" />
+</head>
+<body>
+  <header class="arcade-topbar">
+    <a href="../index.html#minijuegos" class="arcade-back-btn">← VOLVER A NAVIDAD</a>
+    <div class="arcade-brand-title">04 · ESQUIVA A PATO</div>
+    <span class="arcade-user-pill" id="arcade-user-pill">INVITADO</span>
+  </header>
+
+  <main class="arcade-main">
+    <div class="arcade-hud-bar mono-label">
+      <span>PUNTOS: <strong id="mg-live-score">0</strong></span>
+      <span id="mg-live-status">USA ← → O LOS BOTONES</span>
+      <span>TIEMPO: <strong id="mg-live-timer">16s</strong></span>
+    </div>
+
+    <div class="arcade-stage-card" id="arcade-stage"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="../supabase-config.js?v=9"></script>
+  <script src="./game-shell.js?v=9"></script>
+  <script>
+    (() => {
+      const stage = document.getElementById('arcade-stage');
+      const scoreEl = document.getElementById('mg-live-score');
+      const statusEl = document.getElementById('mg-live-status');
+      const timerEl = document.getElementById('mg-live-timer');
+      let cleanup = null;
+
+      function startGame() {
+        if (cleanup) { cleanup(); cleanup = null; }
+        let px = 45, score = 0, timeLeft = 16;
+        scoreEl.textContent = '0';
+        timerEl.textContent = `${timeLeft}s`;
+        statusEl.textContent = 'USA ← → O LOS BOTONES';
+
+        stage.innerHTML = `
+          <div class="mg-arena" id="dodge-arena" style="height:340px;">
+            <div class="dodge-player" id="dodge-player" style="left:45%;">🎅</div>
+          </div>
+          <div class="dodge-controls">
+            <button type="button" class="arcade-btn arcade-btn-obsidian" id="dodge-left">← IZQUIERDA</button>
+            <button type="button" class="arcade-btn arcade-btn-obsidian" id="dodge-right">DERECHA →</button>
+          </div>
+        `;
+
+        const arena = document.getElementById('dodge-arena');
+        const player = document.getElementById('dodge-player');
+        const move = (dx) => { px = Math.max(4, Math.min(86, px + dx)); player.style.left = `${px}%`; };
+        const keyHandler = (e) => { if (e.key === 'ArrowLeft') move(-10); if (e.key === 'ArrowRight') move(10); };
+        window.addEventListener('keydown', keyHandler);
+        document.getElementById('dodge-left').addEventListener('click', () => move(-12));
+        document.getElementById('dodge-right').addEventListener('click', () => move(12));
+
+        const balls = [];
+        const spawner = setInterval(() => {
+          const b = document.createElement('div');
+          b.className = 'falling-item';
+          b.textContent = Math.random() < 0.4 ? '🦆' : '❄️';
+          const bx = 6 + Math.random() * 84;
+          b.style.left = `${bx}%`;
+          b.style.top = '-30px';
+          arena.appendChild(b);
+          balls.push({ el: b, x: bx, y: -30, speed: 4.8 + Math.random() * 2.6 });
+        }, 460);
+
+        const loop = setInterval(() => {
+          for (let i = balls.length - 1; i >= 0; i--) {
+            const b = balls[i];
+            b.y += b.speed;
+            b.el.style.top = `${b.y}px`;
+            if (b.y > 250 && b.y < 310 && Math.abs(b.x - px) < 11) {
+              b.el.remove();
+              balls.splice(i, 1);
+              score = Math.max(0, score - 25);
+              window.HQTGameShell.playTone(180, 0.14, 'sawtooth', 0.14);
+              scoreEl.textContent = score;
+              continue;
+            }
+            if (b.y > 340) {
+              b.el.remove();
+              balls.splice(i, 1);
+              score += 15;
+              scoreEl.textContent = score;
+            }
+          }
+        }, 30);
+
+        const clock = setInterval(() => {
+          timeLeft -= 1;
+          timerEl.textContent = `${timeLeft}s`;
+          if (timeLeft <= 0) {
+            cleanup();
+            window.HQTGameShell.renderFinishScreen({
+              stage,
+              statusEl,
+              gameKey: 'esquiva',
+              score,
+              message: '¡Sobreviviste a los obstáculos de Pato!',
+              onReplay: startGame
+            });
+          }
+        }, 1000);
+
+        cleanup = () => {
+          window.removeEventListener('keydown', keyHandler);
+          clearInterval(spawner);
+          clearInterval(loop);
+          clearInterval(clock);
+        };
+      }
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        await window.HQTGameShell.initSession();
+        startGame();
+      });
+    })();
+  </script>
+</body>
+</html>

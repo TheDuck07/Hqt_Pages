@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HQT — 03 · ADIVINA EL TEMA</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon-tree.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css?v=9" />
+  <link rel="stylesheet" href="./game-shell.css?v=9" />
+</head>
+<body>
+  <header class="arcade-topbar">
+    <a href="../index.html#minijuegos" class="arcade-back-btn">← VOLVER A NAVIDAD</a>
+    <div class="arcade-brand-title">03 · ADIVINA EL TEMA</div>
+    <span class="arcade-user-pill" id="arcade-user-pill">INVITADO</span>
+  </header>
+
+  <main class="arcade-main">
+    <div class="arcade-hud-bar mono-label">
+      <span>PUNTOS: <strong id="mg-live-score">0</strong></span>
+      <span id="mg-live-status">ESCUCHA Y ADIVINA LA CANCIÓN</span>
+      <span>RONDA: <strong id="mg-live-timer">1/3</strong></span>
+    </div>
+
+    <div class="arcade-stage-card" id="arcade-stage"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="../supabase-config.js?v=9"></script>
+  <script src="./game-shell.js?v=9"></script>
+  <script>
+    (() => {
+      const stage = document.getElementById('arcade-stage');
+      const scoreEl = document.getElementById('mg-live-score');
+      const statusEl = document.getElementById('mg-live-status');
+      const timerEl = document.getElementById('mg-live-timer');
+
+      const songs = [
+        { name: 'Jingle Bells', notes: [659, 659, 659, 0, 659, 659, 659, 0, 659, 784, 523, 587, 659], opts: ['Noche de Paz', 'Jingle Bells', 'Campana sobre Campana', 'Rodolfo el Reno'] },
+        { name: 'Noche de Paz', notes: [392, 440, 392, 329, 0, 392, 440, 392, 329], opts: ['Noche de Paz', 'Feliz Navidad', 'Jingle Bells', 'Los Peces en el Río'] },
+        { name: 'We Wish You a Merry Christmas', notes: [392, 523, 523, 587, 523, 494, 440, 440], opts: ['Burrito Sabanero', 'Noche de Paz', 'We Wish You a Merry Christmas', 'Blanca Navidad'] }
+      ];
+
+      let idx = 0, score = 0;
+
+      function playSnippet(notes) {
+        notes.forEach((f, i) => {
+          if (f > 0) setTimeout(() => window.HQTGameShell.playTone(f, 0.2, 'triangle', 0.16), i * 210);
+        });
+      }
+
+      function renderSong() {
+        const s = songs[idx];
+        timerEl.textContent = `${idx + 1}/${songs.length}`;
+        statusEl.textContent = `CANCIÓN ${idx + 1} DE ${songs.length}`;
+        stage.innerHTML = `
+          <div class="trivia-box">
+            <button type="button" class="arcade-btn arcade-btn-gold" id="btn-replay-melody" style="margin-bottom:22px;">🔊 ESCUCHAR MELODÍA</button>
+            <div class="trivia-opts">
+              ${s.opts.map((o) => `<button type="button" class="trivia-opt" data-song="${o}">${o}</button>`).join('')}
+            </div>
+          </div>
+        `;
+        playSnippet(s.notes);
+        document.getElementById('btn-replay-melody').addEventListener('click', () => playSnippet(s.notes));
+        stage.querySelectorAll('[data-song]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (btn.dataset.song === s.name) {
+              score += 70;
+              window.HQTGameShell.playTone(880, 0.12, 'triangle', 0.14);
+            } else {
+              window.HQTGameShell.playTone(210, 0.14, 'sawtooth', 0.12);
+            }
+            scoreEl.textContent = score;
+            idx += 1;
+            if (idx < songs.length) renderSong();
+            else {
+              window.HQTGameShell.renderFinishScreen({
+                stage,
+                statusEl,
+                gameKey: 'adivina',
+                score,
+                message: '¡Buen oído navideño!',
+                onReplay: startGame
+              });
+            }
+          });
+        });
+      }
+
+      function startGame() {
+        idx = 0;
+        score = 0;
+        scoreEl.textContent = '0';
+        renderSong();
+      }
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        await window.HQTGameShell.initSession();
+        stage.innerHTML = `
+          <div class="arcade-finish-box">
+            <div class="arcade-finish-trophy">🎵</div>
+            <div class="arcade-finish-score">ADIVINA EL TEMA</div>
+            <p class="arcade-finish-msg">Escucha la melodía navideña y elige el nombre correcto.</p>
+            <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-game">COMENZAR →</button>
+          </div>
+        `;
+        document.getElementById('btn-start-game').addEventListener('click', startGame);
+      });
+    })();
+  </script>
+</body>
+</html>

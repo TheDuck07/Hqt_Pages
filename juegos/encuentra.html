@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HQT — 05 · ENCUENTRA A PATO</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon-tree.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css?v=9" />
+  <link rel="stylesheet" href="./game-shell.css?v=9" />
+</head>
+<body>
+  <header class="arcade-topbar">
+    <a href="../index.html#minijuegos" class="arcade-back-btn">← VOLVER A NAVIDAD</a>
+    <div class="arcade-brand-title">05 · ENCUENTRA A PATO</div>
+    <span class="arcade-user-pill" id="arcade-user-pill">INVITADO</span>
+  </header>
+
+  <main class="arcade-main">
+    <div class="arcade-hud-bar mono-label">
+      <span>PUNTOS: <strong id="mg-live-score">0</strong></span>
+      <span id="mg-live-status">MEMORIZA DÓNDE ESTÁ PATO</span>
+      <span>RONDA: <strong id="mg-live-timer">1/4</strong></span>
+    </div>
+
+    <div class="arcade-stage-card" id="arcade-stage"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="../supabase-config.js?v=9"></script>
+  <script src="./game-shell.js?v=9"></script>
+  <script>
+    (() => {
+      const stage = document.getElementById('arcade-stage');
+      const scoreEl = document.getElementById('mg-live-score');
+      const statusEl = document.getElementById('mg-live-status');
+      const timerEl = document.getElementById('mg-live-timer');
+
+      let round = 1, score = 0, patoPos = 0, canClick = false, hideTimeout = null;
+
+      function startRound() {
+        clearTimeout(hideTimeout);
+        canClick = false;
+        patoPos = Math.floor(Math.random() * 9);
+        timerEl.textContent = `${round}/4`;
+        statusEl.textContent = `RONDA ${round}/4 · ¡MEMORIZA DÓNDE ESTÁ PATO!`;
+        stage.innerHTML = `<div class="memory-grid">${Array.from({ length: 9 }, (_, i) => `<button type="button" class="mem-tile ${i === patoPos ? 'is-flipped' : ''}" data-pos="${i}">${i === patoPos ? '🦆' : '🎄'}</button>`).join('')}</div>`;
+
+        hideTimeout = setTimeout(() => {
+          stage.querySelectorAll('.mem-tile').forEach((t) => {
+            t.classList.remove('is-flipped');
+            t.textContent = '?';
+          });
+          statusEl.textContent = `RONDA ${round}/4 · ¿DÓNDE ESTABA PATO?`;
+          canClick = true;
+        }, Math.max(550, 1200 - round * 150));
+
+        stage.querySelectorAll('.mem-tile').forEach((tile) => {
+          tile.addEventListener('click', () => {
+            if (!canClick) return;
+            canClick = false;
+            if (Number(tile.dataset.pos) === patoPos) {
+              tile.textContent = '🦆';
+              tile.classList.add('is-flipped');
+              score += 55;
+              window.HQTGameShell.playTone(880, 0.12, 'triangle', 0.14);
+            } else {
+              tile.textContent = '✕';
+              window.HQTGameShell.playTone(210, 0.14, 'sawtooth', 0.12);
+            }
+            scoreEl.textContent = score;
+            setTimeout(() => {
+              round += 1;
+              if (round <= 4) startRound();
+              else {
+                window.HQTGameShell.renderFinishScreen({
+                  stage,
+                  statusEl,
+                  gameKey: 'encuentra',
+                  score,
+                  message: '¡Gran memoria encontrando a Pato!',
+                  onReplay: startGame
+                });
+              }
+            }, 650);
+          });
+        });
+      }
+
+      function startGame() {
+        round = 1;
+        score = 0;
+        scoreEl.textContent = '0';
+        startRound();
+      }
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        await window.HQTGameShell.initSession();
+        startGame();
+      });
+    })();
+  </script>
+</body>
+</html>
