@@ -3,13 +3,215 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HQT — 02 · ISLA NAVIDEÑA</title>
+  <title>HQT — 02 · ISLA NAVIDEÑA (PIXEL WORLD)</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon-tree.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css?v=11" />
-  <link rel="stylesheet" href="./game-shell.css?v=11" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css?v=13" />
+  <link rel="stylesheet" href="./game-shell.css?v=13" />
+  <style>
+    .isla-toolbar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .isla-nav-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .px-btn {
+      font-family: 'Press Start 2P', var(--font-mono);
+      font-size: 0.66rem;
+      padding: 10px 14px;
+      border: 3px solid #0C0D0C;
+      background: var(--brand-gold);
+      color: #0C0D0C;
+      cursor: pointer;
+      box-shadow: 4px 4px 0 #0C0D0C;
+      transition: transform 0.1s ease, background 0.12s ease;
+    }
+    .px-btn:hover { transform: translate(-1px, -1px); background: #ffe488; }
+    .px-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #0C0D0C; }
+    .px-btn-red { background: var(--brand-red); color: #fff; }
+    .px-btn-red:hover { background: #f26868; }
+    .px-btn-pine { background: var(--brand-pine); color: #fff; }
+    .px-btn-pine:hover { background: #6b9547; }
+    .px-btn-dark { background: #1c1f1c; color: #fff; border-color: var(--brand-gold); }
+    .px-btn-dark.is-active { background: var(--brand-red); color: #fff; border-color: #fff; }
+
+    .pixel-canvas-frame {
+      width: 100%;
+      border: 4px solid #0C0D0C;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #1B3358;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    #pixel-world-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: pointer;
+    }
+
+    /* Decorator Panel (MI CASA) */
+    .decorator-panel {
+      width: 100%;
+      margin-top: 16px;
+      background: #141614;
+      border: 3px solid var(--brand-gold);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .decorator-tabs {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .cat-tab-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .cat-tab {
+      font-family: 'Press Start 2P', var(--font-mono);
+      font-size: 0.6rem;
+      padding: 8px 11px;
+      border: 2px solid var(--stage-hairline);
+      background: #0c0d0c;
+      color: var(--stage-muted);
+      cursor: pointer;
+    }
+    .cat-tab.is-active {
+      background: var(--brand-gold);
+      color: #0c0d0c;
+      border-color: var(--brand-gold);
+    }
+
+    .pixel-catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 10px;
+    }
+
+    .px-cat-item {
+      background: #0c0d0c;
+      border: 2px solid var(--stage-hairline);
+      border-radius: 10px;
+      padding: 10px 8px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .px-cat-item:hover:not(:disabled) { border-color: var(--brand-gold); transform: translateY(-2px); }
+    .px-cat-item.is-selected { border-color: #7ee064; background: rgba(91, 126, 60, 0.3); }
+    .px-cat-item.is-locked { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.7); }
+    .px-mini-sprite { width: 48px; height: 48px; image-rendering: pixelated; }
+    .px-req-tag {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--brand-pine);
+      color: #fff;
+    }
+    .px-cat-item.is-locked .px-req-tag { background: #3b1c1c; color: #ff9c9c; }
+
+    /* Visiting Bar */
+    .visiting-bar {
+      width: 100%;
+      margin-top: 14px;
+      background: var(--brand-pine);
+      border: 3px solid #0C0D0C;
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Neighbors Bar */
+    .neighbors-section {
+      width: 100%;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--stage-hairline);
+    }
+    .neighbors-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .neighbor-chip {
+      background: #1c1f1c;
+      border: 1.5px solid var(--brand-gold);
+      color: var(--brand-gold);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .neighbor-chip:hover { background: var(--brand-gold); color: #0c0d0c; }
+
+    /* Mailbox Modal */
+    .mailbox-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(5, 5, 6, 0.84);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .mailbox-card {
+      width: 100%;
+      max-width: 580px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #141614;
+      border: 4px solid var(--brand-gold);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .mailbox-header { display: flex; justify-content: space-between; align-items: center; }
+    .mailbox-title { font-family: 'Press Start 2P', monospace; font-size: 0.95rem; color: var(--brand-gold); }
+    .letter-form { display: flex; flex-direction: column; gap: 10px; }
+    .letter-form select, .letter-form textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 8px;
+      border: 2px solid var(--stage-hairline);
+      background: #0c0d0c;
+      color: #fff;
+      font-family: inherit;
+    }
+    .mailbox-inbox { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+    .letter-card { background: #0c0d0c; border: 1.5px solid var(--stage-hairline); border-radius: 8px; padding: 10px 12px; }
+    .letter-card.is-unread { border-color: var(--brand-gold); }
+    .letter-card p { margin-top: 4px; font-size: 0.9rem; color: #e2e7e0; }
+  </style>
 </head>
 <body class="theme-gold">
   <header class="arcade-topbar">
@@ -20,88 +222,81 @@
 
   <main class="arcade-main">
     <div class="arcade-hud-bar mono-label">
-      <span>PUNTOS: <strong id="mg-live-score">0</strong></span>
-      <span id="mg-live-status">CONSTRUYE TU CASA NAVIDEÑA</span>
-      <span>ELEMENTOS: <strong id="mg-live-timer">0/6</strong></span>
+      <span>TUS PUNTOS: <strong id="mg-live-score">0</strong></span>
+      <span id="mg-live-status">LA PLAZA NAVIDEÑA</span>
+      <span>EN CASA: <strong id="mg-live-timer">0 ITEMS</strong></span>
     </div>
 
-    <div class="arcade-stage-card" id="arcade-stage"></div>
+    <div class="arcade-stage-card" id="arcade-stage" style="justify-content:flex-start;">
+      <!-- Top Pixel Navigation -->
+      <div class="isla-toolbar">
+        <div class="isla-nav-group">
+          <button type="button" class="px-btn px-btn-pine" id="btn-go-plaza">LA PLAZA</button>
+          <button type="button" class="px-btn" id="btn-go-myhouse">MI CASA</button>
+          <button type="button" class="px-btn px-btn-red" id="btn-open-mailbox">BUZÓN (0)</button>
+        </div>
+        <span class="mono-label" style="color:var(--stage-muted); font-size:0.68rem;">CLIC O WASD PARA CAMINAR</span>
+      </div>
+
+      <!-- Crisp 16-bit Pixel Art Canvas -->
+      <div class="pixel-canvas-frame">
+        <canvas id="pixel-world-canvas" width="400" height="240"></canvas>
+      </div>
+
+      <!-- Visiting Friend's House Bar -->
+      <div class="visiting-bar" id="visiting-bar" hidden>
+        <span class="mono-label">CASA DE <strong id="visiting-owner-name">VECINO</strong></span>
+        <button type="button" class="px-btn" id="btn-visit-send-letter">ENVIAR CARTA A ESTA CASA</button>
+      </div>
+
+      <!-- House Decorator Panel (Visible inside MI CASA) -->
+      <div class="decorator-panel" id="house-decorator-panel" hidden>
+        <div class="decorator-tabs">
+          <div class="cat-tab-group">
+            <button type="button" class="cat-tab is-active" data-cat="muebles">MUEBLES</button>
+            <button type="button" class="cat-tab" data-cat="navidad">NAVIDAD</button>
+            <button type="button" class="cat-tab" data-cat="consolas">CONSOLAS</button>
+            <button type="button" class="cat-tab" data-cat="juguetes">JUGUETES</button>
+          </div>
+          <button type="button" class="px-btn px-btn-dark" id="btn-erase-mode">QUITAR OBJETO</button>
+        </div>
+        <div class="pixel-catalog-grid" id="pixel-catalog-grid"></div>
+      </div>
+
+      <!-- Real Supabase Neighbors Quick Visit -->
+      <div class="neighbors-section">
+        <div class="mono-label text-gold">CASAS COMPAÑERAS EN LA ISLA (VISITAR)</div>
+        <div class="neighbors-list" id="neighbors-list"></div>
+      </div>
+    </div>
   </main>
 
+  <!-- Mailbox & Send Letters Modal -->
+  <div id="mailbox-modal" class="mailbox-backdrop" hidden>
+    <div class="mailbox-card">
+      <div class="mailbox-header">
+        <h2 class="mailbox-title">CORREO DE LA ISLA</h2>
+        <button type="button" class="px-btn px-btn-red" id="btn-close-mailbox">X</button>
+      </div>
+
+      <form id="send-letter-form" class="letter-form">
+        <label class="mono-label text-gold" for="letter-recipient">ENVIAR CARTA A UNA CASA COMPAÑERA</label>
+        <select id="letter-recipient" required></select>
+        <textarea id="letter-message" rows="3" maxlength="240" placeholder="Escribe una carta navideña para la casa de tu amigo..." required></textarea>
+        <button type="submit" class="px-btn">ENVIAR CARTA</button>
+        <div id="letter-feedback" class="mono-label text-gold"></div>
+      </form>
+
+      <div style="border-top:1px solid var(--stage-hairline); padding-top:14px;">
+        <div class="mono-label text-gold" style="margin-bottom:8px;">CARTAS RECIBIDAS EN TU CASA</div>
+        <div class="mailbox-inbox" id="mailbox-inbox-list"></div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="../supabase-config.js?v=9"></script>
-  <script src="./game-shell.js?v=11"></script>
-  <script>
-    (() => {
-      const stage = document.getElementById('arcade-stage');
-      const scoreEl = document.getElementById('mg-live-score');
-      const statusEl = document.getElementById('mg-live-status');
-      const timerEl = document.getElementById('mg-live-timer');
-
-      const catalog = [
-        { id: 'cabana', icon: '🏠', name: 'Cabaña Base' },
-        { id: 'arbol', icon: '🎄', name: 'Árbol Gigante' },
-        { id: 'nieve', icon: '⛄', name: 'Muñeco Nieve' },
-        { id: 'luces', icon: '✨', name: 'Luces LED' },
-        { id: 'reno', icon: '🦌', name: 'Reno Guardián' },
-        { id: 'regalos', icon: '🎁', name: 'Montaña Regalos' }
-      ];
-      let built = new Set();
-
-      function renderIsland() {
-        const icons = catalog.filter((c) => built.has(c.id)).map((c) => c.icon).join(' ') || '🏝️ (Isla vacía)';
-        const pts = built.size * 30;
-        scoreEl.textContent = pts;
-        timerEl.textContent = `${built.size}/${catalog.length}`;
-
-        stage.innerHTML = `
-          <div style="width:100%; max-width:520px; text-align:center;">
-            <div class="island-preview">${icons}</div>
-            <div class="island-grid" style="margin:18px auto 0;">
-              ${catalog
-                .map(
-                  (c) => `
-                <button type="button" class="island-item-btn ${built.has(c.id) ? 'is-bought' : ''}" data-item="${c.id}">
-                  <span style="font-size:2rem;">${c.icon}</span>
-                  <span class="mono-label">${c.name}</span>
-                </button>
-              `
-                )
-                .join('')}
-            </div>
-            <button type="button" class="arcade-btn arcade-btn-gold" id="btn-save-island" style="margin-top:22px;">GUARDAR MI ISLA (+${pts} PTS)</button>
-          </div>
-        `;
-
-        stage.querySelectorAll('[data-item]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const id = btn.dataset.item;
-            if (built.has(id)) built.delete(id);
-            else built.add(id);
-            window.HQTGameShell.playTone(660, 0.09, 'triangle', 0.12);
-            renderIsland();
-          });
-        });
-
-        document.getElementById('btn-save-island').addEventListener('click', async () => {
-          await window.HQTGameShell.saveIslandItems([...built]);
-          window.HQTGameShell.renderFinishScreen({
-            stage,
-            statusEl,
-            gameKey: 'isla',
-            score: built.size * 30,
-            message: `Construiste tu Isla Navideña con ${built.size}/${catalog.length} elementos.`,
-            onReplay: renderIsland
-          });
-        });
-      }
-
-      document.addEventListener('DOMContentLoaded', async () => {
-        await window.HQTGameShell.initSession();
-        built = new Set(window.HQTGameShell.getIslandItems());
-        renderIsland();
-      });
-    })();
-  </script>
+  <script src="../supabase-config.js?v=13"></script>
+  <script src="./game-shell.js?v=13"></script>
+  <script src="./isla-pixel.js?v=13"></script>
 </body>
 </html>
