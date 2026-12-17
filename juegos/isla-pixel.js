@@ -16,73 +16,100 @@
   const SNAP = 6;
 
   /* =========================================================
-     CHARACTER CUSTOMIZATION OPTIONS
+     CHARACTER CUSTOMIZATION OPTIONS (HUMAN PIXEL AVATAR)
   ========================================================= */
   const CHAR_OPTIONS = {
-    bodyColor: [
-      { id: '#1B8EF2', label: 'AZUL' },
-      { id: '#5B7E3C', label: 'VERDE' },
-      { id: '#FFD65A', label: 'PATO' },
-      { id: '#FF4FD8', label: 'ROSA' },
-      { id: '#EA5252', label: 'ROJO' },
-      { id: '#2B2F36', label: 'OSCURO' }
+    skinColor: [
+      { id: '#FFE3CC', label: 'MUY CLARO' },
+      { id: '#F6D2B5', label: 'CLARO' },
+      { id: '#E0AC80', label: 'TRIGUEÑO' },
+      { id: '#B87643', label: 'MORENO' },
+      { id: '#7D4B27', label: 'OSCURO' }
     ],
     hair: [
-      { id: 'santa', label: 'GORRO SANTA' },
-      { id: 'punk', label: 'CABELLO PUNK' },
-      { id: 'largo', label: 'PELO LARGO' },
-      { id: 'gorro', label: 'GORRO LANA' },
-      { id: 'corona', label: 'CORONA ORO' },
-      { id: 'ninguno', label: 'SIN CABELLO' }
+      { id: 'largo', label: 'CABELLO LARGO' },
+      { id: 'gorro_azul', label: 'GORRO AZUL' },
+      { id: 'navideno', label: 'GORRO NAVIDEÑO' },
+      { id: 'punk', label: 'PUNK' },
+      { id: 'pelon', label: 'PELÓN' },
+      { id: 'redbull', label: 'GORRO REDBULL' }
     ],
     face: [
-      { id: 'normal', label: 'NORMAL' },
-      { id: 'lentes', label: 'LENTES PRO' },
-      { id: 'feliz', label: 'FELIZ' },
-      { id: 'bigote', label: 'BIGOTE' },
-      { id: 'serio', label: 'SERIO' }
+      { id: 'kawaii', label: 'OJOS KAWAII' },
+      { id: 'cicatriz', label: 'CICATRIZ' },
+      { id: 'parche', label: 'PARCHE' },
+      { id: 'lentes', label: 'LENTES NEGROS' }
     ],
     outfit: [
-      { id: 'bufanda', label: 'BUFANDA ROJA' },
-      { id: 'sueter', label: 'SUÉTER NAVIDAD' },
-      { id: 'chaqueta', label: 'CHAQUETA NEGRA' },
-      { id: 'capa', label: 'CAPA REAL' },
-      { id: 'chaleco', label: 'CHALECO PINO' }
+      { id: 'f1', label: 'TRAJE FÓRMULA 1' },
+      { id: 'chaqueta_azul', label: 'CHAQUETA AZUL' },
+      { id: 'polera_pato', label: 'POLERA PATOS' },
+      { id: 'polera_blanca', label: 'POLERA BLANCA' },
+      { id: 'santa', label: 'TRAJE SANTA' },
+      { id: 'gnomo', label: 'GNOMO' }
+    ],
+    pants: [
+      { id: 'jean', label: 'JEAN' },
+      { id: 'shorts', label: 'SHORTS' },
+      { id: 'botas_santa', label: 'BOTAS SANTA' },
+      { id: 'pantalon_azul', label: 'PANTALÓN AZUL' },
+      { id: 'falda', label: 'FALDA' }
     ]
   };
 
   const DEFAULT_CHARACTER = {
-    bodyColor: '#1B8EF2',
-    hair: 'santa',
-    face: 'normal',
-    outfit: 'bufanda'
+    skinColor: '#F6D2B5',
+    hair: 'navideno',
+    face: 'kawaii',
+    outfit: 'polera_pato',
+    pants: 'jean'
   };
 
   /* =========================================================
      PIXEL ART CATALOG (UNLOCKED BY ACCUMULATED POINTS)
   ========================================================= */
   const CATALOG = [
-    // Muebles
+    // Muebles y Zona VIP
     { id: 'alfombra', name: 'Alfombra Roja', cat: 'muebles', reqPts: 0, w: 36, h: 18, isRug: true },
+    { id: 'alfombra_grande', name: 'Alfombra Grande', cat: 'muebles', reqPts: 100, w: 64, h: 34, isRug: true },
     { id: 'mesa', name: 'Mesa Madera', cat: 'muebles', reqPts: 0, w: 26, h: 18 },
     { id: 'cama', name: 'Cama Navideña', cat: 'muebles', reqPts: 100, w: 32, h: 22 },
-    { id: 'sofa', name: 'Sofá Festivo', cat: 'muebles', reqPts: 200, w: 36, h: 20 },
-    { id: 'chimenea', name: 'Chimenea', cat: 'muebles', reqPts: 350, w: 30, h: 28 },
-    // Accesorios Navideños
+    { id: 'sofa', name: 'Sofá Festivo', cat: 'muebles', reqPts: 150, w: 36, h: 20 },
+    { id: 'chimenea', name: 'Chimenea', cat: 'muebles', reqPts: 250, w: 30, h: 28 },
+    { id: 'silla_rey', name: 'Silla de Rey', cat: 'muebles', reqPts: 400, w: 24, h: 28 },
+    { id: 'bocinas', name: 'Bocinas', cat: 'muebles', reqPts: 200, w: 30, h: 24 },
+    { id: 'dj_booth', name: 'Sitio de DJ', cat: 'muebles', reqPts: 500, w: 44, h: 24 },
+    { id: 'corolla', name: 'Toyota Corolla', cat: 'muebles', reqPts: 800, w: 50, h: 24 },
+
+    // Navidad y Decoración Pared/Luz
     { id: 'calcetines', name: 'Calcetines', cat: 'navidad', reqPts: 0, w: 20, h: 14 },
     { id: 'corona', name: 'Corona Verde', cat: 'navidad', reqPts: 50, w: 18, h: 18 },
-    { id: 'arbol', name: 'Árbol Pixel', cat: 'navidad', reqPts: 150, w: 26, h: 30 },
-    { id: 'luces', name: 'Lámpara LED', cat: 'navidad', reqPts: 250, w: 14, h: 24 },
-    { id: 'muneco', name: 'Muñeco Nieve', cat: 'navidad', reqPts: 400, w: 20, h: 26 },
-    // Consolas
-    { id: 'portatil', name: 'Game Boy', cat: 'consolas', reqPts: 300, w: 14, h: 18 },
-    { id: 'consola64', name: 'Consola + TV', cat: 'consolas', reqPts: 500, w: 28, h: 24 },
-    { id: 'pcgamer', name: 'PC Gamer RGB', cat: 'consolas', reqPts: 900, w: 32, h: 24 },
-    // Juguetes y Regalos
-    { id: 'regalos', name: 'Regalos', cat: 'juguetes', reqPts: 50, w: 24, h: 18 },
-    { id: 'osito', name: 'Osito Peluche', cat: 'juguetes', reqPts: 150, w: 16, h: 20 },
-    { id: 'tren', name: 'Tren Juguete', cat: 'juguetes', reqPts: 450, w: 32, h: 16 },
-    { id: 'patogigante', name: 'Pato de Hule', cat: 'juguetes', reqPts: 750, w: 22, h: 22 }
+    { id: 'arbol', name: 'Árbol Pixel', cat: 'navidad', reqPts: 100, w: 26, h: 30 },
+    { id: 'luces_led', name: 'Luces LED', cat: 'navidad', reqPts: 150, w: 34, h: 10 },
+    { id: 'luces', name: 'Lámpara Pie', cat: 'navidad', reqPts: 200, w: 14, h: 24 },
+    { id: 'banderin_peak', name: 'Banderín Peak', cat: 'navidad', reqPts: 200, w: 22, h: 26 },
+    { id: 'posters', name: 'Posters Juegos', cat: 'navidad', reqPts: 250, w: 36, h: 18 },
+    { id: 'muneco', name: 'Muñeco Nieve', cat: 'navidad', reqPts: 350, w: 20, h: 26 },
+
+    // Gaming y Consolas
+    { id: 'portatil', name: 'Game Boy', cat: 'consolas', reqPts: 150, w: 14, h: 18 },
+    { id: 'ps4', name: 'PS4', cat: 'consolas', reqPts: 250, w: 26, h: 16 },
+    { id: 'switch', name: 'Nintendo Switch', cat: 'consolas', reqPts: 300, w: 26, h: 16 },
+    { id: 'consola64', name: 'Consola + TV', cat: 'consolas', reqPts: 400, w: 28, h: 24 },
+    { id: 'computadora', name: 'Computadora', cat: 'consolas', reqPts: 500, w: 34, h: 24 },
+    { id: 'pcgamer', name: 'PC Gamer RGB', cat: 'consolas', reqPts: 750, w: 32, h: 24 },
+
+    // Juguetes y Coleccionables
+    { id: 'regalos', name: 'Regalos', cat: 'juguetes', reqPts: 0, w: 24, h: 18 },
+    { id: 'osito', name: 'Osito Peluche', cat: 'juguetes', reqPts: 100, w: 16, h: 20 },
+    { id: 'tren', name: 'Tren Juguete', cat: 'juguetes', reqPts: 250, w: 32, h: 16 },
+    { id: 'patopeluche', name: 'Pato Peluche G.', cat: 'juguetes', reqPts: 350, w: 32, h: 30 },
+    { id: 'pokemones', name: 'Pokémones', cat: 'juguetes', reqPts: 450, w: 34, h: 22 },
+
+    // Mascotas
+    { id: 'perro', name: 'Perro', cat: 'mascotas', reqPts: 150, w: 22, h: 18 },
+    { id: 'gato', name: 'Gato', cat: 'mascotas', reqPts: 150, w: 20, h: 18 },
+    { id: 'pato_mascota', name: 'Pato', cat: 'mascotas', reqPts: 200, w: 18, h: 18 }
   ];
 
   function getCatalogItem(id) {
@@ -256,13 +283,232 @@
         px(ctx, ox + 8, oy + 4, 3, 3, '#FFD65A');
         break;
       case 'patogigante':
-        px(ctx, ox - 10, oy - 2, 20, 12, '#FFD65A');
-        px(ctx, ox - 12, oy - 4, 4, 6, '#F5C02E');
-        px(ctx, ox - 2, oy - 12, 12, 12, '#FFD65A');
-        px(ctx, ox + 9, oy - 7, 5, 4, '#FF7A1A');
-        px(ctx, ox + 5, oy - 9, 2, 2, '#0C0D0C');
-        px(ctx, ox - 2, oy - 15, 10, 3, '#EA5252');
-        px(ctx, ox - 3, oy - 13, 12, 2, '#FFFFFF');
+      case 'patopeluche':
+        // Pato Peluche Grande (32x30)
+        px(ctx, ox - 14, oy - 3, 28, 16, '#FFD65A');
+        px(ctx, ox - 16, oy - 6, 6, 9, '#F5C02E');
+        px(ctx, ox - 4, oy - 16, 16, 15, '#FFD65A');
+        px(ctx, ox - 2, oy - 14, 12, 11, '#FFE68A');
+        px(ctx, ox + 10, oy - 10, 6, 5, '#FF7A1A');
+        px(ctx, ox + 5, oy - 12, 3, 3, '#0C0D0C');
+        px(ctx, ox + 6, oy - 12, 1, 1, '#FFFFFF');
+        px(ctx, ox + 3, oy - 8, 3, 2, '#FF8DA1');
+        // Red plush ribbon bow
+        px(ctx, ox - 3, oy - 3, 7, 3, '#EA5252');
+        px(ctx, ox - 1, oy - 2, 3, 4, '#B02A2A');
+        break;
+
+      case 'alfombra_grande':
+        px(ctx, ox - 32, oy - 17, 64, 34, '#7A1C1C');
+        px(ctx, ox - 29, oy - 14, 58, 28, '#EA5252');
+        px(ctx, ox - 26, oy - 11, 52, 22, '#FFD65A');
+        px(ctx, ox - 23, oy - 8, 46, 16, '#2E5C1E');
+        px(ctx, ox - 18, oy - 5, 36, 10, '#EA5252');
+        px(ctx, ox - 6, oy - 3, 12, 6, '#FFD65A');
+        break;
+
+      case 'ps4':
+        // Matte-black slanted PS4 + glowing blue LED strip + DualShock controller
+        px(ctx, ox - 13, oy - 5, 26, 10, '#181A1F');
+        px(ctx, ox - 11, oy - 7, 22, 4, '#2A2E37');
+        px(ctx, ox - 11, oy - 3, 22, 2, '#00A8FF');
+        // DualShock 4
+        px(ctx, ox - 6, oy + 5, 12, 5, '#23262B');
+        px(ctx, ox - 4, oy + 6, 2, 2, '#5CE1E6');
+        px(ctx, ox + 2, oy + 6, 2, 2, '#FF4FD8');
+        break;
+
+      case 'switch':
+        // Nintendo Switch with Neon Blue & Neon Red Joy-Cons
+        px(ctx, ox - 13, oy - 7, 5, 14, '#00C3E3');
+        px(ctx, ox + 8, oy - 7, 5, 14, '#FF4554');
+        px(ctx, ox - 8, oy - 7, 16, 14, '#141614');
+        px(ctx, ox - 6, oy - 5, 12, 10, Math.floor(tick / 12) % 2 ? '#4DFF88' : '#FFD65A');
+        px(ctx, ox - 11, oy - 4, 2, 2, '#0C0D0C');
+        px(ctx, ox + 9, oy + 1, 2, 2, '#0C0D0C');
+        break;
+
+      case 'bocinas': {
+        // Pair of black party speaker towers with pulsing cones
+        const pulse = Math.floor(tick / 6) % 2;
+        [-11, 3].forEach((sx) => {
+          px(ctx, ox + sx, oy - 12, 10, 24, '#181A1F');
+          px(ctx, ox + sx + 1, oy - 11, 8, 22, '#2B2F36');
+          px(ctx, ox + sx + 2, oy - 9, 6, 6, '#0C0D0C');
+          px(ctx, ox + sx + 3, oy - 8, 4, 4, pulse ? '#5CE1E6' : '#FFD65A');
+          px(ctx, ox + sx + 2, oy + 0, 6, 8, '#0C0D0C');
+          px(ctx, ox + sx + 3, oy + 1 + pulse, 4, 5 - pulse, '#EA5252');
+        });
+        break;
+      }
+
+      case 'dj_booth': {
+        // DJ Booth with turntables & animated RGB equalizer bars
+        px(ctx, ox - 22, oy - 6, 44, 18, '#141614');
+        px(ctx, ox - 20, oy - 10, 40, 8, '#2C3038');
+        // Left & Right Turntables
+        px(ctx, ox - 18, oy - 9, 10, 6, '#0C0D0C');
+        px(ctx, ox - 15, oy - 8, 4, 4, '#FFD65A');
+        px(ctx, ox + 8, oy - 9, 10, 6, '#0C0D0C');
+        px(ctx, ox + 11, oy - 8, 4, 4, '#5CE1E6');
+        // Mixer center
+        px(ctx, ox - 5, oy - 9, 10, 6, '#1C1F24');
+        px(ctx, ox - 3, oy - 7, 2, 3, '#EA5252');
+        px(ctx, ox + 1, oy - 7, 2, 3, '#4DFF88');
+        // Equalizer bars on front
+        const colors = ['#FF4FD8', '#5CE1E6', '#FFD65A', '#4DFF88', '#EA5252'];
+        for (let i = 0; i < 5; i++) {
+          const bh = 3 + ((Math.floor(tick / 5) + i * 2) % 6);
+          px(ctx, ox - 16 + i * 7, oy + 9 - bh, 5, bh, colors[i]);
+        }
+        break;
+      }
+
+      case 'perro': {
+        const wag = Math.floor(tick / 8) % 2;
+        px(ctx, ox - 9, oy - 3, 14, 9, '#C68642');
+        px(ctx, ox + 2, oy - 9, 9, 8, '#D99B52');
+        px(ctx, ox + 1, oy - 8, 3, 5, '#7A4922'); // floppy ear
+        px(ctx, ox + 9, oy - 5, 3, 2, '#0C0D0C'); // nose
+        px(ctx, ox + 6, oy - 7, 2, 2, '#0C0D0C'); // eye
+        px(ctx, ox + 1, oy - 2, 5, 2, '#EA5252'); // collar
+        px(ctx, ox - 11, oy - 4 - wag, 3, 3, '#C68642'); // wagging tail
+        px(ctx, ox - 8, oy + 6, 3, 4, '#8D5524');
+        px(ctx, ox + 1, oy + 6, 3, 4, '#8D5524');
+        break;
+      }
+
+      case 'gato': {
+        const sway = Math.floor(tick / 10) % 2;
+        px(ctx, ox - 7, oy - 2, 12, 8, '#FF9D23');
+        px(ctx, ox + 1, oy - 9, 8, 7, '#FFB347');
+        px(ctx, ox + 1, oy - 11, 2, 3, '#FF9D23'); // ear L
+        px(ctx, ox + 7, oy - 11, 2, 3, '#FF9D23'); // ear R
+        px(ctx, ox + 3, oy - 7, 2, 2, '#2E5C1E'); // eye L
+        px(ctx, ox + 6, oy - 7, 2, 2, '#2E5C1E'); // eye R
+        px(ctx, ox + 5, oy - 5, 2, 1, '#FF8DA1'); // nose
+        px(ctx, ox - 10 + sway, oy - 7, 3, 7, '#FF9D23'); // upright tail
+        px(ctx, ox - 6, oy + 6, 3, 3, '#FFFFFF');
+        px(ctx, ox + 1, oy + 6, 3, 3, '#FFFFFF');
+        break;
+      }
+
+      case 'pato_mascota': {
+        const bobD = Math.floor(tick / 10) % 2;
+        px(ctx, ox - 6, oy - 2 + bobD, 12, 7, '#FFFFFF');
+        px(ctx, ox - 4, oy - 1 + bobD, 6, 4, '#E2E8F0');
+        px(ctx, ox + 1, oy - 8 + bobD, 7, 7, '#FFFFFF');
+        px(ctx, ox + 7, oy - 5 + bobD, 4, 2, '#FF7A1A'); // beak
+        px(ctx, ox + 5, oy - 7 + bobD, 2, 2, '#0C0D0C'); // eye
+        px(ctx, ox - 3, oy + 5, 3, 3, '#FF7A1A');
+        px(ctx, ox + 2, oy + 5, 3, 3, '#FF7A1A');
+        break;
+      }
+
+      case 'silla_rey':
+        // Ornate Golden Royal Throne
+        px(ctx, ox - 10, oy - 16, 20, 26, '#FFD65A');
+        px(ctx, ox - 8, oy - 14, 16, 18, '#B02A2A');
+        px(ctx, ox - 12, oy - 2, 4, 12, '#D9A726');
+        px(ctx, ox + 8, oy - 2, 4, 12, '#D9A726');
+        px(ctx, ox - 8, oy + 2, 16, 8, '#EA5252');
+        // Crown finial on top
+        px(ctx, ox - 5, oy - 20, 10, 4, '#FFD65A');
+        px(ctx, ox - 5, oy - 22, 2, 2, '#FFD65A');
+        px(ctx, ox - 1, oy - 22, 2, 2, '#EA5252');
+        px(ctx, ox + 3, oy - 22, 2, 2, '#FFD65A');
+        break;
+
+      case 'corolla':
+        // Toyota Corolla Sedan Pixel Art (50x24)
+        px(ctx, ox - 24, oy - 2, 48, 10, '#E2E8F0'); // lower body
+        px(ctx, ox - 14, oy - 10, 26, 9, '#CBD5E1'); // cabin roof
+        px(ctx, ox - 11, oy - 8, 9, 6, '#38BDF8'); // rear window
+        px(ctx, ox + 0, oy - 8, 10, 6, '#38BDF8'); // front window
+        px(ctx, ox + 20, oy - 1, 4, 4, '#FFD65A'); // headlight
+        px(ctx, ox - 24, oy - 1, 4, 4, '#EA5252'); // taillight
+        px(ctx, ox - 24, oy + 5, 48, 2, '#475569'); // trim
+        // Wheels
+        px(ctx, ox - 16, oy + 5, 8, 7, '#0C0D0C');
+        px(ctx, ox - 14, oy + 7, 4, 3, '#94A3B8');
+        px(ctx, ox + 10, oy + 5, 8, 7, '#0C0D0C');
+        px(ctx, ox + 12, oy + 7, 4, 3, '#94A3B8');
+        break;
+
+      case 'banderin_peak':
+        // Banderín de PEAK (climbing pennant flag with mountain peak)
+        px(ctx, ox - 10, oy - 13, 2, 26, '#8D5524'); // pole
+        px(ctx, ox - 8, oy - 12, 18, 14, '#1B8EF2');
+        px(ctx, ox + 6, oy - 10, 5, 10, '#1B8EF2');
+        // Mountain Peak inside flag
+        px(ctx, ox - 5, oy - 2, 12, 3, '#2E5C1E');
+        px(ctx, ox - 3, oy - 6, 8, 5, '#64748B');
+        px(ctx, ox - 1, oy - 10, 4, 4, '#FFFFFF'); // snowy peak
+        px(ctx, ox + 1, oy - 11, 2, 2, '#EA5252'); // mini summit flag
+        break;
+
+      case 'posters':
+        // 3 Framed Game Posters (Minecraft, Among Us, Peak/L4D)
+        // Poster 1: Creeper
+        px(ctx, ox - 18, oy - 9, 10, 14, '#4DFF88');
+        px(ctx, ox - 16, oy - 6, 2, 2, '#0C0D0C');
+        px(ctx, ox - 12, oy - 6, 2, 2, '#0C0D0C');
+        px(ctx, ox - 14, oy - 4, 2, 3, '#0C0D0C');
+        // Poster 2: Among Us
+        px(ctx, ox - 5, oy - 9, 10, 14, '#141614');
+        px(ctx, ox - 3, oy - 6, 6, 8, '#EA5252');
+        px(ctx, ox - 1, oy - 5, 4, 3, '#5CE1E6');
+        // Poster 3: Peak / Sunset
+        px(ctx, ox + 8, oy - 9, 10, 14, '#FF9D23');
+        px(ctx, ox + 9, oy - 2, 8, 6, '#1B3358');
+        px(ctx, ox + 11, oy - 6, 4, 4, '#FFFFFF');
+        break;
+
+      case 'luces_led': {
+        // Animated RGB LED Wall Strip Bar
+        px(ctx, ox - 17, oy - 4, 34, 8, '#141614');
+        const ledCols = ['#FF4FD8', '#5CE1E6', '#4DFF88', '#FFD65A', '#EA5252', '#9B5DE5'];
+        const shift = Math.floor(tick / 6);
+        for (let i = 0; i < 6; i++) {
+          px(ctx, ox - 15 + i * 5, oy - 2, 4, 4, ledCols[(i + shift) % ledCols.length]);
+        }
+        break;
+      }
+
+      case 'computadora':
+        // Desktop Computer Setup
+        px(ctx, ox - 17, oy + 2, 34, 8, '#8D5524');
+        px(ctx, ox - 12, oy - 13, 18, 13, '#1E293B');
+        px(ctx, ox - 10, oy - 11, 14, 9, '#38BDF8');
+        px(ctx, ox - 5, oy, 4, 3, '#64748B');
+        px(ctx, ox + 8, oy - 11, 7, 13, '#334155');
+        px(ctx, ox + 10, oy - 9, 3, 2, '#4DFF88');
+        px(ctx, ox - 11, oy + 4, 12, 3, '#E2E8F0');
+        px(ctx, ox + 3, oy + 4, 3, 3, '#CBD5E1');
+        break;
+
+      case 'pokemones':
+        // Pikachu + Pokéball + Mini Squirtle Display
+        // Pikachu (left)
+        px(ctx, ox - 15, oy - 4, 10, 11, '#FFD65A');
+        px(ctx, ox - 15, oy - 9, 2, 5, '#FFD65A');
+        px(ctx, ox - 15, oy - 10, 2, 2, '#0C0D0C');
+        px(ctx, ox - 7, oy - 9, 2, 5, '#FFD65A');
+        px(ctx, ox - 7, oy - 10, 2, 2, '#0C0D0C');
+        px(ctx, ox - 13, oy - 2, 2, 2, '#0C0D0C');
+        px(ctx, ox - 9, oy - 2, 2, 2, '#0C0D0C');
+        px(ctx, ox - 14, oy + 1, 2, 2, '#EA5252');
+        px(ctx, ox - 8, oy + 1, 2, 2, '#EA5252');
+        // Pokéball (center)
+        px(ctx, ox - 2, oy - 1, 8, 4, '#EA5252');
+        px(ctx, ox - 2, oy + 3, 8, 4, '#FFFFFF');
+        px(ctx, ox - 2, oy + 2, 8, 2, '#0C0D0C');
+        px(ctx, ox + 1, oy + 2, 2, 2, '#FFFFFF');
+        // Squirtle (right)
+        px(ctx, ox + 8, oy - 3, 8, 10, '#5CE1E6');
+        px(ctx, ox + 10, oy - 1, 2, 2, '#0C0D0C');
+        px(ctx, ox + 13, oy - 1, 2, 2, '#0C0D0C');
+        px(ctx, ox + 9, oy + 2, 6, 4, '#FFD65A');
         break;
     }
 
@@ -270,96 +516,174 @@
   }
 
   function drawPixelAvatar(ctx, x, y, facing, walking, tick, label, charCfg, showLabel = true) {
-    const cfg = { ...DEFAULT_CHARACTER, ...(charCfg || {}) };
+    const raw = charCfg || {};
+    const skin = CHAR_OPTIONS.skinColor.some((s) => s.id === raw.skinColor) ? raw.skinColor : DEFAULT_CHARACTER.skinColor;
+    const hair = CHAR_OPTIONS.hair.some((h) => h.id === raw.hair) ? raw.hair : DEFAULT_CHARACTER.hair;
+    const face = CHAR_OPTIONS.face.some((f) => f.id === raw.face) ? raw.face : DEFAULT_CHARACTER.face;
+    const outfit = CHAR_OPTIONS.outfit.some((o) => o.id === raw.outfit) ? raw.outfit : DEFAULT_CHARACTER.outfit;
+    const pants = CHAR_OPTIONS.pants.some((p) => p.id === raw.pants) ? raw.pants : DEFAULT_CHARACTER.pants;
+
     const ox = Math.round(x);
     const oy = Math.round(y);
-    const bob = walking ? (Math.floor(tick / 7) % 2 ? -2 : 0) : 0;
+    const bob = walking ? (Math.floor(tick / 7) % 2 ? -1 : 0) : 0;
+    const step = walking ? (Math.floor(tick / 7) % 2 ? 1 : -1) : 0;
 
     // Ground shadow
-    px(ctx, ox - 7, oy + 5, 14, 4, 'rgba(12,13,12,0.32)');
+    px(ctx, ox - 6, oy + 6, 12, 3, 'rgba(12,13,12,0.34)');
 
-    // Feet
-    const step = walking ? (Math.floor(tick / 7) % 2 ? 2 : -2) : 0;
-    px(ctx, ox - 5, oy + 3 + (step > 0 ? 1 : 0), 4, 3, '#FF7A1A');
-    px(ctx, ox + 1, oy + 3 + (step < 0 ? 1 : 0), 4, 3, '#FF7A1A');
-
-    // Cape behind body if outfit === 'capa'
-    if (cfg.outfit === 'capa') {
-      px(ctx, ox - 9, oy - 9 + bob, 18, 13, '#8E1E1E');
+    // ===== LEGS & PANTS =====
+    const legLY = oy + 0 + (step > 0 ? -1 : 0);
+    const legRY = oy + 0 + (step < 0 ? -1 : 0);
+    if (pants === 'jean') {
+      px(ctx, ox - 4, legLY, 3, 5, '#3B6AA0');
+      px(ctx, ox + 1, legRY, 3, 5, '#3B6AA0');
+      px(ctx, ox - 4, legLY + 5, 3, 2, '#FFFFFF');
+      px(ctx, ox + 1, legRY + 5, 3, 2, '#FFFFFF');
+    } else if (pants === 'shorts') {
+      px(ctx, ox - 4, oy - 1 + bob, 8, 3, '#475569');
+      px(ctx, ox - 4, legLY + 2, 3, 3, skin);
+      px(ctx, ox + 1, legRY + 2, 3, 3, skin);
+      px(ctx, ox - 4, legLY + 5, 3, 2, '#1E293B');
+      px(ctx, ox + 1, legRY + 5, 3, 2, '#1E293B');
+    } else if (pants === 'botas_santa') {
+      px(ctx, ox - 4, legLY, 3, 3, '#EA5252');
+      px(ctx, ox + 1, legRY, 3, 3, '#EA5252');
+      px(ctx, ox - 4, legLY + 2, 3, 1, '#FFFFFF');
+      px(ctx, ox + 1, legRY + 2, 3, 1, '#FFFFFF');
+      px(ctx, ox - 5, legLY + 3, 4, 4, '#141614');
+      px(ctx, ox + 1, legRY + 3, 4, 4, '#141614');
+      px(ctx, ox - 3, legLY + 4, 1, 1, '#FFD65A');
+      px(ctx, ox + 2, legRY + 4, 1, 1, '#FFD65A');
+    } else if (pants === 'pantalon_azul') {
+      px(ctx, ox - 4, legLY, 3, 5, '#1D4ED8');
+      px(ctx, ox + 1, legRY, 3, 5, '#1D4ED8');
+      px(ctx, ox - 4, legLY + 5, 3, 2, '#0C0D0C');
+      px(ctx, ox + 1, legRY + 5, 3, 2, '#0C0D0C');
+    } else if (pants === 'falda') {
+      px(ctx, ox - 5, oy - 1 + bob, 10, 4, '#EA5252');
+      px(ctx, ox - 5, oy + 2 + bob, 10, 1, '#FFD65A');
+      px(ctx, ox - 3, legLY + 3, 2, 2, skin);
+      px(ctx, ox + 1, legRY + 3, 2, 2, skin);
+      px(ctx, ox - 3, legLY + 5, 2, 2, '#141614');
+      px(ctx, ox + 1, legRY + 5, 2, 2, '#141614');
     }
 
-    // Body
-    px(ctx, ox - 7, oy - 9 + bob, 14, 13, cfg.bodyColor);
-    px(ctx, ox - 4, oy - 6 + bob, 8, 9, '#FFFFFF');
-
-    // Outfits
-    if (cfg.outfit === 'bufanda') {
-      px(ctx, ox - 7, oy - 8 + bob, 14, 3, '#EA5252');
-      px(ctx, ox + (facing >= 0 ? 3 : -6), oy - 5 + bob, 3, 4, '#EA5252');
-    } else if (cfg.outfit === 'sueter') {
-      px(ctx, ox - 7, oy - 8 + bob, 14, 11, '#EA5252');
-      px(ctx, ox - 7, oy - 4 + bob, 14, 2, '#FFD65A');
-      px(ctx, ox - 2, oy - 7 + bob, 4, 4, '#5B7E3C');
-    } else if (cfg.outfit === 'chaqueta') {
-      px(ctx, ox - 7, oy - 8 + bob, 5, 11, '#1C1F24');
-      px(ctx, ox + 2, oy - 8 + bob, 5, 11, '#1C1F24');
-      px(ctx, ox - 2, oy - 7 + bob, 4, 9, '#FFD65A');
-    } else if (cfg.outfit === 'chaleco') {
-      px(ctx, ox - 7, oy - 8 + bob, 14, 10, '#5B7E3C');
-      px(ctx, ox - 2, oy - 8 + bob, 4, 10, '#FFFFFF');
-    } else if (cfg.outfit === 'capa') {
-      px(ctx, ox - 7, oy - 8 + bob, 14, 2, '#FFD65A');
+    // ===== TORSO & ARMS (OUTFIT) =====
+    const armSwing = walking ? step : 0;
+    if (outfit === 'f1') {
+      // Formula 1 Racing Suit (Navy + Red + Yellow stripes)
+      px(ctx, ox - 5, oy - 10 + bob, 10, 10, '#14244B');
+      px(ctx, ox - 5, oy - 7 + bob, 10, 2, '#EA5252');
+      px(ctx, ox - 2, oy - 9 + bob, 4, 2, '#FFD65A');
+      px(ctx, ox - 7, oy - 9 + bob + armSwing, 2, 7, '#14244B');
+      px(ctx, ox + 5, oy - 9 + bob - armSwing, 2, 7, '#14244B');
+      px(ctx, ox - 7, oy - 3 + bob + armSwing, 2, 2, '#EA5252');
+      px(ctx, ox + 5, oy - 3 + bob - armSwing, 2, 2, '#EA5252');
+    } else if (outfit === 'chaqueta_azul') {
+      px(ctx, ox - 5, oy - 10 + bob, 10, 10, '#1D6FE2');
+      px(ctx, ox - 2, oy - 9 + bob, 4, 9, '#FFFFFF');
+      px(ctx, ox - 7, oy - 9 + bob + armSwing, 2, 7, '#1D6FE2');
+      px(ctx, ox + 5, oy - 9 + bob - armSwing, 2, 7, '#1D6FE2');
+      px(ctx, ox - 7, oy - 2 + bob + armSwing, 2, 2, skin);
+      px(ctx, ox + 5, oy - 2 + bob - armSwing, 2, 2, skin);
+    } else if (outfit === 'polera_pato') {
+      // Polera Amante de Patos (dark tee with cute yellow pixel duck on chest)
+      px(ctx, ox - 5, oy - 10 + bob, 10, 10, '#222629');
+      px(ctx, ox - 2, oy - 7 + bob, 4, 4, '#FFD65A'); // mini duck body
+      px(ctx, ox + 2, oy - 6 + bob, 2, 1, '#FF7A1A'); // mini duck beak
+      px(ctx, ox - 7, oy - 9 + bob + armSwing, 2, 4, '#222629');
+      px(ctx, ox + 5, oy - 9 + bob - armSwing, 2, 4, '#222629');
+      px(ctx, ox - 7, oy - 5 + bob + armSwing, 2, 4, skin);
+      px(ctx, ox + 5, oy - 5 + bob - armSwing, 2, 4, skin);
+    } else if (outfit === 'polera_blanca') {
+      px(ctx, ox - 5, oy - 10 + bob, 10, 10, '#FFFFFF');
+      px(ctx, ox - 5, oy - 2 + bob, 10, 2, '#E2E8F0');
+      px(ctx, ox - 7, oy - 9 + bob + armSwing, 2, 4, '#FFFFFF');
+      px(ctx, ox + 5, oy - 9 + bob - armSwing, 2, 4, '#FFFFFF');
+      px(ctx, ox - 7, oy - 5 + bob + armSwing, 2, 4, skin);
+      px(ctx, ox + 5, oy - 5 + bob - armSwing, 2, 4, skin);
+    } else if (outfit === 'santa') {
+      px(ctx, ox - 5, oy - 10 + bob, 10, 10, '#EA5252');
+      px(ctx, ox - 1, oy - 10 + bob, 2, 10, '#FFFFFF');
+      px(ctx, ox - 5, oy - 4 + bob, 10, 2, '#141614');
+      px(ctx, ox - 1, oy - 4 + bob, 2, 2, '#FFD65A');
+      px(ctx, ox - 7, oy - 9 + bob + armSwing, 2, 7, '#EA5252');
+      px(ctx, ox + 5, oy - 9 + bob - armSwing, 2, 7, '#EA5252');
+      px(ctx, ox - 7, oy - 3 + bob + armSwing, 2, 2, '#FFFFFF');
+      px(ctx, ox + 5, oy - 3 + bob - armSwing, 2, 2, '#FFFFFF');
+    } else if (outfit === 'gnomo') {
+      px(ctx, ox - 5, oy - 10 + bob, 10, 10, '#3B7A28');
+      px(ctx, ox - 5, oy - 4 + bob, 10, 2, '#6B3E26');
+      px(ctx, ox - 1, oy - 4 + bob, 2, 2, '#FFD65A');
+      px(ctx, ox - 3, oy - 10 + bob, 6, 2, '#FFFFFF'); // gnome collar/beard hint
+      px(ctx, ox - 7, oy - 9 + bob + armSwing, 2, 7, '#3B7A28');
+      px(ctx, ox + 5, oy - 9 + bob - armSwing, 2, 7, '#3B7A28');
+      px(ctx, ox - 7, oy - 2 + bob + armSwing, 2, 2, skin);
+      px(ctx, ox + 5, oy - 2 + bob - armSwing, 2, 2, skin);
     }
 
-    // Head
-    px(ctx, ox - 6, oy - 18 + bob, 12, 10, cfg.bodyColor);
+    // ===== HUMAN HEAD =====
+    px(ctx, ox - 5, oy - 19 + bob, 10, 9, skin);
+    px(ctx, ox - 6, oy - 16 + bob, 1, 3, skin); // ear L
+    px(ctx, ox + 5, oy - 16 + bob, 1, 3, skin); // ear R
 
-    // Face Expressions
-    const ex = facing >= 0 ? ox + 1 : ox - 4;
-    if (cfg.face === 'lentes') {
+    // ===== FACE EXPRESSIONS =====
+    const dirShift = facing >= 0 ? 1 : 0;
+    if (face === 'kawaii') {
+      px(ctx, ox - 4 + dirShift, oy - 16 + bob, 2, 3, '#0C0D0C');
+      px(ctx, ox + 1 + dirShift, oy - 16 + bob, 2, 3, '#0C0D0C');
+      px(ctx, ox - 4 + dirShift, oy - 16 + bob, 1, 1, '#FFFFFF'); // sparkle L
+      px(ctx, ox + 1 + dirShift, oy - 16 + bob, 1, 1, '#FFFFFF'); // sparkle R
+      px(ctx, ox - 5 + dirShift, oy - 13 + bob, 2, 1, '#FF8DA1'); // blush L
+      px(ctx, ox + 2 + dirShift, oy - 13 + bob, 2, 1, '#FF8DA1'); // blush R
+      px(ctx, ox - 1 + dirShift, oy - 12 + bob, 2, 1, '#8D4A3B'); // cute mouth
+    } else if (face === 'cicatriz') {
+      px(ctx, ox - 4 + dirShift, oy - 15 + bob, 2, 2, '#0C0D0C');
+      px(ctx, ox + 1 + dirShift, oy - 15 + bob, 2, 2, '#0C0D0C');
+      // Reddish scar across right eye/cheek
+      px(ctx, ox + 1 + dirShift, oy - 17 + bob, 1, 5, '#C93838');
+      px(ctx, ox + 2 + dirShift, oy - 13 + bob, 1, 2, '#C93838');
+      px(ctx, ox - 1 + dirShift, oy - 12 + bob, 3, 1, '#7A4922');
+    } else if (face === 'parche') {
+      // Diagonal strap + black eyepatch
+      px(ctx, ox - 5, oy - 17 + bob, 10, 1, '#0C0D0C');
+      px(ctx, ox - 4 + dirShift, oy - 16 + bob, 3, 3, '#0C0D0C'); // eyepatch
+      px(ctx, ox + 1 + dirShift, oy - 15 + bob, 2, 2, '#0C0D0C'); // normal eye
+      px(ctx, ox - 1 + dirShift, oy - 12 + bob, 2, 1, '#7A4922');
+    } else if (face === 'lentes') {
       px(ctx, ox - 5, oy - 16 + bob, 10, 3, '#0C0D0C');
-      px(ctx, ox - 4, oy - 15 + bob, 3, 1, '#5CE1E6');
-      px(ctx, ox + 1, oy - 15 + bob, 3, 1, '#5CE1E6');
-    } else if (cfg.face === 'feliz') {
-      px(ctx, ex, oy - 15 + bob, 3, 1, '#0C0D0C');
-      px(ctx, ex - 1, oy - 14 + bob, 1, 1, '#0C0D0C');
-      px(ctx, ex + 3, oy - 14 + bob, 1, 1, '#0C0D0C');
-    } else if (cfg.face === 'serio') {
-      px(ctx, ex, oy - 15 + bob, 2, 2, '#FFFFFF');
-      px(ctx, ex + (facing >= 0 ? 1 : 0), oy - 15 + bob, 1, 2, '#0C0D0C');
-      px(ctx, ex - 1, oy - 17 + bob, 4, 1, '#0C0D0C');
-    } else {
-      px(ctx, ex, oy - 15 + bob, 2, 2, '#FFFFFF');
-      px(ctx, ex + (facing >= 0 ? 1 : 0), oy - 15 + bob, 1, 2, '#0C0D0C');
+      px(ctx, ox - 4, oy - 15 + bob, 3, 1, '#38BDF8');
+      px(ctx, ox + 1, oy - 15 + bob, 3, 1, '#38BDF8');
+      px(ctx, ox - 1 + dirShift, oy - 12 + bob, 2, 1, '#7A4922');
     }
 
-    // Beak / Mouth + optional mustache
-    px(ctx, facing >= 0 ? ox + 5 : ox - 9, oy - 13 + bob, 4, 3, '#FFD65A');
-    if (cfg.face === 'bigote') {
-      px(ctx, ox - 3, oy - 11 + bob, 8, 2, '#4A2810');
-    }
-
-    // Hair / Hat
-    if (cfg.hair === 'santa') {
-      px(ctx, ox - 6, oy - 23 + bob, 12, 4, '#EA5252');
-      px(ctx, ox - 7, oy - 20 + bob, 14, 2, '#FFFFFF');
-      px(ctx, ox + (facing >= 0 ? -7 : 5), oy - 24 + bob, 3, 3, '#FFFFFF');
-    } else if (cfg.hair === 'punk') {
-      px(ctx, ox - 3, oy - 24 + bob, 6, 6, '#FF4FD8');
-      px(ctx, ox - 5, oy - 21 + bob, 10, 3, '#FF4FD8');
-    } else if (cfg.hair === 'largo') {
-      px(ctx, ox - 7, oy - 20 + bob, 14, 4, '#5C3415');
-      px(ctx, ox - 8, oy - 17 + bob, 3, 10, '#5C3415');
-      px(ctx, ox + 5, oy - 17 + bob, 3, 10, '#5C3415');
-    } else if (cfg.hair === 'gorro') {
-      px(ctx, ox - 6, oy - 22 + bob, 12, 4, '#5B7E3C');
-      px(ctx, ox - 7, oy - 19 + bob, 14, 2, '#FFD65A');
-      px(ctx, ox - 2, oy - 24 + bob, 4, 2, '#FFD65A');
-    } else if (cfg.hair === 'corona') {
-      px(ctx, ox - 6, oy - 22 + bob, 12, 4, '#FFD65A');
-      px(ctx, ox - 6, oy - 24 + bob, 2, 2, '#FFD65A');
-      px(ctx, ox - 1, oy - 24 + bob, 2, 2, '#FFD65A');
-      px(ctx, ox + 4, oy - 24 + bob, 2, 2, '#FFD65A');
+    // ===== HAIR & HATS =====
+    if (hair === 'largo') {
+      px(ctx, ox - 6, oy - 21 + bob, 12, 4, '#5C3415');
+      px(ctx, ox - 7, oy - 18 + bob, 2, 10, '#5C3415');
+      px(ctx, ox + 5, oy - 18 + bob, 2, 10, '#5C3415');
+      px(ctx, ox - 4, oy - 20 + bob, 4, 1, '#8D5524');
+    } else if (hair === 'gorro_azul') {
+      px(ctx, ox - 6, oy - 23 + bob, 12, 4, '#1D6FE2');
+      px(ctx, ox - 6, oy - 20 + bob, 12, 2, '#60A5FA');
+      px(ctx, ox - 2, oy - 25 + bob, 4, 2, '#60A5FA');
+    } else if (hair === 'navideno') {
+      px(ctx, ox - 5, oy - 24 + bob, 10, 4, '#EA5252');
+      px(ctx, ox - 6, oy - 21 + bob, 12, 2, '#FFFFFF');
+      px(ctx, ox + (facing >= 0 ? -7 : 4), oy - 25 + bob, 3, 3, '#FFFFFF');
+    } else if (hair === 'punk') {
+      px(ctx, ox - 2, oy - 26 + bob, 4, 7, '#FF4FD8');
+      px(ctx, ox - 4, oy - 23 + bob, 8, 4, '#FF4FD8');
+      px(ctx, ox - 1, oy - 26 + bob, 2, 3, '#FFD65A');
+    } else if (hair === 'pelon') {
+      // Shiny bald head highlight
+      px(ctx, ox - 3, oy - 18 + bob, 2, 1, '#FFFFFF');
+    } else if (hair === 'redbull') {
+      // Red Bull Cap (Navy + Red/Gold emblem + visor)
+      px(ctx, ox - 6, oy - 23 + bob, 12, 4, '#14244B');
+      px(ctx, ox + (facing >= 0 ? 1 : -8), oy - 20 + bob, 7, 2, '#14244B'); // brim
+      px(ctx, ox - 2, oy - 22 + bob, 4, 2, '#FFD65A'); // sun
+      px(ctx, ox - 3, oy - 21 + bob, 6, 1, '#EA5252'); // bull red
     }
 
     if (showLabel) {
@@ -957,12 +1281,17 @@
       btn.disabled = !unlocked;
 
       const miniCanvas = document.createElement('canvas');
-      miniCanvas.width = 44;
-      miniCanvas.height = 44;
+      miniCanvas.width = 48;
+      miniCanvas.height = 48;
       miniCanvas.className = 'px-mini-sprite';
       const mctx = miniCanvas.getContext('2d');
       mctx.imageSmoothingEnabled = false;
-      drawItemSprite(mctx, item.id, 22, 28, 0, 0);
+      const scale = Math.min(1, 40 / Math.max(item.w || 24, item.h || 24));
+      mctx.save();
+      mctx.translate(24, 26);
+      mctx.scale(scale, scale);
+      drawItemSprite(mctx, item.id, 0, 0, 0, 0);
+      mctx.restore();
 
       const label = document.createElement('span');
       label.className = 'mono-label';
@@ -999,16 +1328,24 @@
   }
 
   function openCustomizerModal() {
-    state.draftCharacter = { ...state.myCharacter };
+    const raw = state.myCharacter || {};
+    state.draftCharacter = {
+      skinColor: CHAR_OPTIONS.skinColor.some((s) => s.id === raw.skinColor) ? raw.skinColor : DEFAULT_CHARACTER.skinColor,
+      hair: CHAR_OPTIONS.hair.some((h) => h.id === raw.hair) ? raw.hair : DEFAULT_CHARACTER.hair,
+      face: CHAR_OPTIONS.face.some((f) => f.id === raw.face) ? raw.face : DEFAULT_CHARACTER.face,
+      outfit: CHAR_OPTIONS.outfit.some((o) => o.id === raw.outfit) ? raw.outfit : DEFAULT_CHARACTER.outfit,
+      pants: CHAR_OPTIONS.pants.some((p) => p.id === raw.pants) ? raw.pants : DEFAULT_CHARACTER.pants
+    };
     const modal = document.getElementById('customizer-modal');
     const col = document.getElementById('char-options-col');
     modal.hidden = false;
 
     const groups = [
-      { key: 'bodyColor', title: 'COLOR DEL PERSONAJE' },
+      { key: 'skinColor', title: 'TONO DE PIEL' },
       { key: 'hair', title: 'CABELLO / GORRO' },
-      { key: 'face', title: 'CARA / EXPRESIÓN' },
-      { key: 'outfit', title: 'VESTIDURA / OUTFIT' }
+      { key: 'face', title: 'CARA' },
+      { key: 'outfit', title: 'CUERPO' },
+      { key: 'pants', title: 'PANTALONES' }
     ];
 
     function renderOpts() {
