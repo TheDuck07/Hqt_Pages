@@ -44,7 +44,43 @@ window.HQTGameShell = (() => {
     catch { /* ignore */ }
   }
 
+  function mountFestiveChrome() {
+    if (document.getElementById('arcade-bg-decor')) return;
+    const decor = document.createElement('div');
+    decor.id = 'arcade-bg-decor';
+    decor.className = 'arcade-bg-decor';
+    decor.setAttribute('aria-hidden', 'true');
+    decor.innerHTML = `
+      <div class="arcade-geo-dome"></div>
+      <div class="arcade-geo-disc"></div>
+      <div class="arcade-lights-strip">
+        <img src="../assets/lights.png" alt="" /><img src="../assets/lights.png" alt="" /><img src="../assets/lights.png" alt="" /><img src="../assets/lights.png" alt="" /><img src="../assets/lights.png" alt="" />
+      </div>
+      <div class="arcade-bottom-firs">
+        <img src="../assets/fir-trees.png" alt="" /><img src="../assets/fir-trees.png" alt="" /><img src="../assets/fir-trees.png" alt="" />
+      </div>
+    `;
+    document.body.prepend(decor);
+
+    const card = document.getElementById('arcade-stage');
+    if (card && !card.querySelector('.arcade-stage-holly-tl')) {
+      const h1 = document.createElement('img');
+      h1.src = '../assets/holly.png';
+      h1.alt = '';
+      h1.className = 'arcade-stage-holly-tl';
+      h1.setAttribute('aria-hidden', 'true');
+      const h2 = document.createElement('img');
+      h2.src = '../assets/holly.png';
+      h2.alt = '';
+      h2.className = 'arcade-stage-holly-br';
+      h2.setAttribute('aria-hidden', 'true');
+      card.appendChild(h1);
+      card.appendChild(h2);
+    }
+  }
+
   async function initSession() {
+    mountFestiveChrome();
     const pill = document.getElementById('arcade-user-pill');
     if (sb) {
       const { data } = await sb.auth.getSession();
