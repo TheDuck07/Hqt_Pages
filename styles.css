@@ -1698,6 +1698,150 @@ button, input, textarea, select { font-family: inherit; }
   color: var(--stage-muted-text);
 }
 
+.footer-right-bug {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Glitched Bug Duck in Footer */
+.pato-bug-trigger {
+  position: relative;
+  background: none;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  animation: patoBugIdle 3.8s infinite;
+}
+.pato-bug-trigger:hover {
+  opacity: 1;
+  transform: scale(1.22);
+  filter: drop-shadow(-3px 0 #ff4757) drop-shadow(3px 0 #5ce1e6);
+}
+
+@keyframes patoBugIdle {
+  0%, 88%, 100% { transform: translate(0, 0) skewX(0deg); filter: none; }
+  90% { transform: translate(-3px, 1px) skewX(12deg); filter: drop-shadow(-3px 0 #ff4757) drop-shadow(3px 0 #5ce1e6); }
+  92% { transform: translate(3px, -2px) skewX(-14deg); filter: hue-rotate(90deg); }
+  95% { transform: translate(-2px, 0) skewX(6deg); filter: drop-shadow(2px 0 #4dff88); }
+}
+
+/* Fullscreen Glitch Takeover Animation */
+body.is-glitching {
+  overflow: hidden;
+  animation: pageCorruptShake 0.14s infinite;
+}
+body.is-glitching #view-landing,
+body.is-glitching .site-navbar {
+  filter: contrast(1.6) saturate(2.2) hue-rotate(40deg);
+  animation: rgbTear 0.16s steps(2, end) infinite;
+}
+
+.glitch-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  transition: opacity 0.12s ease;
+}
+.glitch-overlay.is-active {
+  opacity: 1;
+  pointer-events: all;
+  background: rgba(5, 5, 6, 0.45);
+}
+.glitch-overlay.is-shutdown {
+  background: #050506;
+}
+
+.glitch-scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.42) 0px,
+    rgba(0, 0, 0, 0.42) 2px,
+    rgba(255, 255, 255, 0.05) 2px,
+    rgba(255, 255, 255, 0.05) 4px
+  );
+}
+
+.glitch-bars {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(255, 71, 87, 0.22), transparent 30%, rgba(92, 225, 230, 0.22) 70%, transparent),
+    repeating-linear-gradient(0deg, transparent 0 38px, rgba(77, 255, 136, 0.2) 38px 44px, transparent 44px 90px);
+  animation: glitchBarsMove 0.18s steps(3, end) infinite;
+}
+
+.glitch-code-log {
+  position: relative;
+  z-index: 4;
+  font-family: var(--font-mono);
+  font-size: clamp(0.9rem, 2.4vw, 1.35rem);
+  color: #4dff88;
+  text-shadow: -3px 0 #ff4757, 3px 0 #5ce1e6;
+  background: rgba(5, 5, 6, 0.92);
+  border: 2px solid #4dff88;
+  padding: 18px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.crt-shutdown-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  background: #ffffff;
+  box-shadow: 0 0 28px #ffffff, 0 0 60px #5ce1e6;
+  transform: scaleX(0);
+  opacity: 0;
+  z-index: 10;
+}
+.glitch-overlay.is-shutdown .glitch-code-log,
+.glitch-overlay.is-shutdown .glitch-bars {
+  opacity: 0;
+}
+.glitch-overlay.is-shutdown .crt-shutdown-line {
+  opacity: 1;
+  animation: crtCollapse 0.42s ease-in forwards;
+}
+
+@keyframes pageCorruptShake {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-6px, 4px) skewX(2deg); }
+  50% { transform: translate(7px, -4px) skewX(-3deg); }
+  75% { transform: translate(-5px, -3px) skewX(1.5deg); }
+  100% { transform: translate(4px, 3px); }
+}
+@keyframes rgbTear {
+  0% { filter: contrast(1.8) hue-rotate(0deg) drop-shadow(-6px 0 #ff4757); }
+  50% { filter: invert(0.9) contrast(2.2) hue-rotate(120deg) drop-shadow(6px 0 #5ce1e6); }
+  100% { filter: contrast(1.5) saturate(3) drop-shadow(-4px 0 #4dff88); }
+}
+@keyframes glitchBarsMove {
+  0% { transform: translateY(0) scaleX(1.03); }
+  50% { transform: translateY(-18px) scaleX(0.98); }
+  100% { transform: translateY(14px) scaleX(1.05); }
+}
+@keyframes crtCollapse {
+  0% { transform: scaleX(1) scaleY(30); opacity: 1; }
+  55% { transform: scaleX(1) scaleY(1); opacity: 1; }
+  100% { transform: scaleX(0.02) scaleY(0.5); opacity: 0; }
+}
+
 /* =========================================================
    COMPANION VIEWS: LOGIN, PROFILE, ADMIN
 ========================================================= */

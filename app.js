@@ -113,6 +113,7 @@
     wishes: [],
     profiles: [], // global leaderboard from public.profiles
     eggsConfig: [],
+    themesConfig: [],
     unlockedCodes: Array.isArray(localPrefs.unlockedCodes) ? localPrefs.unlockedCodes : [],
     guestEggs: Array.isArray(localPrefs.guestEggs) ? localPrefs.guestEggs : [],
     guestExtraPts: Number(localPrefs.guestExtraPts) || 0,
@@ -325,8 +326,49 @@
     renderLeaderboard();
   }
 
+  async function fetchThemesConfig() {
+    if (!sb) return;
+    const { data } = await sb.from('themes_config').select('*').order('sort_order', { ascending: true });
+    state.themesConfig = data || [];
+    renderThemesGallery();
+    if (state.isAdmin) renderAdminThemes();
+  }
+
+  function renderThemesGallery() {
+    const t2 = state.themesConfig.find((t) => t.slug === 'tematica-2');
+    const t3 = state.themesConfig.find((t) => t.slug === 'tematica-3');
+
+    const t2Enabled = Boolean(t2 && t2.enabled);
+    const t2Badge = document.getElementById('theme-2-badge');
+    const t2Sym = document.getElementById('theme-2-symbol');
+    const t2Title = document.getElementById('theme-2-title');
+    const t2Sub = document.getElementById('theme-2-sub');
+    const t2Btn = document.getElementById('theme-2-btn');
+    if (t2Badge && t2Btn) {
+      t2Badge.textContent = t2Enabled ? '● HABILITADA' : 'PRÓXIMAMENTE';
+      t2Sym.textContent = t2Enabled ? '✦' : '?';
+      t2Title.textContent = t2Enabled ? '2° TEMÁTICA: ROSADO' : '2° TEMÁTICA';
+      t2Sub.textContent = t2Enabled ? 'Edición Brutalista Rosado · Activa' : 'Bloqueada hasta que Admin la habilite';
+      t2Btn.hidden = !t2Enabled;
+    }
+
+    const t3Enabled = Boolean(t3 && t3.enabled);
+    const t3Badge = document.getElementById('theme-3-badge');
+    const t3Sym = document.getElementById('theme-3-symbol');
+    const t3Title = document.getElementById('theme-3-title');
+    const t3Sub = document.getElementById('theme-3-sub');
+    const t3Btn = document.getElementById('theme-3-btn');
+    if (t3Badge && t3Btn) {
+      t3Badge.textContent = t3Enabled ? '● HABILITADA' : 'MUY PRONTO';
+      t3Sym.textContent = t3Enabled ? 'CS' : '?';
+      t3Title.textContent = t3Enabled ? '3° TEMÁTICA: CS:GO' : '3° TEMÁTICA';
+      t3Sub.textContent = t3Enabled ? 'Edición Counter-Strike · Activa' : 'Bloqueada hasta que Admin la habilite';
+      t3Btn.hidden = !t3Enabled;
+    }
+  }
+
   async function fetchAllData() {
-    await Promise.all([fetchEvents(), fetchSongs(), fetchWishes(), fetchLeaderboard(), fetchEggsConfig()]);
+    await Promise.all([fetchEvents(), fetchSongs(), fetchWishes(), fetchLeaderboard(), fetchEggsConfig(), fetchThemesConfig()]);
   }
 
   function initRealtime() {
@@ -337,6 +379,7 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'wishes' }, fetchWishes)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, fetchLeaderboard)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'easter_eggs_config' }, fetchEggsConfig)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'themes_config' }, fetchThemesConfig)
       .subscribe();
   }
 
@@ -1416,6 +1459,7 @@
     renderAdminSongs();
     renderAdminWishes();
     renderAdminEggs();
+    renderAdminThemes();
   }
 
   function renderAdminEvents() {
@@ -1592,6 +1636,75 @@
         await sb.from('easter_eggs_config').update({ active: !egg.active }).eq('id', egg.id);
         fetchEggsConfig();
       });
+    });
+  }
+
+  function renderAdminThemes() {
+    const list = document.getElementById('admin-themes-list');
+    if (!list) return;
+    const toggleable = state.themesConfig.filter((t) => t.slug !== 'navidad');
+    list.innerHTML = toggleable
+      .map(
+        (t) => `
+      <div class="admin-row">
+        <div>
+          <div class="admin-row-title">${escapeHtml(t.title)}</div>
+          <div class="admin-row-sub">${escapeHtml(t.subtitle)} · ${t.enabled ? 'Visible y accesible en la Landing' : 'Bloqueada para todos los visitantes'}</div>
+        </div>
+        <button type="button" class="btn-mini ${t.enabled ? 'is-on' : 'is-off'}" data-toggle-theme="${t.slug}">
+          ${t.enabled ? 'HABILITADA' : 'BLOQUEADA'}
+        </button>
+      </div>
+    `
+      )
+      .join('');
+
+    list.querySelectorAll('[data-toggle-theme]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const theme = state.themesConfig.find((x) => x.slug === btn.dataset.toggleTheme);
+        if (!theme || !sb) return;
+        await sb.from('themes_config').update({ enabled: !theme.enabled }).eq('slug', theme.slug);
+        await fetchThemesConfig();
+        showToast(
+          theme.enabled ? 'Temática bloqueada' : '¡Temática habilitada!',
+          `${theme.title} ahora está ${theme.enabled ? 'bloqueada' : 'abierta para todos'}.`,
+          theme.enabled ? '🔒' : '✨'
+        );
+      });
+    });
+  }
+
+  function initPatoBugTrigger() {
+    const btn = document.getElementById('pato-bug-trigger');
+    const overlay = document.getElementById('glitch-transition-overlay');
+    const logEl = document.getElementById('glitch-code-log');
+    if (!btn || !overlay) return;
+
+    btn.addEventListener('click', () => {
+      document.body.classList.add('is-glitching');
+      overlay.classList.add('is-active');
+
+      // Gritty glitch buzz + retro static audio
+      playTone(140, 0.12, 'sawtooth', 0.16);
+      setTimeout(() => playTone(920, 0.08, 'square', 0.12), 140);
+      setTimeout(() => playTone(85, 0.22, 'sawtooth', 0.18), 320);
+      setTimeout(() => playTone(460, 0.1, 'square', 0.12), 580);
+      setTimeout(() => playTone(60, 0.35, 'sawtooth', 0.2), 820);
+
+      setTimeout(() => {
+        if (logEl) {
+          logEl.innerHTML = '<span>0xP4T0 // SEÑAL INTERCEPTADA</span><span>CAMBIANDO A CANAL SECRETO AV-1...</span>';
+        }
+      }, 480);
+
+      // CRT TV shutdown collapse beam right before redirect
+      setTimeout(() => {
+        overlay.classList.add('is-shutdown');
+      }, 1050);
+
+      setTimeout(() => {
+        window.location.href = './secreto.html?boot=1';
+      }, 1520);
     });
   }
 
@@ -1837,6 +1950,7 @@
     initAuthView();
     initProfileView();
     initAdminView();
+    initPatoBugTrigger();
     initScrollReveal();
     initSnowCanvas();
 

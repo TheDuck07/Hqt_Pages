@@ -74,5 +74,22 @@
       </div>
     </div>
   </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="./supabase-config.js?v=7"></script>
+  <script>
+    (async () => {
+      const sb = window.getSupabaseClient();
+      if (!sb) return;
+      const { data: theme } = await sb.from('themes_config').select('enabled').eq('slug', 'tematica-2').maybeSingle();
+      if (theme && theme.enabled) return;
+      const { data: sess } = await sb.auth.getSession();
+      if (sess && sess.session) {
+        const { data: prof } = await sb.from('profiles').select('is_admin').eq('id', sess.session.user.id).maybeSingle();
+        if (prof && prof.is_admin) return;
+      }
+      window.location.replace('./index.html');
+    })();
+  </script>
 </body>
 </html>

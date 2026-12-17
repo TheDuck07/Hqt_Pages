@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <!-- Ambient Snowfall Layer -->
@@ -40,7 +40,6 @@
         <a href="#molestar-pato" class="nav-link" data-view="landing" data-scroll="molestar-pato">MOLESTAR A PATO</a>
         <a href="#tabla" class="nav-link" data-view="landing" data-scroll="tabla">TABLA</a>
         <a href="#tematicas" class="nav-link" data-view="landing" data-scroll="tematicas">TEMÁTICAS</a>
-        <a href="./secreto.html" class="nav-link" style="color:var(--brand-gold);">SECRETO DVD</a>
         <button type="button" class="nav-link nav-tab-btn" data-view="profile">MI PERFIL</button>
         <button type="button" class="nav-link nav-tab-btn nav-admin-pill" id="nav-admin-btn" data-view="admin" hidden>ADMIN</button>
       </nav>
@@ -379,10 +378,10 @@
             <p class="lb-subtitle">Acumula puntos completando retos diarios, molestando a Pato y descubriendo Easter Eggs ocultos en la web.</p>
           </div>
           <div class="leaderboard-kpi-row">
-            <a href="./secreto.html" class="kpi-box kpi-red" style="text-decoration:none;">
-              <strong>SECRETO DVD</strong>
-              <span class="mono-label">CANJEA EASTER EGGS →</span>
-            </a>
+            <div class="kpi-box kpi-red">
+              <strong>EASTER EGGS</strong>
+              <span class="mono-label">ACCESO SECRETO</span>
+            </div>
             <div class="kpi-box kpi-pine">
               <strong>+150 PTS</strong>
               <span class="mono-label">POR EASTER EGG</span>
@@ -402,7 +401,7 @@
             <!-- Rendered by app.js -->
           </div>
           <div class="lb-hint-footer mono-label">
-            <span>PISTA // ENTRA A LA PESTAÑA <a href="./secreto.html" style="color:var(--brand-gold);text-decoration:underline;">SECRETO DVD</a> PARA CANJEAR CÓDIGOS DE EASTER EGGS</span>
+            <span>PISTA // HAY UN BUG MUY SOSPECHOSO ESCONDIDO AL FINAL DE LA PÁGINA...</span>
             <span>ACTUALIZADO EN VIVO</span>
           </div>
         </div>
@@ -617,7 +616,7 @@
           <h2 class="section-display-title">¿QUÉ TEMPORADA SIGUE?</h2>
         </div>
 
-        <div class="themes-arch-grid">
+        <div class="themes-arch-grid" id="themes-arch-grid">
           <article class="theme-arch-card arch-obsidian reveal">
             <span class="mono-pill pill-gold">● EN ESCENA</span>
             <div class="arch-big-symbol text-gold">★</div>
@@ -627,23 +626,23 @@
             </div>
           </article>
 
-          <article class="theme-arch-card arch-gold reveal delay-1">
-            <span class="mono-pill pill-obsidian">PRÓXIMAMENTE</span>
-            <div class="arch-big-symbol text-obsidian">?</div>
+          <article class="theme-arch-card arch-gold reveal delay-1" id="theme-arch-2">
+            <span class="mono-pill pill-obsidian" id="theme-2-badge">PRÓXIMAMENTE</span>
+            <div class="arch-big-symbol text-obsidian" id="theme-2-symbol">?</div>
             <div>
-              <h3 class="text-obsidian">2° TEMÁTICA</h3>
-              <p class="text-obsidian-muted">Nueva temporada por revelar</p>
-              <a href="./tematica-2.html" class="btn-pill btn-obsidian btn-sm" style="margin-top:12px;">ABRIR PESTAÑA 02 →</a>
+              <h3 class="text-obsidian" id="theme-2-title">2° TEMÁTICA</h3>
+              <p class="text-obsidian-muted" id="theme-2-sub">Bloqueada hasta que Admin la habilite</p>
+              <a href="./tematica-2.html" class="btn-pill btn-obsidian btn-sm" id="theme-2-btn" hidden style="margin-top:12px;">ENTRAR A TEMÁTICA 02 →</a>
             </div>
           </article>
 
-          <article class="theme-arch-card arch-pine reveal delay-2">
-            <span class="mono-pill pill-obsidian">TERMINAL SECRETA</span>
-            <div class="arch-big-symbol text-gold">DVD</div>
+          <article class="theme-arch-card arch-pine reveal delay-2" id="theme-arch-3">
+            <span class="mono-pill pill-obsidian" id="theme-3-badge">MUY PRONTO</span>
+            <div class="arch-big-symbol text-gold" id="theme-3-symbol">?</div>
             <div>
-              <h3>PESTAÑA SECRETA</h3>
-              <p>Terminal estilo AWGE DVD para Easter Eggs</p>
-              <a href="./secreto.html" class="btn-pill btn-gold btn-sm" style="margin-top:12px;">ENTRAR AL DVD →</a>
+              <h3 id="theme-3-title">3° TEMÁTICA</h3>
+              <p id="theme-3-sub">Bloqueada hasta que Admin la habilite</p>
+              <a href="./tematica-3.html" class="btn-pill btn-gold btn-sm" id="theme-3-btn" hidden style="margin-top:12px;">ENTRAR A TEMÁTICA 03 →</a>
             </div>
           </article>
         </div>
@@ -674,7 +673,18 @@
         </div>
         <div class="footer-bottom-row">
           <span class="mono-label">© 2026 HQT · TODOS LOS DERECHOS RESERVADOS</span>
-          <span class="mono-label text-gold">HolaQueT4l</span>
+          <div class="footer-right-bug">
+            <span class="mono-label text-gold">HolaQueT4l</span>
+            <button type="button" id="pato-bug-trigger" class="pato-bug-trigger" aria-label="Pato con glitch" title="0xP4T0_ERR">
+              <svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true">
+                <ellipse cx="48" cy="68" rx="34" ry="22" fill="#FFD65A" stroke="#0C0D0C" stroke-width="5"/>
+                <path d="M16 62 L8 50 L24 56 Z" fill="#FFD65A" stroke="#0C0D0C" stroke-width="5"/>
+                <circle cx="62" cy="36" r="20" fill="#FFD65A" stroke="#0C0D0C" stroke-width="5"/>
+                <path d="M78 34 C90 32, 95 38, 92 43 C88 47, 79 46, 76 42 Z" fill="#FF7A1A" stroke="#0C0D0C" stroke-width="4"/>
+                <circle cx="67" cy="31" r="4.5" fill="#EA5252"/>
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
     </footer>
@@ -912,6 +922,13 @@
             <div class="admin-list" id="admin-eggs-list"></div>
           </div>
         </div>
+
+        <!-- MÓDULO 05: HABILITAR / BLOQUEAR OTRAS TEMÁTICAS -->
+        <div class="admin-module-card">
+          <span class="mono-label text-gold">MÓDULO 05 // CONTROL DE TEMPORADAS</span>
+          <h2 class="card-section-title">HABILITAR / BLOQUEAR TEMÁTICAS (ROSADO &amp; COUNTER-STRIKE)</h2>
+          <div class="admin-list" id="admin-themes-list"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -937,8 +954,19 @@
     </div>
   </div>
 
+  <!-- FULLSCREEN GLITCH TRANSITION OVERLAY (PATO BUG -> SECRETO DVD) -->
+  <div id="glitch-transition-overlay" class="glitch-overlay" aria-hidden="true">
+    <div class="glitch-scanlines"></div>
+    <div class="glitch-bars"></div>
+    <div class="glitch-code-log" id="glitch-code-log">
+      <span>ERR_0xP4T0 // CORRUPCIÓN DETECTADA</span>
+      <span>SIGNAL LOST · REDIRIGIENDO A AV-1...</span>
+    </div>
+    <div class="crt-shutdown-line"></div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="./supabase-config.js?v=6"></script>
-  <script src="./app.js?v=6"></script>
+  <script src="./supabase-config.js?v=7"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>
