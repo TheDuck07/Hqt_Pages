@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>ESTACIONES — VOL. 01 · NAVIDAD EN EL CAOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
+</head>
+<body>
+  <!-- Ambient Snowfall Layer -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Floating Easter Egg Tracker Pill -->
+  <button id="egg-hud-pill" class="egg-hud-pill" type="button" title="Ver mis Easter Eggs en Mi Perfil">
+    <span class="egg-hud-dot"></span>
+    <span class="mono-label">EGGS: <strong id="hud-egg-count">0/12</strong> · <strong id="hud-pts-count">0 PTS</strong></span>
+  </button>
+
+  <!-- =========================================================
+       01 - UNIFIED EDITORIAL NAVBAR (76px)
+  ========================================================== -->
+  <header class="site-navbar" id="site-navbar">
+    <div class="nav-inner">
+      <a href="#hero" class="nav-brand" data-view="landing" data-scroll="hero">
+        <span class="brand-badge">
+          <img src="./assets/icon-tree.svg" alt="" class="svg-icon icon-gold" />
+        </span>
+        <span class="brand-text">ESTACIONES</span>
+        <span class="brand-vol-pill mono-label">VOL. 01 · NAVIDAD</span>
+      </a>
+
+      <button class="nav-mobile-toggle" id="nav-mobile-toggle" aria-label="Abrir menú">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="nav-links" id="nav-links" aria-label="Navegación principal">
+        <a href="#hero" class="nav-link is-active" data-view="landing" data-scroll="hero">INICIO</a>
+        <a href="#evento-hoy" class="nav-link" data-view="landing" data-scroll="evento-hoy">EVENTO HOY</a>
+        <a href="#molestar-pato" class="nav-link" data-view="landing" data-scroll="molestar-pato">MOLESTAR A PATO</a>
+        <a href="#tabla" class="nav-link" data-view="landing" data-scroll="tabla">TABLA</a>
+        <a href="#tematicas" class="nav-link" data-view="landing" data-scroll="tematicas">TEMÁTICAS</a>
+        <button type="button" class="nav-link nav-tab-btn" data-view="profile">MI PERFIL</button>
+        <button type="button" class="nav-link nav-tab-btn nav-admin-pill" id="nav-admin-btn" data-view="admin" hidden>ADMIN</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="btn-nav-auth" id="nav-auth-btn" data-view="login">
+          <span id="nav-auth-label">INICIAR SESIÓN →</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       VIEW 1: LANDING PAGE — DESKTOP NAVIDAD (EXTRAVAGANTE LED)
+  ========================================================== -->
+  <main id="view-landing" class="app-view is-active">
+
+    <!-- 02 - MONUMENTAL POSTER HERO -->
+    <section id="hero" class="hero-section">
+      <!-- Architectural Editorial Shapes -->
+      <div class="hero-geo-red-dome" aria-hidden="true"></div>
+      <div class="hero-geo-gold-disc" aria-hidden="true"></div>
+      <div class="hero-geo-pine-arc" aria-hidden="true"></div>
+
+      <!-- Repeated Top Lights Strip (matches Figma tiled lights) -->
+      <div class="lights-strip-row hero-lights-strip twinkle-anim" aria-hidden="true">
+        <img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" />
+      </div>
+
+      <!-- Hanging Ornaments Top Right (Easter Egg) -->
+      <button type="button" class="easter-egg-hotspot hero-ornaments-btn" data-egg-id="egg-hero-ornaments" aria-label="Esferas colgantes misteriosas">
+        <img src="./assets/ornaments.png" alt="Esferas navideñas" class="hero-ornaments sway-anim" />
+      </button>
+
+      <div class="hero-container">
+        <div class="hero-content reveal">
+          <div class="hero-headline-wrap">
+            <h1 class="hero-title">
+              <span class="title-line">NAVIDAD</span>
+              <span class="title-line title-line-accent">EN EL CAOS</span>
+            </h1>
+            <!-- Circular Edition Sticker -->
+            <button type="button" class="edition-circle-sticker easter-egg-hotspot" data-egg-id="egg-hero-sticker" title="¡Sticker DIC 2026!">
+              <span class="sticker-small mono-label">1ª TEMÁTICA</span>
+              <span class="sticker-big">DIC 2026</span>
+              <span class="sticker-small mono-label">★ EN VIVO ★</span>
+            </button>
+          </div>
+
+          <p class="hero-subtitle">
+            25 días de actos navideños, retos diarios, música y sorpresas monumentales en nuestra primera temporada temática.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#evento-hoy" class="btn-pill btn-gold btn-hero-lg" data-scroll="evento-hoy">
+              EVENTO DEL DÍA →
+            </a>
+            <a href="#deseos" class="btn-pill btn-outline-light btn-hero-lg" data-scroll="deseos">
+              DEJAR UN DESEO ★
+            </a>
+          </div>
+        </div>
+
+        <div class="hero-visual reveal delay-1">
+          <div class="hero-tree-stage">
+            <button type="button" class="easter-egg-hotspot tree-star-hotspot" data-egg-id="egg-tree-star" title="Estrella oculta en Hero">★</button>
+            <img src="./assets/christmas-tree.png" alt="Árbol de Navidad monumental" class="hero-tree-img float-slow-anim" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 - CROSSED KINETIC X-TICKER -->
+    <section class="kinetic-ticker-section" aria-label="Cinta informativa navideña">
+      <div class="ticker-ribbon ribbon-pine">
+        <div class="ticker-track track-left">
+          <span>★ EL GRAN EVENTO SE ACERCA</span>
+          <span>★ NO TE OLVIDES PARTICIPAR</span>
+          <span>★ 25 DE DICIEMBRE</span>
+          <span>★ EL GRAN EVENTO SE ACERCA</span>
+          <span>★ NO TE OLVIDES PARTICIPAR</span>
+          <span>★ 25 DE DICIEMBRE</span>
+          <span>★ EL GRAN EVENTO SE ACERCA</span>
+          <span>★ NO TE OLVIDES PARTICIPAR</span>
+          <span>★ 25 DE DICIEMBRE</span>
+        </div>
+      </div>
+      <div class="ticker-ribbon ribbon-gold">
+        <div class="ticker-track track-right">
+          <span>★ ACTO #10 EN VIVO</span>
+          <span>★ NAVIDAD 2026</span>
+          <span>★ SORPRESAS DIARIAS</span>
+          <span>★ TEMÁTICA VOL. 01</span>
+          <span>★ ACTO #10 EN VIVO</span>
+          <span>★ NAVIDAD 2026</span>
+          <span>★ SORPRESAS DIARIAS</span>
+          <span>★ TEMÁTICA VOL. 01</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 - MONUMENTAL FULL-BLEED COUNTDOWN -->
+    <section id="countdown" class="countdown-section">
+      <div class="countdown-header">
+        <div class="countdown-title-group">
+          <h2 class="countdown-banner-title">¡EL GRAN EVENTO SE ACERCA!</h2>
+          <img src="./assets/holly.png" alt="" class="countdown-holly-accent" />
+        </div>
+        <span class="mono-label countdown-target-label">NO TE OLVIDES PARTICIPAR · RUMBO AL 25 DIC</span>
+      </div>
+      <div class="countdown-grid">
+        <div class="cd-block cd-red reveal">
+          <button type="button" class="easter-egg-hotspot cd-egg-btn" data-egg-id="egg-countdown-wreath" title="Corona escondida">
+            <img src="./assets/icon-wreath.svg" alt="" class="cd-watermark svg-icon icon-light" />
+          </button>
+          <div class="cd-label">● DÍAS</div>
+          <div class="cd-number" id="cd-days">15</div>
+        </div>
+        <div class="cd-block cd-amber reveal delay-1">
+          <img src="./assets/icon-bell.svg" alt="" class="cd-watermark svg-icon icon-dark" />
+          <div class="cd-label">● HORAS</div>
+          <div class="cd-number" id="cd-hours">08</div>
+        </div>
+        <div class="cd-block cd-gold reveal delay-2">
+          <img src="./assets/icon-mistletoe.svg" alt="" class="cd-watermark svg-icon icon-dark" />
+          <div class="cd-label">● MINUTOS</div>
+          <div class="cd-number" id="cd-minutes">42</div>
+        </div>
+        <div class="cd-block cd-pine reveal delay-3">
+          <img src="./assets/icon-tree.svg" alt="" class="cd-watermark svg-icon icon-light" />
+          <div class="cd-label">● SEGUNDOS</div>
+          <div class="cd-number" id="cd-seconds">19</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 - STAGE EVENT SHOWCASE (PINE GREEN) -->
+    <section id="evento-hoy" class="event-stage-section">
+      <div class="event-big-bg-num" id="event-bg-num" aria-hidden="true">10</div>
+      <div class="section-container">
+        <div class="event-stage-grid">
+          <div class="event-arch-col reveal">
+            <div class="golden-arch-frame">
+              <div class="act-circle-stamp">
+                <span class="mono-label">EVENTO HOY</span>
+                <strong id="event-day-stamp">DÍA 10</strong>
+              </div>
+              <button type="button" class="easter-egg-hotspot reindeer-egg-btn" data-egg-id="egg-reindeer-nose" title="¡Reno de Media Noche!">
+                <img id="event-stage-img" src="./assets/reindeer.png" alt="Imagen del evento en escena" class="event-reindeer-img float-slow-anim" />
+              </button>
+            </div>
+          </div>
+
+          <div class="event-info-col reveal delay-1">
+            <div class="event-switcher" role="group" aria-label="Cambiar día de evento">
+              <button type="button" class="switcher-btn" id="event-prev-btn">← DÍA 09</button>
+              <span class="switcher-current mono-label" id="event-date-pill">★ JUEVES 10 DE DICIEMBRE ★</span>
+              <button type="button" class="switcher-btn" id="event-next-btn">DÍA 11 →</button>
+            </div>
+
+            <h2 class="section-display-title event-title" id="event-title">NOCHE DE LUCES Y VILLANCICOS</h2>
+            <p class="event-description" id="event-desc">
+              Comparte tu canción navideña favorita o una postal de tus luces festivas. Todos los participantes ganan la insignia Estrella Dorada y entradas para el gran sorteo del 24.
+            </p>
+
+            <div class="event-details-grid">
+              <div class="event-detail-box">
+                <span class="mono-label">HORARIO</span>
+                <strong id="event-time">19:00 HRS</strong>
+              </div>
+              <div class="event-detail-box">
+                <span class="mono-label">PREMIO</span>
+                <strong id="event-reward">ESTRELLA DORADA</strong>
+              </div>
+              <div class="event-detail-box">
+                <span class="mono-label">EN VIVO</span>
+                <strong id="event-location">148 INSCRITOS</strong>
+              </div>
+            </div>
+
+            <div class="event-actions-row">
+              <button type="button" class="btn-pill btn-obsidian btn-hero-lg" id="btn-event-rsvp">UNIRME AL ACTO DE HOY →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 - EXTRAVAGANT BENTO WISH WALL -->
+    <section id="deseos" class="wishes-section">
+      <div class="section-container">
+        <div class="bento-header-bar reveal">
+          <h2 class="section-display-title">MURO DE DESEOS &amp; NOVEDADES</h2>
+          <span class="mono-pill pill-amber">★ AGREGA ALGO NAVIDEÑO</span>
+        </div>
+
+        <div class="wishes-bento-layout">
+          <!-- Left: Mega Amber Wish Composer -->
+          <div class="wish-composer-card reveal">
+            <div class="composer-header">
+              <div>
+                <span class="mono-label">ESPACIO COMUNITARIO</span>
+                <h3 class="composer-title">CUELGA TU DESEO</h3>
+              </div>
+              <button type="button" class="easter-egg-hotspot presents-egg-btn" data-egg-id="egg-wish-presents" title="¡Regalo misterioso!">
+                <img src="./assets/presents.png" alt="Regalos navideños" class="composer-presents-img" />
+              </button>
+            </div>
+
+            <form id="wish-form" class="wish-form">
+              <div class="form-field">
+                <input type="text" id="wish-author" class="chunky-dark-input" maxlength="28" placeholder="Tu nombre o apodo..." required />
+              </div>
+              <div class="form-field">
+                <textarea id="wish-message" class="chunky-dark-input" rows="4" maxlength="180" placeholder="Escribe un deseo gigante para esta Navidad..." required></textarea>
+              </div>
+              <button type="submit" class="btn-pill btn-obsidian btn-full btn-hero-lg">LANZAR DESEO AL MURO ★</button>
+            </form>
+          </div>
+
+          <!-- Right: Bento Posters (Mega Red Quote + Gold Advent + Snow Wish) -->
+          <div class="bento-right-posters reveal delay-1">
+            <!-- Top Mega Red Quote Card -->
+            <article class="bento-red-quote" id="featured-wish-card">
+              <img src="./assets/icon-bell.svg" alt="" class="bento-watermark svg-icon icon-light" />
+              <span class="mono-label" id="featured-wish-author">★ DESEO DESTACADO · SOFÍA M.</span>
+              <blockquote class="bento-red-text" id="featured-wish-text">
+                “¡QUE ESTA NAVIDAD TRAIGA SALUD, MÚSICA Y PROYECTOS INCREÍBLES PARA TODOS!”
+              </blockquote>
+            </article>
+
+            <!-- Bottom Split: Gold Advent Calendar + Snow Wish -->
+            <div class="bento-bottom-split">
+              <article class="bento-gold-feature">
+                <img src="./assets/icon-wreath.svg" alt="" class="bento-watermark svg-icon icon-dark" />
+                <span class="mono-label">01 / CARRUSEL FESTIVO</span>
+                <h3>CALENDARIO DE ADVIENTO</h3>
+                <p>25 puertas interactivas con pistas, música y premios sorpresa.</p>
+                <button type="button" class="bento-inline-link mono-label" id="btn-open-advent">ABRIR PUERTA #10 →</button>
+              </article>
+
+              <article class="bento-snow-wish" id="secondary-wish-card">
+                <img src="./assets/icon-tree.svg" alt="" class="bento-watermark svg-icon icon-dark" />
+                <span class="mono-label" id="secondary-wish-author">DESEO · VALENTINA G.</span>
+                <blockquote class="bento-snow-text" id="secondary-wish-text">
+                  “¡FELICES FIESTAS A TODOS! YA QUIERO VER LA 2° TEMÁTICA.”
+                </blockquote>
+                <span class="mono-label bento-wish-count" id="bento-wish-count">+ 84 DESEOS PUBLICADOS</span>
+              </article>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Community Wishes Feed (shows newly added wishes immediately) -->
+        <div class="community-wishes-strip" id="wishes-grid"></div>
+      </div>
+    </section>
+
+    <!-- 07 - MOLESTAR A PATO (EDITORIAL LED - GOLD) -->
+    <section id="molestar-pato" class="pato-section">
+      <div class="pato-bg-watermark" aria-hidden="true">19–23H</div>
+      <div class="section-container">
+        <div class="pato-stage-grid">
+          <!-- Left: Discord Stage Monitor WITH 2x2 Prank Buttons Inside -->
+          <div class="discord-cam-monitor reveal" id="pato-cam-monitor">
+            <div class="cam-topbar">
+              <span class="cam-rec"><span class="rec-dot"></span> REC · DISCORD CAM ON</span>
+              <span class="mono-label">CH // #MOLESTAR-A-PATO</span>
+            </div>
+
+            <div class="cam-viewport" id="pato-cam-viewport">
+              <img src="./assets/lights.png" alt="" class="cam-top-lights twinkle-anim" aria-hidden="true" />
+              <div class="cam-overlay-fx" id="pato-cam-fx"></div>
+              <button type="button" class="pato-avatar-stage easter-egg-hotspot" data-egg-id="egg-pato-beak" title="¡Toca a Pato en la cámara!">
+                <img src="./assets/reindeer.png" alt="Pato en Discord Cam" class="cam-pato-img" />
+              </button>
+              <div class="cam-status-pill mono-label" id="pato-cam-pill">
+                PATO · CÁMARA ACTIVA 19:00 — 23:00
+              </div>
+            </div>
+
+            <div class="cam-speech-bar" id="pato-speech">
+              "¡Estoy conectado con cámara! Prueba las 4 acciones de abajo para molestarme en vivo..."
+            </div>
+
+            <!-- 2x2 Action Buttons INSIDE Monitor (matches Figma) -->
+            <div class="pato-actions-grid">
+              <button type="button" class="pato-action-tile tile-red" data-prank="broma">
+                <span class="tile-num mono-label">ACCIÓN 01</span>
+                <strong>BROMAS EN VIVO</strong>
+              </button>
+
+              <button type="button" class="pato-action-tile tile-amber" data-prank="sonido">
+                <span class="tile-num mono-label">ACCIÓN 02</span>
+                <strong>SONIDOS SORPRESA</strong>
+              </button>
+
+              <button type="button" class="pato-action-tile tile-pine" data-prank="reto">
+                <span class="tile-num mono-label">ACCIÓN 03</span>
+                <strong>RETOS CON CÁMARA</strong>
+              </button>
+
+              <button type="button" class="pato-action-tile tile-white" data-prank="especial">
+                <span class="tile-num mono-label">ACCIÓN 04</span>
+                <strong>ACCIONES ESPECIALES</strong>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Editorial Copy Column -->
+          <div class="pato-copy-col reveal delay-1">
+            <span class="mono-label pato-kicker">06 / TEMÁTICA ESPECIAL · DISCORD EN DIRECTO</span>
+            <h2 class="section-display-title text-obsidian pato-big-title">MOLESTAR<br />A PATO</h2>
+            <div class="pato-schedule-strip mono-label">
+              ● HORARIO: 7:00 PM – 23:00 PM · DISCORD CON CÁMARA
+            </div>
+            <p class="pato-desc">
+              Estaré conectado de 7:00 pm a 23:00 pm en Discord con la cámara encendida. Entra al canal de voz para hacerme bromas, activar sonidos o proponer diferentes acciones en vivo.
+            </p>
+            <div class="pato-cta-row">
+              <button type="button" class="btn-pill btn-obsidian" id="btn-join-discord">ENTRAR AL DISCORD EN VIVO →</button>
+              <button type="button" class="btn-pill btn-outline-dark" id="btn-trigger-random-prank">VER ACCIONES ★</button>
+            </div>
+            <div class="pato-live-meta mono-label">
+              BROMAS ACTIVADAS: <strong id="pato-prank-counter">0</strong> · ESTADO: <strong id="pato-mood-label">TRANQUILO</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 - TABLA DE CALIFICACIÓN (EDITORIAL LED - OBSIDIAN) -->
+    <section id="tabla" class="leaderboard-section">
+      <div class="section-container">
+        <div class="leaderboard-header reveal">
+          <div>
+            <span class="mono-label text-gold">07 / RANKING OFICIAL · PUNTOS Y EASTER EGGS</span>
+            <h2 class="section-display-title">TABLA DE CALIFICACIÓN</h2>
+            <p class="lb-subtitle">Acumula puntos completando retos diarios, molestando a Pato y descubriendo Easter Eggs ocultos en la web.</p>
+          </div>
+          <div class="leaderboard-kpi-row">
+            <div class="kpi-box kpi-red">
+              <strong>12 EGGS</strong>
+              <span class="mono-label">OCULTOS EN LA WEB</span>
+            </div>
+            <div class="kpi-box kpi-pine">
+              <strong>+150 PTS</strong>
+              <span class="mono-label">POR EASTER EGG</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="leaderboard-table-wrap reveal delay-1">
+          <div class="lb-head-row mono-label">
+            <span>POS</span>
+            <span>PARTICIPANTE</span>
+            <span>EASTER EGGS ENCONTRADOS</span>
+            <span>PUNTOS TOTALES</span>
+            <span>INSIGNIA DE TEMPORADA</span>
+          </div>
+          <div id="leaderboard-rows" class="lb-body">
+            <!-- Rendered by app.js -->
+          </div>
+          <div class="lb-hint-footer mono-label">
+            <span>PISTA // EXPLORA ADORNOS, LUCES Y TEXTOS OCULTOS PARA SUMAR +150 PTS POR CADA EASTER EGG</span>
+            <span>ACTUALIZADO EN VIVO · TOP 06</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09 - 6 MINIJUEGOS NAVIDEÑOS (EXACT USER FIGMA TITLES & COLORS) -->
+    <section id="minijuegos" class="minigames-section">
+      <div class="section-container">
+        <div class="leaderboard-header reveal">
+          <div>
+            <span class="mono-label text-gold">08 / ARCADE DE TEMPORADA · JUEGA EN LA WEB</span>
+            <h2 class="section-display-title">6 MINIJUEGOS NAVIDEÑOS</h2>
+            <p class="lb-subtitle">Juega directo desde el sitio web, supera récords y acumula puntos para la Tabla de Calificación.</p>
+          </div>
+          <div class="kpi-box kpi-red">
+            <strong>6 JUEGOS</strong>
+            <span class="mono-label">JUGABLES EN NAVEGADOR</span>
+          </div>
+        </div>
+
+        <div class="minigames-grid">
+          <article class="mg-card mg-red reveal" data-game="rapidos">
+            <div class="mg-top">
+              <img src="./assets/icon-tree.svg" alt="" class="mg-svg-icon svg-icon icon-light" />
+              <span class="mg-record mono-label">RÉCORD: <strong data-best="rapidos">0</strong></span>
+            </div>
+            <h3>RÁPIDOS PERO TONOTOS</h3>
+            <p>Trivia y minijuegos cada vez mas rápidos ¿Podrás con la velocidad del rayo?</p>
+            <div class="mg-footer">
+              <button type="button" class="mg-play-link" data-play-game="rapidos">JUGAR AHORA →</button>
+              <span class="mono-label">WEB ARCADE</span>
+            </div>
+          </article>
+
+          <article class="mg-card mg-gold reveal delay-1" data-game="isla">
+            <div class="mg-top">
+              <img src="./assets/icon-bell.svg" alt="" class="mg-svg-icon svg-icon icon-dark" />
+              <span class="mg-record mono-label">RÉCORD: <strong data-best="isla">0</strong></span>
+            </div>
+            <h3>ISLA NAVIDEÑA</h3>
+            <p>Contruye tu propia casa navideña con tus puntos acumulados</p>
+            <div class="mg-footer">
+              <button type="button" class="mg-play-link" data-play-game="isla">JUGAR AHORA →</button>
+              <span class="mono-label">WEB ARCADE</span>
+            </div>
+          </article>
+
+          <article class="mg-card mg-pine reveal delay-2" data-game="adivina">
+            <div class="mg-top">
+              <img src="./assets/icon-wreath.svg" alt="" class="mg-svg-icon svg-icon icon-light" />
+              <span class="mg-record mono-label">RÉCORD: <strong data-best="adivina">0</strong></span>
+            </div>
+            <h3>ADIVINA EL TEMA</h3>
+            <p>Adivina la canción y pon su nombre</p>
+            <div class="mg-footer">
+              <button type="button" class="mg-play-link" data-play-game="adivina">JUGAR AHORA →</button>
+              <span class="mono-label">WEB ARCADE</span>
+            </div>
+          </article>
+
+          <article class="mg-card mg-amber reveal" data-game="esquiva">
+            <div class="mg-top">
+              <img src="./assets/icon-mistletoe.svg" alt="" class="mg-svg-icon svg-icon icon-dark" />
+              <span class="mg-record mono-label">RÉCORD: <strong data-best="esquiva">0</strong></span>
+            </div>
+            <h3>ESQUIVA A PATO</h3>
+            <p>Salta obstáculos invernales y sobrevive el mayor tiempo posible en la pista.</p>
+            <div class="mg-footer">
+              <button type="button" class="mg-play-link" data-play-game="esquiva">JUGAR AHORA →</button>
+              <span class="mono-label">WEB ARCADE</span>
+            </div>
+          </article>
+
+          <article class="mg-card mg-snow reveal delay-1" data-game="encuentra">
+            <div class="mg-top">
+              <img src="./assets/icon-tree.svg" alt="" class="mg-svg-icon svg-icon icon-dark" />
+              <span class="mg-record mono-label">RÉCORD: <strong data-best="encuentra">0</strong></span>
+            </div>
+            <h3>ENCUENTRA A PATO</h3>
+            <p>Encuentra y memoriza donde esta el pato</p>
+            <div class="mg-footer">
+              <button type="button" class="mg-play-link" data-play-game="encuentra">JUGAR AHORA →</button>
+              <span class="mono-label">WEB ARCADE</span>
+            </div>
+          </article>
+
+          <article class="mg-card mg-obsidian reveal delay-2" data-game="gay">
+            <div class="mg-top">
+              <img src="./assets/icon-bell.svg" alt="" class="mg-svg-icon svg-icon icon-gold" />
+              <span class="mg-record mono-label">RÉCORD: <strong data-best="gay">0</strong></span>
+            </div>
+            <h3>GAY</h3>
+            <p>...</p>
+            <div class="mg-footer">
+              <button type="button" class="mg-play-link text-gold" data-play-game="gay">JUGAR AHORA →</button>
+              <span class="mono-label">WEB ARCADE</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 - MÚSICA Y CÓDIGOS SECRETOS (PINE GREEN + CHRISTMAS FRAME + PERSONAJE RITMO) -->
+    <section id="musica" class="music-section">
+      <!-- Top Repeated Lights & Hanging Ornaments -->
+      <div class="lights-strip-row music-lights-strip twinkle-anim" aria-hidden="true">
+        <img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" />
+      </div>
+      <img src="./assets/ornaments.png" alt="" class="music-top-ornaments sway-anim" aria-hidden="true" />
+      <div class="music-bottom-firs" aria-hidden="true">
+        <img src="./assets/fir-trees.png" alt="" /><img src="./assets/fir-trees.png" alt="" /><img src="./assets/fir-trees.png" alt="" />
+      </div>
+
+      <div class="section-container music-main-container">
+        <div class="music-inner-grid">
+          <!-- Left: Decorated Christmas Player + Secret Code Unlocker Card -->
+          <div class="music-player-card-wrap reveal">
+            <img src="./assets/garland.png" alt="" class="frame-deco deco-garland-top" aria-hidden="true" />
+            <img src="./assets/holly.png" alt="" class="frame-deco deco-holly-tl" aria-hidden="true" />
+            <img src="./assets/holly.png" alt="" class="frame-deco deco-holly-br" aria-hidden="true" />
+            <img src="./assets/presents.png" alt="" class="frame-deco deco-presents-bl" aria-hidden="true" />
+            <button type="button" class="easter-egg-hotspot deco-wreath-tr" data-egg-id="egg-music-mistletoe" title="Muérdago / Corona Musical">
+              <img src="./assets/icon-wreath.svg" alt="" class="svg-icon icon-gold" />
+            </button>
+
+            <div class="music-player-box">
+              <audio id="real-audio-player" preload="metadata"></audio>
+              <div class="player-box-top">
+                <span class="mono-pill pill-red">● SONANDO EN LA WEB</span>
+                <span class="mono-label">AUDIO // VOL. 01</span>
+              </div>
+
+              <div class="now-playing-card">
+                <div class="np-header">
+                  <div class="np-bell-badge">
+                    <img src="./assets/icon-bell.svg" alt="" class="svg-icon icon-dark" />
+                  </div>
+                  <div>
+                    <h3 class="track-main-title" id="current-track-title">NOCHE DE PAZ (LO-FI MIX)</h3>
+                    <p class="track-main-sub mono-label" id="current-track-artist">ESTACIONES SOUNDTRACK · PISTA 01</p>
+                  </div>
+                </div>
+
+                <div class="player-progress-bar">
+                  <div class="player-progress-fill" id="player-progress-fill"></div>
+                </div>
+
+                <div class="player-transport-row">
+                  <span class="mono-label" id="player-time-readout">00:00 / 02:45</span>
+                  <div class="transport-btn-group">
+                    <button type="button" class="transport-chip mono-label" id="btn-prev-track">PREV</button>
+                    <button type="button" class="transport-chip transport-chip-gold mono-label" id="btn-play-pause">PLAY</button>
+                    <button type="button" class="transport-chip mono-label" id="btn-next-track">SIG</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Secret Code Unlocker -->
+              <div class="secret-code-box">
+                <div class="mono-label text-gold secret-box-label">DESBLOQUEAR TEMA CON TEXTO SECRETO</div>
+                <form id="secret-code-form" class="secret-code-form-vertical">
+                  <input type="text" id="secret-code-input" placeholder="Escribe el texto secreto (ej. MOLESTARAPATO)..." autocomplete="off" />
+                  <button type="submit" class="btn-pill btn-gold btn-full btn-sm">CANJEAR TEXTO Y DESBLOQUEAR TEMA →</button>
+                </form>
+                <div id="secret-code-feedback" class="secret-feedback mono-label"></div>
+                <div class="secret-hint-text mono-label">PISTA // BUSCA PALABRAS CLAVE EN EVENTOS Y EN EL DIRECTO DE PATO</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Playlist Header + EspacioPersonajeRitmo + Playlist Ledger -->
+          <div class="music-playlist-col reveal delay-1">
+            <div class="playlist-header-with-char">
+              <div class="playlist-title-stack">
+                <span class="mono-label text-gold">09 / SOUNDTRACK INTERACTIVO DEL SITIO</span>
+                <h2 class="section-display-title">LISTA DE REPRODUCCIÓN</h2>
+                <p>Escucha los temas navideños mientras navegas o escribe un texto específico para desbloquear pistas ocultas.</p>
+              </div>
+
+              <!-- EspacioPersonajeRitmo (210x192px) -->
+              <div class="rhythm-character-box" id="rhythm-character-box">
+                <div class="rhythm-topbar mono-label">
+                  <span>● PERSONAJE RITMO</span>
+                  <span id="rhythm-bpm-tag">120 BPM</span>
+                </div>
+                <div class="rhythm-stage">
+                  <div class="music-notes-float" aria-hidden="true">
+                    <span>♪</span><span>♫</span>
+                  </div>
+                  <img src="./assets/reindeer.png" alt="Personaje moviendo la cabeza al ritmo" class="rhythm-reindeer-bob" />
+                </div>
+                <div class="rhythm-eq" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="playlist-ledger" id="playlist-list">
+              <!-- Rendered by app.js -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11 - MONUMENTAL ARCH THEMES GALLERY (RED BACKGROUND) -->
+    <section id="tematicas" class="themes-section">
+      <div class="section-container">
+        <div class="themes-center-header reveal">
+          <span class="mono-label">FORMATOS QUE SE TRANSFORMAN</span>
+          <h2 class="section-display-title">¿QUÉ TEMPORADA SIGUE?</h2>
+        </div>
+
+        <div class="themes-arch-grid">
+          <article class="theme-arch-card arch-obsidian reveal">
+            <span class="mono-pill pill-gold">● EN ESCENA</span>
+            <div class="arch-big-symbol text-gold">★</div>
+            <div>
+              <h3>1° TEMÁTICA: NAVIDAD</h3>
+              <p>Diciembre 2026 · Activa</p>
+            </div>
+          </article>
+
+          <article class="theme-arch-card arch-gold reveal delay-1">
+            <span class="mono-pill pill-obsidian">PRÓXIMAMENTE</span>
+            <div class="arch-big-symbol text-obsidian">?</div>
+            <div>
+              <h3 class="text-obsidian">2° TEMÁTICA</h3>
+              <p class="text-obsidian-muted">Nueva temporada por revelar</p>
+              <a href="./tematica-2.html" class="btn-pill btn-obsidian btn-sm" style="margin-top:12px;">ABRIR PESTAÑA 02 →</a>
+            </div>
+          </article>
+
+          <article class="theme-arch-card arch-pine reveal delay-2">
+            <span class="mono-pill pill-obsidian">MUY PRONTO</span>
+            <button type="button" class="easter-egg-hotspot arch-big-symbol text-gold" data-egg-id="egg-theme-mystery" title="Secreto de Temática">?</button>
+            <div>
+              <h3>3° TEMÁTICA</h3>
+              <p>Sorpresa en preparación</p>
+              <a href="./tematica-3.html" class="btn-pill btn-gold btn-sm" style="margin-top:12px;">ABRIR PESTAÑA 03 →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12 - EXPLOSIVE FESTIVE FOOTER -->
+    <footer class="festive-footer">
+      <div class="lights-strip-row footer-lights-strip twinkle-anim" aria-hidden="true">
+        <img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" />
+      </div>
+      <div class="footer-trees-strip" aria-hidden="true">
+        <img src="./assets/fir-trees.png" alt="" class="footer-firs" />
+      </div>
+      <div class="section-container footer-inner">
+        <div class="footer-top-meta">
+          <span class="mono-label">TEMÁTICA · VOL. 01 · Navidad en el caos</span>
+          <div class="footer-quick-links">
+            <a href="#hero" class="footer-link-btn" data-scroll="hero">ESPECTÁCULO</a>
+            <a href="#countdown" class="footer-link-btn" data-scroll="countdown">CUENTA REGRESIVA</a>
+            <a href="#evento-hoy" class="footer-link-btn" data-scroll="evento-hoy">ACTO DE HOY</a>
+            <a href="#deseos" class="footer-link-btn" data-scroll="deseos">MURO DE DESEOS</a>
+            <a href="#tematicas" class="footer-link-btn" data-scroll="tematicas">TEMÁTICAS</a>
+          </div>
+        </div>
+        <button type="button" class="footer-wordmark easter-egg-hotspot" data-egg-id="egg-footer-secret" title="Código del Footer 2026">
+          FELIZ NAVIDAD 2026
+        </button>
+        <div class="footer-bottom-row">
+          <span class="mono-label">© 2026 HQT · TODOS LOS DERECHOS RESERVADOS</span>
+          <span class="mono-label text-gold">HolaQueT4l</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- =========================================================
+       VIEW 2: PESTAÑA - INICIO DE SESIÓN
+  ========================================================== -->
+  <section id="view-login" class="app-view subpage-view">
+    <div class="login-split-layout">
+      <div class="login-poster-side">
+        <div class="login-poster-inner">
+          <span class="mono-label text-gold">01 / ACCESO DE TEMPORADA · DIC 2026</span>
+          <h1 class="section-display-title">ENTRA A LA NAVIDAD EN ESCENA</h1>
+          <p>
+            Guarda tus puntos, colecciona Easter Eggs y participa en el canal en vivo de Pato.
+          </p>
+          <img src="./assets/christmas-tree.png" alt="Árbol navideño" class="login-poster-tree float-slow-anim" />
+        </div>
+      </div>
+
+      <div class="login-form-side">
+        <div class="auth-card">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" class="auth-tab is-active" id="tab-login" data-auth-mode="login">INICIAR SESIÓN</button>
+            <button type="button" class="auth-tab" id="tab-register" data-auth-mode="register">CREAR CUENTA</button>
+          </div>
+
+          <h2 class="card-section-title">ACCESO DE PARTICIPANTE</h2>
+
+          <button type="button" class="btn-google-auth" id="btn-google-login">
+            <span class="google-g">G</span>
+            <span>Continuar con Google</span>
+          </button>
+
+          <div class="auth-divider mono-label">O CON TUS CREDENCIALES</div>
+
+          <form id="auth-form" class="auth-form">
+            <div class="form-field">
+              <label for="auth-username" class="mono-label">NOMBRE DE USUARIO</label>
+              <input type="text" id="auth-username" placeholder="ej. PatoNavideno26" required />
+            </div>
+            <div class="form-field">
+              <label for="auth-email" class="mono-label">CORREO ELECTRÓNICO (OPCIONAL PARA ADMIN)</label>
+              <input type="email" id="auth-email" placeholder="tu@correo.com" />
+            </div>
+            <div class="form-field">
+              <label for="auth-password" class="mono-label">CONTRASEÑA</label>
+              <input type="password" id="auth-password" placeholder="••••••••••••" minlength="4" required />
+            </div>
+            <button type="submit" class="btn-pill btn-gold btn-full" id="auth-submit-btn">ENTRAR A LA TEMPORADA →</button>
+          </form>
+
+          <p class="auth-note mono-label">
+            ¿OLVIDASTE TU CONTRASEÑA? · RECUPERAR ACCESO
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 3: PESTAÑA - MI PERFIL Y LOGROS
+  ========================================================== -->
+  <section id="view-profile" class="app-view subpage-view">
+    <div class="section-container subpage-container">
+      <div class="subpage-header">
+        <div>
+          <span class="mono-label text-gold">02 / CONFIGURACIÓN DE SESIÓN Y PROGRESO</span>
+          <h1 class="section-display-title">MI PERFIL Y LOGROS</h1>
+        </div>
+        <div class="leaderboard-kpi-row">
+          <div class="kpi-box"><strong id="profile-rank-num">#06</strong><span class="mono-label">POSICIÓN EN TABLA</span></div>
+          <div class="kpi-box kpi-gold"><strong id="profile-total-pts">0 PTS</strong><span class="mono-label">PUNTUACIÓN TOTAL</span></div>
+          <div class="kpi-box kpi-pine"><strong id="profile-eggs-ratio">00 / 12</strong><span class="mono-label">EASTER EGGS</span></div>
+        </div>
+      </div>
+
+      <div class="profile-layout-grid">
+        <div class="profile-card">
+          <h2 class="card-section-title">EDITAR SESIÓN Y PERFIL</h2>
+          <div class="profile-avatar-row">
+            <div class="profile-avatar-circle" id="profile-avatar-preview">🎅</div>
+            <div>
+              <label class="btn-pill btn-outline-light btn-sm" style="cursor:pointer;">
+                CAMBIAR FOTO DE PERFIL
+                <input type="file" id="avatar-file-input" accept="image/*" hidden />
+              </label>
+              <div class="avatar-picker-row" id="avatar-picker-row">
+                <button type="button" class="avatar-choice" data-avatar="🎅">🎅</button>
+                <button type="button" class="avatar-choice" data-avatar="🦆">🦆</button>
+                <button type="button" class="avatar-choice" data-avatar="🦌">🦌</button>
+                <button type="button" class="avatar-choice" data-avatar="🎄">🎄</button>
+                <button type="button" class="avatar-choice" data-avatar="⛄">⛄</button>
+                <button type="button" class="avatar-choice" data-avatar="🌟">🌟</button>
+              </div>
+              <div class="mono-label" style="font-size:0.68rem; color:var(--stage-muted-text);">PNG o JPG · Máx. 2 MB</div>
+            </div>
+          </div>
+
+          <form id="profile-form" class="profile-form">
+            <div class="form-field">
+              <label for="profile-username" class="mono-label">NOMBRE DE USUARIO</label>
+              <input type="text" id="profile-username" required />
+            </div>
+            <div class="form-field">
+              <label for="profile-email" class="mono-label">CORREO VINCULADO</label>
+              <input type="email" id="profile-email" required />
+            </div>
+            <div class="form-field">
+              <label for="profile-status" class="mono-label">ESTADO NAVIDEÑO</label>
+              <input type="text" id="profile-status" placeholder="Lista para molestar a Pato a las 7PM" />
+            </div>
+            <button type="submit" class="btn-pill btn-gold btn-full">GUARDAR CAMBIOS DE SESIÓN</button>
+            <button type="button" class="btn-pill btn-outline-light btn-full" id="btn-logout" style="margin-top:10px;">CERRAR SESIÓN</button>
+          </form>
+        </div>
+
+        <div class="profile-card">
+          <div class="card-header-flex">
+            <h2 class="card-section-title">LOGROS Y EASTER EGGS ENCONTRADOS</h2>
+            <span class="mono-pill pill-pine" id="profile-eggs-badge">0 / 12 DESBLOQUEADOS</span>
+          </div>
+          <div class="achievements-grid" id="profile-achievements-grid">
+            <!-- Rendered by app.js -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 4: PESTAÑA - PANEL DE ADMINISTRACIÓN (SOLO ADMIN)
+  ========================================================== -->
+  <section id="view-admin" class="app-view subpage-view">
+    <div class="section-container subpage-container">
+
+      <!-- ADMIN LOGIN GATE (visible cuando no está autenticado como ADMIN) -->
+      <div id="admin-auth-gate" class="admin-gate-wrap">
+        <div class="auth-card admin-gate-card">
+          <span class="mono-pill pill-red">ACCESO RESTRINGIDO // SOLO ADMIN</span>
+          <h1 class="card-section-title" style="margin-top:14px;">AUTENTICACIÓN DE ADMINISTRADOR</h1>
+          <p class="card-sub-note" style="color:var(--stage-muted-text); margin-bottom:20px; font-size:0.92rem;">
+            Solo el usuario administrador puede agregar eventos, subir canciones (.mp3, .mov, .ogg) y supervisar los deseos de la comunidad.
+          </p>
+          <form id="admin-login-form" class="auth-form">
+            <div class="form-field">
+              <label for="admin-login-user" class="mono-label">USUARIO ADMIN</label>
+              <input type="text" id="admin-login-user" placeholder="ADMIN" autocomplete="username" required />
+            </div>
+            <div class="form-field">
+              <label for="admin-login-pass" class="mono-label">CONTRASEÑA</label>
+              <input type="password" id="admin-login-pass" placeholder="••••••••" autocomplete="current-password" required />
+            </div>
+            <div id="admin-login-error" class="mono-label" style="color:var(--brand-red); min-height:18px; margin-bottom:10px;"></div>
+            <button type="submit" class="btn-pill btn-gold btn-full">ENTRAR AL PANEL ADMIN →</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ADMIN DASHBOARD (visible únicamente tras autenticar ADMIN / PatoDuck) -->
+      <div id="admin-dashboard-content" hidden>
+        <div class="subpage-header">
+          <div>
+            <span class="mono-label text-gold">03 / CENTRO DE CONTROL · SESIÓN ADMIN ACTIVA</span>
+            <h1 class="section-display-title">PANEL DE ADMINISTRACIÓN</h1>
+            <p class="lb-subtitle">Agrega eventos con imagen y URL, sube canciones (.mp3, .mov, .ogg) con palabra secreta y supervisa los deseos.</p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn-pill btn-gold btn-sm" data-view="landing">VER EN LANDING →</button>
+            <button type="button" class="btn-pill btn-outline-light btn-sm" id="btn-admin-logout">CERRAR SESIÓN ADMIN</button>
+          </div>
+        </div>
+
+        <!-- MÓDULO 01: EVENTOS (TÍTULO, IMAGEN, DESCRIPCIÓN, URL, HORA) -->
+        <div class="admin-module-card">
+          <div class="card-header-flex">
+            <div>
+              <span class="mono-label text-gold">MÓDULO 01 // AGENDA NAVIDEÑA</span>
+              <h2 class="card-section-title">AGREGAR / EDITAR EVENTOS</h2>
+            </div>
+            <button type="button" class="btn-pill btn-outline-light btn-sm" id="btn-reset-demo-data">RESTAURAR PLANTILLAS</button>
+          </div>
+
+          <form id="admin-event-form" class="admin-event-form">
+            <input type="hidden" id="admin-event-id" />
+            <input type="text" id="admin-event-title" placeholder="Título del evento *" required />
+            <input type="text" id="admin-event-time" placeholder="Hora (ej: 19:00 HRS) *" required />
+            <input type="text" id="admin-event-day" placeholder="Día (ej: DÍA 12)" />
+            <input type="text" id="admin-event-date" placeholder="Fecha (ej: SÁBADO 12 DIC)" />
+            <input type="url" id="admin-event-url" placeholder="URL del evento (ej: https://discord.gg/...)" class="span-2" />
+            <input type="url" id="admin-event-img-url" placeholder="URL de imagen (opcional)" />
+            <label class="admin-file-label mono-label">
+              <span id="admin-event-img-label">SUBIR IMAGEN (PNG/JPG)</span>
+              <input type="file" id="admin-event-img-file" accept="image/*" hidden />
+            </label>
+            <input type="text" id="admin-event-desc" placeholder="Descripción del evento *" class="span-3" required />
+            <button type="submit" class="btn-pill btn-gold" id="admin-event-submit">+ AGREGAR EVENTO</button>
+          </form>
+
+          <div class="admin-list" id="admin-events-list"></div>
+        </div>
+
+        <!-- MÓDULO 02: CANCIONES (.MP3, .MOV, .OGG) + PALABRA SECRETA -->
+        <div class="admin-module-card">
+          <span class="mono-label text-gold">MÓDULO 02 // SOUNDTRACK &amp; CÓDIGOS SECRETOS</span>
+          <h2 class="card-section-title">AGREGAR CANCIONES (.MP3, .MOV, .OGG)</h2>
+
+          <form id="admin-song-form" class="admin-event-form">
+            <input type="text" id="admin-song-title" placeholder="Nombre de la canción *" required />
+            <input type="text" id="admin-song-code" placeholder="Palabra para desbloquear (vacío = libre)" />
+            <input type="number" id="admin-song-bpm" placeholder="BPM ritmo (ej: 120)" min="60" max="200" value="120" />
+            <label class="admin-file-label mono-label">
+              <span id="admin-song-file-label">SUBIR AUDIO (.MP3 / .MOV / .OGG) *</span>
+              <input type="file" id="admin-song-file" accept=".mp3,.mov,.ogg,audio/mpeg,audio/ogg,video/quicktime,audio/*" hidden />
+            </label>
+            <button type="submit" class="btn-pill btn-gold span-2" id="admin-song-submit">+ SUBIR CANCIÓN A PLAYLIST</button>
+          </form>
+
+          <div class="admin-list" id="admin-songs-list"></div>
+        </div>
+
+        <div class="admin-two-col">
+          <!-- MÓDULO 03: SUPERVISAR Y ADMINISTRAR DESEOS -->
+          <div class="admin-module-card">
+            <span class="mono-label text-gold">MÓDULO 03 // SUPERVISIÓN DE COMUNIDAD</span>
+            <h2 class="card-section-title">ADMINISTRAR Y SUPERVISAR DESEOS</h2>
+            <div class="admin-list" id="admin-wishes-list"></div>
+          </div>
+
+          <!-- MÓDULO 04: ACTIVAR / DESACTIVAR EASTER EGGS -->
+          <div class="admin-module-card">
+            <span class="mono-label text-gold">MÓDULO 04 // CONTROL DE RECOMPENSAS</span>
+            <h2 class="card-section-title">ACTIVAR / DESACTIVAR EASTER EGGS</h2>
+            <div class="admin-list" id="admin-eggs-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       PLAYABLE MINIGAME MODAL
+  ========================================================== -->
+  <div id="minigame-modal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="mono-label text-gold" id="modal-game-kicker">WEB ARCADE NAVIDEÑO</span>
+          <h2 class="modal-title" id="modal-game-title">TÍTULO</h2>
+        </div>
+        <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Cerrar minijuego">✕</button>
+      </div>
+      <div class="modal-stats-bar mono-label">
+        <span>PUNTOS: <strong id="mg-live-score">0</strong></span>
+        <span id="mg-live-status">LISTO PARA JUGAR</span>
+        <span>TIEMPO: <strong id="mg-live-timer">--</strong></span>
+      </div>
+      <div class="modal-game-stage" id="modal-game-stage"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="./supabase-config.js?v=5"></script>
+  <script src="./app.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,1868 @@
+/* =========================================================
+   ESTACIONES — VOL. 01 · NAVIDAD EN EL CAOS
+   Live Supabase Backend: Auth (Google + Email + ADMIN),
+   Postgres Realtime, Storage (.mp3/.mov/.ogg & Images),
+   Multi-Player Leaderboard & 6 Playable Minigames
+========================================================= */
+(() => {
+  'use strict';
+
+  const THEME_SLUG = 'navidad';
+  const LOCAL_CACHE_KEY = 'estaciones_navidad_local_v5';
+  const sb = window.getSupabaseClient();
+
+  /* =========================================================
+     TEMPLATES (SHOWN ONLY WHEN DB TABLES ARE EMPTY)
+  ========================================================= */
+  const TEMPLATE_EVENTS = [
+    {
+      id: 'tpl-ev-10',
+      day: 'DÍA 10',
+      num: '10',
+      date_label: '★ JUEVES 10 DE DICIEMBRE ★',
+      title: 'NOCHE DE LUCES Y VILLANCICOS',
+      description: 'Plantilla de evento. Inicia sesión como ADMIN para agregar eventos reales con título, imagen, descripción, URL y hora.',
+      time_label: '19:00 HRS',
+      event_url: '',
+      image_url: '',
+      isTemplate: true
+    }
+  ];
+
+  const TEMPLATE_WISHES = [
+    {
+      id: 'tpl-w-1',
+      author: 'PLANTILLA · SOFÍA M.',
+      message: '¡QUE ESTA NAVIDAD TRAIGA SALUD, MÚSICA Y PROYECTOS INCREÍBLES PARA TODOS!',
+      pinned: true,
+      approved: true,
+      isTemplate: true
+    },
+    {
+      id: 'tpl-w-2',
+      author: 'PLANTILLA · VALENTINA G.',
+      message: '¡FELICES FIESTAS A TODOS! YA QUIERO VER LA 2° TEMÁTICA.',
+      pinned: false,
+      approved: true,
+      isTemplate: true
+    }
+  ];
+
+  const TEMPLATE_TRACKS = [
+    {
+      id: 'tpl-trk-1',
+      title: 'NOCHE DE PAZ (PLANTILLA)',
+      subtitle: 'PLANTILLA DEMO · SUBE TUS .MP3/.MOV/.OGG EN ADMIN',
+      bpm: 108,
+      audio_url: null,
+      secret_code: null,
+      isTemplate: true,
+      notes: [392, 440, 392, 329.63, 0, 392, 440, 392, 329.63, 0, 587.33, 587.33, 493.88, 0, 523.25, 392]
+    },
+    {
+      id: 'tpl-trk-2',
+      title: 'TEMA SECRETO (PLANTILLA)',
+      subtitle: 'PLANTILLA BLOQUEADA · PALABRA: MOLESTARAPATO',
+      bpm: 128,
+      audio_url: null,
+      secret_code: 'MOLESTARAPATO',
+      isTemplate: true,
+      notes: [440, 523.25, 659.25, 880, 783.99, 659.25, 587.33, 659.25, 440, 523.25, 783.99, 880, 1046.5, 880, 783.99, 659.25]
+    }
+  ];
+
+  /* =========================================================
+     LOCAL + REMOTE STATE
+  ========================================================= */
+  function loadLocalPrefs() {
+    try {
+      return JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  function saveLocalPrefs() {
+    try {
+      localStorage.setItem(
+        LOCAL_CACHE_KEY,
+        JSON.stringify({
+          unlockedCodes: state.unlockedCodes,
+          guestEggs: state.guestEggs,
+          guestExtraPts: state.guestExtraPts,
+          guestBestScores: state.guestBestScores,
+          guestIslandItems: state.guestIslandItems,
+          prankCount: state.prankCount,
+          pranksUsed: state.pranksUsed
+        })
+      );
+    } catch {
+      // ignore
+    }
+  }
+
+  const localPrefs = loadLocalPrefs();
+
+  const state = {
+    authUser: null,
+    profile: null, // row from public.profiles when logged in
+    isAdmin: false,
+    events: [],
+    currentEventIndex: 0,
+    songs: [],
+    wishes: [],
+    profiles: [], // global leaderboard from public.profiles
+    eggsConfig: [],
+    unlockedCodes: Array.isArray(localPrefs.unlockedCodes) ? localPrefs.unlockedCodes : [],
+    guestEggs: Array.isArray(localPrefs.guestEggs) ? localPrefs.guestEggs : [],
+    guestExtraPts: Number(localPrefs.guestExtraPts) || 0,
+    guestBestScores: localPrefs.guestBestScores || { rapidos: 0, isla: 0, adivina: 0, esquiva: 0, encuentra: 0, gay: 0 },
+    guestIslandItems: Array.isArray(localPrefs.guestIslandItems) ? localPrefs.guestIslandItems : [],
+    prankCount: Number(localPrefs.prankCount) || 0,
+    pranksUsed: Array.isArray(localPrefs.pranksUsed) ? localPrefs.pranksUsed : []
+  };
+
+  function getActiveEvents() {
+    return state.events.length ? state.events : TEMPLATE_EVENTS;
+  }
+
+  function getActiveSongs() {
+    return state.songs.length ? state.songs : TEMPLATE_TRACKS;
+  }
+
+  function isSongUnlocked(song) {
+    if (!song.secret_code) return true;
+    const norm = song.secret_code.toUpperCase().replace(/\s+/g, '');
+    return state.unlockedCodes.includes(norm);
+  }
+
+  function getMyFoundEggs() {
+    if (state.profile && Array.isArray(state.profile.found_eggs)) return state.profile.found_eggs;
+    return state.guestEggs;
+  }
+
+  function getMyExtraPts() {
+    if (state.profile) return Number(state.profile.extra_pts) || 0;
+    return state.guestExtraPts;
+  }
+
+  function getMyBestScores() {
+    if (state.profile && state.profile.best_scores) return state.profile.best_scores;
+    return state.guestBestScores;
+  }
+
+  function getMyTotalPoints() {
+    return getMyFoundEggs().length * 150 + getMyExtraPts();
+  }
+
+  /* =========================================================
+     AUDIO SFX & UI HELPERS
+  ========================================================= */
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function playTone(freq, duration = 0.14, type = 'triangle', vol = 0.15) {
+    const ctx = getAudioCtx();
+    if (!ctx || !freq) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  }
+
+  function playEggChime() {
+    playTone(523.25, 0.12, 'triangle', 0.16);
+    setTimeout(() => playTone(659.25, 0.12, 'triangle', 0.16), 90);
+    setTimeout(() => playTone(783.99, 0.14, 'triangle', 0.18), 180);
+    setTimeout(() => playTone(1046.5, 0.26, 'sine', 0.2), 270);
+  }
+
+  function showToast(title, body, icon = '✨', isEgg = false) {
+    const container = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = `toast ${isEgg ? 'toast-egg' : ''}`;
+    el.innerHTML = `<span class="toast-icon">${icon}</span><div><div class="toast-title">${title}</div><div class="toast-body">${body}</div></div>`;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateX(30px)';
+      el.style.transition = 'all 0.25s ease';
+      setTimeout(() => el.remove(), 260);
+    }, 3600);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatTime(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return '00:00';
+    return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+  }
+
+  /* =========================================================
+     SUPABASE DATA SYNC & REALTIME
+  ========================================================= */
+  async function syncProfileToDb(patch) {
+    if (!sb || !state.authUser) return;
+    const { data, error } = await sb
+      .from('profiles')
+      .update(patch)
+      .eq('id', state.authUser.id)
+      .select()
+      .single();
+    if (!error && data) {
+      state.profile = data;
+      state.isAdmin = Boolean(data.is_admin);
+    }
+  }
+
+  async function loadUserProfile(user) {
+    state.authUser = user;
+    if (!user || !sb) {
+      state.profile = null;
+      state.isAdmin = false;
+      updateNavbarAuth();
+      updateHudAndScores();
+      renderAdminView();
+      return;
+    }
+
+    let { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+
+    // Ensure profile exists if trigger hadn't run
+    if (!data) {
+      const fallbackName =
+        (user.user_metadata && (user.user_metadata.username || user.user_metadata.full_name || user.user_metadata.name)) ||
+        (user.email ? user.email.split('@')[0] : 'Participante');
+      const res = await sb
+        .from('profiles')
+        .insert({ id: user.id, username: fallbackName })
+        .select()
+        .single();
+      data = res.data;
+    }
+
+    state.profile = data;
+    state.isAdmin = Boolean(data && data.is_admin);
+
+    // Merge guest progress into newly logged-in account once
+    if (data && (state.guestEggs.length || state.guestExtraPts > 0)) {
+      const mergedEggs = Array.from(new Set([...(data.found_eggs || []), ...state.guestEggs]));
+      const mergedPts = (Number(data.extra_pts) || 0) + state.guestExtraPts;
+      state.guestEggs = [];
+      state.guestExtraPts = 0;
+      saveLocalPrefs();
+      await syncProfileToDb({ found_eggs: mergedEggs, extra_pts: mergedPts });
+    }
+
+    updateNavbarAuth();
+    updateHudAndScores();
+    renderProfile();
+    renderAdminView();
+    await fetchWishes(); // Admin sees hidden wishes too
+  }
+
+  async function fetchEvents() {
+    if (!sb) return;
+    const { data } = await sb.from('events').select('*').eq('theme_slug', THEME_SLUG).order('created_at', { ascending: true });
+    state.events = data || [];
+    renderCurrentEvent();
+    if (state.isAdmin) renderAdminEvents();
+  }
+
+  async function fetchSongs() {
+    if (!sb) return;
+    const { data } = await sb.from('songs').select('*').eq('theme_slug', THEME_SLUG).order('created_at', { ascending: true });
+    state.songs = data || [];
+    renderPlaylist();
+    if (state.isAdmin) renderAdminSongs();
+  }
+
+  async function fetchWishes() {
+    if (!sb) return;
+    const { data } = await sb
+      .from('wishes')
+      .select('*')
+      .eq('theme_slug', THEME_SLUG)
+      .order('pinned', { ascending: false })
+      .order('created_at', { ascending: false });
+    state.wishes = data || [];
+    renderWishes();
+    if (state.isAdmin) renderAdminWishes();
+  }
+
+  async function fetchLeaderboard() {
+    if (!sb) return;
+    const { data } = await sb.from('profiles').select('id, username, avatar, avatar_url, extra_pts, found_eggs, is_admin');
+    state.profiles = data || [];
+    renderLeaderboard();
+  }
+
+  async function fetchEggsConfig() {
+    if (!sb) return;
+    const { data } = await sb.from('easter_eggs_config').select('*').eq('theme_slug', THEME_SLUG).order('sort_order', { ascending: true });
+    state.eggsConfig = data || [];
+    if (state.isAdmin) renderAdminEggs();
+    renderProfile();
+  }
+
+  async function fetchAllData() {
+    await Promise.all([fetchEvents(), fetchSongs(), fetchWishes(), fetchLeaderboard(), fetchEggsConfig()]);
+  }
+
+  function initRealtime() {
+    if (!sb) return;
+    sb.channel('estaciones-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, fetchEvents)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'songs' }, fetchSongs)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'wishes' }, fetchWishes)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, fetchLeaderboard)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'easter_eggs_config' }, fetchEggsConfig)
+      .subscribe();
+  }
+
+  /* =========================================================
+     NAVIGATION
+  ========================================================= */
+  function switchView(viewName, scrollTargetId = null) {
+    document.querySelectorAll('.app-view').forEach((v) => v.classList.remove('is-active'));
+    const targetView = document.getElementById(`view-${viewName}`);
+    if (targetView) targetView.classList.add('is-active');
+
+    document.querySelectorAll('.nav-link').forEach((link) => {
+      const isMatch = link.dataset.view === viewName && (!scrollTargetId || link.dataset.scroll === scrollTargetId);
+      link.classList.toggle('is-active', isMatch);
+    });
+
+    document.getElementById('nav-links').classList.remove('is-open');
+
+    if (viewName === 'landing' && scrollTargetId) {
+      setTimeout(() => {
+        const el = document.getElementById(scrollTargetId);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 40);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    if (viewName === 'profile') renderProfile();
+    if (viewName === 'admin') renderAdminView();
+  }
+
+  function initNavigation() {
+    document.querySelectorAll('[data-view]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        if (el.tagName === 'A') e.preventDefault();
+        const view = el.dataset.view;
+        const scrollId = el.dataset.scroll || null;
+        if (el.id === 'nav-auth-btn' && state.authUser) {
+          switchView(state.isAdmin ? 'admin' : 'profile');
+          return;
+        }
+        switchView(view, scrollId);
+      });
+    });
+
+    document.querySelectorAll('[data-scroll]:not([data-view])').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        switchView('landing', el.dataset.scroll);
+      });
+    });
+
+    document.getElementById('nav-mobile-toggle').addEventListener('click', () => {
+      document.getElementById('nav-links').classList.toggle('is-open');
+    });
+
+    document.getElementById('egg-hud-pill').addEventListener('click', () => switchView('profile'));
+  }
+
+  function updateNavbarAuth() {
+    const label = document.getElementById('nav-auth-label');
+    const adminNavBtn = document.getElementById('nav-admin-btn');
+    if (adminNavBtn) adminNavBtn.hidden = !state.isAdmin;
+
+    if (state.isAdmin) {
+      label.textContent = '★ ADMIN ACTIVO';
+    } else if (state.profile) {
+      label.textContent = `${state.profile.avatar || '🎅'} ${state.profile.username.toUpperCase()}`;
+    } else {
+      label.textContent = 'INICIAR SESIÓN →';
+    }
+  }
+
+  /* =========================================================
+     POINTS & EASTER EGGS
+  ========================================================= */
+  function updateHudAndScores() {
+    const found = getMyFoundEggs().length;
+    const totalPts = getMyTotalPoints();
+    document.getElementById('hud-egg-count').textContent = `${found}/12`;
+    document.getElementById('hud-pts-count').textContent = `${totalPts} PTS`;
+
+    const scores = getMyBestScores();
+    Object.entries(scores).forEach(([game, score]) => {
+      const el = document.querySelector(`[data-best="${game}"]`);
+      if (el) el.textContent = score;
+    });
+
+    renderLeaderboard();
+  }
+
+  async function addPoints(pts, gameKey = null, gameScore = null) {
+    if (state.profile) {
+      const nextPts = (Number(state.profile.extra_pts) || 0) + pts;
+      const nextBest = { ...(state.profile.best_scores || {}) };
+      if (gameKey && gameScore !== null && gameScore > (nextBest[gameKey] || 0)) {
+        nextBest[gameKey] = gameScore;
+      }
+      state.profile.extra_pts = nextPts;
+      state.profile.best_scores = nextBest;
+      updateHudAndScores();
+      await syncProfileToDb({ extra_pts: nextPts, best_scores: nextBest });
+      fetchLeaderboard();
+    } else {
+      state.guestExtraPts += pts;
+      if (gameKey && gameScore !== null && gameScore > (state.guestBestScores[gameKey] || 0)) {
+        state.guestBestScores[gameKey] = gameScore;
+      }
+      saveLocalPrefs();
+      updateHudAndScores();
+    }
+  }
+
+  async function triggerEasterEgg(eggId) {
+    const egg = state.eggsConfig.find((e) => e.id === eggId);
+    if (!egg) return;
+    if (!egg.active) {
+      showToast('Easter Egg Desactivado', 'El administrador desactivó este Easter Egg.', '🔒');
+      return;
+    }
+    const foundList = getMyFoundEggs();
+    if (foundList.includes(eggId)) {
+      showToast('Ya encontrado', `${egg.icon} ${egg.title} ya está en tu colección.`, egg.icon);
+      return;
+    }
+
+    const updated = [...foundList, eggId];
+    if (state.profile) {
+      state.profile.found_eggs = updated;
+      await syncProfileToDb({ found_eggs: updated });
+      fetchLeaderboard();
+    } else {
+      state.guestEggs = updated;
+      saveLocalPrefs();
+    }
+
+    playEggChime();
+    showToast('¡EASTER EGG ENCONTRADO! +150 PTS', `${egg.icon} Desbloqueaste: ${egg.title}`, '🥚', true);
+    updateHudAndScores();
+  }
+
+  function initEasterEggHotspots() {
+    document.querySelectorAll('[data-egg-id]').forEach((btn) => {
+      btn.addEventListener('click', () => triggerEasterEgg(btn.dataset.eggId));
+    });
+  }
+
+  /* =========================================================
+     04 - COUNTDOWN
+  ========================================================= */
+  function initCountdown() {
+    const target = new Date('2026-12-25T00:00:00').getTime();
+    const dEl = document.getElementById('cd-days');
+    const hEl = document.getElementById('cd-hours');
+    const mEl = document.getElementById('cd-minutes');
+    const sEl = document.getElementById('cd-seconds');
+
+    function tick() {
+      let diff = Math.max(0, target - Date.now());
+      const days = Math.floor(diff / 86400000); diff %= 86400000;
+      const hours = Math.floor(diff / 3600000); diff %= 3600000;
+      const mins = Math.floor(diff / 60000);
+      const secs = Math.floor((diff % 60000) / 1000);
+      dEl.textContent = String(days).padStart(2, '0');
+      hEl.textContent = String(hours).padStart(2, '0');
+      mEl.textContent = String(mins).padStart(2, '0');
+      sEl.textContent = String(secs).padStart(2, '0');
+    }
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  /* =========================================================
+     05 - STAGE EVENT SHOWCASE
+  ========================================================= */
+  function renderCurrentEvent() {
+    const events = getActiveEvents();
+    if (!events.length) return;
+    if (state.currentEventIndex >= events.length) state.currentEventIndex = 0;
+    if (state.currentEventIndex < 0) state.currentEventIndex = events.length - 1;
+
+    const ev = events[state.currentEventIndex];
+    const prevEv = events[(state.currentEventIndex - 1 + events.length) % events.length];
+    const nextEv = events[(state.currentEventIndex + 1) % events.length];
+
+    document.getElementById('event-day-stamp').textContent = ev.day || `DÍA ${state.currentEventIndex + 1}`;
+    document.getElementById('event-bg-num').textContent = ev.num || (ev.day || '').replace(/\D/g, '') || '10';
+    document.getElementById('event-prev-btn').textContent = `← ${prevEv.day || 'ANTERIOR'}`;
+    document.getElementById('event-date-pill').textContent = ev.date_label || '★ EVENTO NAVIDEÑO ★';
+    document.getElementById('event-next-btn').textContent = `${nextEv.day || 'SIGUIENTE'} →`;
+    document.getElementById('event-title').textContent = ev.title;
+    document.getElementById('event-desc').textContent = ev.description || '';
+    document.getElementById('event-time').textContent = ev.time_label || '19:00 HRS';
+    document.getElementById('event-reward').textContent = ev.isTemplate ? 'PLANTILLA' : ev.event_url ? 'ENLACE ACTIVO' : 'ESTRELLA DORADA';
+    document.getElementById('event-location').textContent = ev.event_url ? 'ABRIR ENLACE ↗' : 'EN ESCENA';
+
+    const rsvpBtn = document.getElementById('btn-event-rsvp');
+    rsvpBtn.textContent = ev.event_url ? 'IR AL ENLACE DEL EVENTO ↗' : 'UNIRME AL ACTO DE HOY →';
+
+    const imgEl = document.getElementById('event-stage-img');
+    if (ev.image_url) {
+      imgEl.src = ev.image_url;
+      imgEl.classList.add('is-custom-cover');
+    } else {
+      imgEl.src = './assets/reindeer.png';
+      imgEl.classList.remove('is-custom-cover');
+    }
+  }
+
+  function initEventShowcase() {
+    renderCurrentEvent();
+    document.getElementById('event-prev-btn').addEventListener('click', () => {
+      const events = getActiveEvents();
+      state.currentEventIndex = (state.currentEventIndex - 1 + events.length) % events.length;
+      renderCurrentEvent();
+    });
+    document.getElementById('event-next-btn').addEventListener('click', () => {
+      const events = getActiveEvents();
+      state.currentEventIndex = (state.currentEventIndex + 1) % events.length;
+      renderCurrentEvent();
+    });
+    document.getElementById('btn-event-rsvp').addEventListener('click', () => {
+      const ev = getActiveEvents()[state.currentEventIndex];
+      if (ev && ev.event_url) {
+        window.open(ev.event_url, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      playTone(659.25, 0.14, 'triangle', 0.14);
+      showToast('¡Inscrito al Acto de Hoy!', `Te esperamos en "${ev.title}" (${ev.time_label}).`, '🎄');
+    });
+  }
+
+  /* =========================================================
+     06 - BENTO WISH WALL (LIVE SUPABASE REALTIME)
+  ========================================================= */
+  function renderWishes() {
+    const approvedReal = state.wishes.filter((w) => w.approved !== false);
+    const displayList = [...approvedReal];
+    if (displayList.length === 0) displayList.push(...TEMPLATE_WISHES);
+    else if (displayList.length === 1) displayList.push(TEMPLATE_WISHES[1]);
+
+    const featured = displayList[0];
+    const secondary = displayList[1];
+
+    if (featured) {
+      const tag = featured.isTemplate ? 'PLANTILLA · ' : '★ DESEO DESTACADO · ';
+      document.getElementById('featured-wish-author').textContent = `${tag}${featured.author.toUpperCase()}`;
+      document.getElementById('featured-wish-text').textContent = `“${featured.message.toUpperCase()}”`;
+    }
+    if (secondary) {
+      const tag = secondary.isTemplate ? 'PLANTILLA · ' : 'DESEO · ';
+      document.getElementById('secondary-wish-author').textContent = `${tag}${secondary.author.toUpperCase()}`;
+      document.getElementById('secondary-wish-text').textContent = `“${secondary.message.toUpperCase()}”`;
+    }
+
+    document.getElementById('bento-wish-count').textContent = approvedReal.length
+      ? `${approvedReal.length} DESEO${approvedReal.length === 1 ? '' : 'S'} EN VIVO`
+      : 'PLANTILLA DE MURO · ¡SÉ EL PRIMERO!';
+
+    const extra = approvedReal.slice(2);
+    document.getElementById('wishes-grid').innerHTML = extra
+      .map(
+        (w) => `
+      <div class="community-wish-mini ${w.pinned ? 'is-pinned' : ''}">
+        <span class="mono-label">${w.pinned ? '★ FIJADO' : 'MURO EN VIVO'}</span>
+        <p>“${escapeHtml(w.message)}”</p>
+        <strong>— ${escapeHtml(w.author)}</strong>
+      </div>
+    `
+      )
+      .join('');
+  }
+
+  function initWishWall() {
+    renderWishes();
+    document.getElementById('wish-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const author = document.getElementById('wish-author').value.trim();
+      const message = document.getElementById('wish-message').value.trim();
+      if (!author || !message || !sb) return;
+
+      const { error } = await sb.from('wishes').insert({
+        theme_slug: THEME_SLUG,
+        user_id: state.authUser ? state.authUser.id : null,
+        author,
+        message,
+        pinned: false,
+        approved: true
+      });
+
+      if (error) {
+        showToast('Error al publicar', error.message, '⚠️');
+        return;
+      }
+
+      e.target.reset();
+      await addPoints(25);
+      await fetchWishes();
+      playTone(783.99, 0.16, 'triangle', 0.15);
+      showToast('¡Deseo publicado en vivo! +25 PTS', 'Todos los visitantes ya pueden ver tu deseo.', '🎁');
+    });
+
+    document.getElementById('btn-open-advent').addEventListener('click', () => {
+      playEggChime();
+      showToast('Puerta #10 Abierta 🎄', 'Explora la web, encuentra los 12 Easter Eggs y desbloquea canciones secretas.', '🚪');
+    });
+  }
+
+  /* =========================================================
+     07 - MOLESTAR A PATO
+  ========================================================= */
+  function initMolestarPato() {
+    const monitor = document.getElementById('pato-cam-monitor');
+    const fxLayer = document.getElementById('pato-cam-fx');
+    const speech = document.getElementById('pato-speech');
+    const counterEl = document.getElementById('pato-prank-counter');
+    const moodEl = document.getElementById('pato-mood-label');
+    counterEl.textContent = state.prankCount;
+
+    const prankMap = {
+      broma: {
+        msg: '"¡EY! ¿Quién mandó esa broma en vivo a mi pantalla?! 😂"',
+        mood: 'ASUSTADO',
+        emojis: ['😂', '🚨', '🦆', '💥'],
+        sound: () => { playTone(320, 0.12, 'sawtooth', 0.14); setTimeout(() => playTone(220, 0.2, 'sawtooth', 0.14), 120); }
+      },
+      sonido: {
+        msg: '"¡CUAC! ¡Bajen el volumen de esos sonidos sorpresa! 🔔"',
+        mood: 'ATURDIDO',
+        emojis: ['🔔', '📣', '🎵', '🦆'],
+        sound: () => { playTone(880, 0.1, 'square', 0.12); setTimeout(() => playTone(1174, 0.16, 'square', 0.12), 100); }
+      },
+      reto: {
+        msg: '"¡Reto con cámara aceptado! 10 segundos de baile navideño 🎅"',
+        mood: 'BAILANDO',
+        emojis: ['🎅', '🕺', '⭐', '🎄'],
+        sound: () => { playTone(523.25, 0.1, 'triangle', 0.15); setTimeout(() => playTone(659.25, 0.15, 'triangle', 0.15), 100); }
+      },
+      especial: {
+        msg: '"¡ACCIONES ESPECIALES ACTIVADAS! ¡Modo disco en #molestar-a-pato! ❄️"',
+        mood: 'MODO CAOS',
+        emojis: ['❄️', '🎉', '✨', '🔥'],
+        disco: true,
+        sound: () => { playTone(440, 0.1, 'sawtooth', 0.12); setTimeout(() => playTone(659, 0.1, 'sawtooth', 0.12), 90); setTimeout(() => playTone(880, 0.18, 'sawtooth', 0.14), 180); }
+      }
+    };
+
+    const runPrank = (key) => {
+      const cfg = prankMap[key];
+      if (!cfg) return;
+      state.prankCount += 1;
+      if (!state.pranksUsed.includes(key)) state.pranksUsed.push(key);
+      saveLocalPrefs();
+
+      counterEl.textContent = state.prankCount;
+      speech.textContent = cfg.msg;
+      moodEl.textContent = cfg.mood;
+      cfg.sound();
+
+      monitor.classList.remove('is-shaking');
+      void monitor.offsetWidth;
+      monitor.classList.add('is-shaking');
+      if (cfg.disco) {
+        monitor.classList.add('is-disco');
+        setTimeout(() => monitor.classList.remove('is-disco'), 2400);
+      }
+
+      for (let i = 0; i < 8; i++) {
+        const span = document.createElement('span');
+        span.className = 'fx-burst-emoji';
+        span.textContent = cfg.emojis[i % cfg.emojis.length];
+        span.style.left = `${12 + Math.random() * 76}%`;
+        span.style.bottom = `${10 + Math.random() * 35}%`;
+        fxLayer.appendChild(span);
+        setTimeout(() => span.remove(), 1450);
+      }
+
+      if (state.pranksUsed.length >= 3) triggerEasterEgg('egg-pato-chaos');
+    };
+
+    document.querySelectorAll('[data-prank]').forEach((btn) => {
+      btn.addEventListener('click', () => runPrank(btn.dataset.prank));
+    });
+
+    document.getElementById('btn-trigger-random-prank').addEventListener('click', () => {
+      const keys = Object.keys(prankMap);
+      runPrank(keys[Math.floor(Math.random() * keys.length)]);
+    });
+
+    document.getElementById('btn-join-discord').addEventListener('click', () => {
+      playTone(659.25, 0.14, 'triangle', 0.15);
+      showToast('Canal #molestar-a-pato', 'Conéctate de 7:00 PM a 23:00 PM en Discord con cámara.', '🎙️');
+    });
+  }
+
+  /* =========================================================
+     08 - GLOBAL LIVE LEADERBOARD (FROM SUPABASE PROFILES)
+  ========================================================= */
+  function getSortedLeaderboard() {
+    const badges = ['★ LÍDER NAVIDEÑO', '02 · CAZADOR DE EGGS', '03 · REY DE BROMAS', '04 · EXPLORADOR', '05 · ACTIVO', '06 · PARTICIPANTE'];
+    const rows = state.profiles.map((p) => {
+      const eggs = Array.isArray(p.found_eggs) ? p.found_eggs.length : 0;
+      const pts = eggs * 150 + (Number(p.extra_pts) || 0);
+      return {
+        id: p.id,
+        name: p.username || 'PARTICIPANTE',
+        eggs,
+        pts,
+        isMe: Boolean(state.authUser && p.id === state.authUser.id)
+      };
+    });
+
+    // If guest, show their local preview row too
+    if (!state.authUser) {
+      rows.push({
+        id: 'guest',
+        name: 'TÚ (INVITADO)',
+        eggs: getMyFoundEggs().length,
+        pts: getMyTotalPoints(),
+        isMe: true
+      });
+    }
+
+    return rows
+      .sort((a, b) => b.pts - a.pts)
+      .slice(0, 12)
+      .map((r, i) => ({ ...r, badge: badges[i] || `TOP #${i + 1}` }));
+  }
+
+  function renderLeaderboard() {
+    const container = document.getElementById('leaderboard-rows');
+    const all = getSortedLeaderboard();
+
+    if (!all.length) {
+      container.innerHTML = `<div class="lb-row"><span class="mono-label">Aún no hay participantes registrados. ¡Crea tu cuenta para estrenar la tabla!</span></div>`;
+      return;
+    }
+
+    container.innerHTML = all
+      .map((p, idx) => {
+        const rank = idx + 1;
+        const pct = Math.min(100, Math.round((p.eggs / 12) * 100));
+        return `
+        <div class="lb-row rank-${rank} ${p.isMe ? 'is-me' : ''}">
+          <span class="lb-pos-box">${String(rank).padStart(2, '0')}</span>
+          <div class="lb-player">
+            <span class="lb-dot"></span>
+            <span class="lb-name">${escapeHtml(p.name.toUpperCase())}${p.isMe ? '<span class="lb-tag-me">TÚ</span>' : ''}</span>
+          </div>
+          <div class="lb-eggs-col">
+            <span class="mono-label">${String(p.eggs).padStart(2, '0')} / 12 EGGS</span>
+            <div class="lb-eggs-bar"><div class="lb-eggs-fill" style="width:${pct}%"></div></div>
+          </div>
+          <span class="lb-pts">${p.pts.toLocaleString('es-ES')} PTS</span>
+          <div class="lb-badge-col"><span class="lb-badge">${escapeHtml(p.badge)}</span></div>
+        </div>
+      `;
+      })
+      .join('');
+  }
+
+  /* =========================================================
+     10 - MÚSICA (SUPABASE STORAGE .MP3/.MOV/.OGG + HEAD BOB)
+  ========================================================= */
+  let currentTrackIdx = 0;
+  let isMusicPlaying = false;
+  let synthStepIdx = 0;
+  let synthTimer = null;
+
+  function getRealAudioEl() {
+    return document.getElementById('real-audio-player');
+  }
+
+  function updateRhythmVisuals() {
+    const songs = getActiveSongs();
+    const song = songs[currentTrackIdx] || songs[0];
+    const box = document.getElementById('rhythm-character-box');
+    const bpmTag = document.getElementById('rhythm-bpm-tag');
+    const playBtn = document.getElementById('btn-play-pause');
+    const bpm = (song && song.bpm) || 120;
+
+    box.style.setProperty('--beat-duration', `${(60 / bpm).toFixed(3)}s`);
+    box.classList.toggle('is-playing', isMusicPlaying);
+    bpmTag.textContent = `${bpm} BPM`;
+    playBtn.textContent = isMusicPlaying ? 'PAUSA' : 'PLAY';
+  }
+
+  function stopPlayback() {
+    if (synthTimer) { clearInterval(synthTimer); synthTimer = null; }
+    const audioEl = getRealAudioEl();
+    if (audioEl) audioEl.pause();
+    isMusicPlaying = false;
+    updateRhythmVisuals();
+    renderPlaylist();
+  }
+
+  async function startPlayback() {
+    const songs = getActiveSongs();
+    const song = songs[currentTrackIdx];
+    if (!song || !isSongUnlocked(song)) return;
+
+    stopPlayback();
+
+    const progressEl = document.getElementById('player-progress-fill');
+    const timeReadout = document.getElementById('player-time-readout');
+
+    // Real audio file hosted on Supabase Storage!
+    if (song.audio_url) {
+      const audioEl = getRealAudioEl();
+      if (audioEl.dataset.songId !== song.id) {
+        audioEl.src = song.audio_url;
+        audioEl.dataset.songId = song.id;
+      }
+      try {
+        await audioEl.play();
+        isMusicPlaying = true;
+        updateRhythmVisuals();
+        renderPlaylist();
+      } catch {
+        showToast('No se pudo reproducir', 'Verifica que tu navegador soporte este formato de audio.', '⚠️');
+      }
+      return;
+    }
+
+    // Template synth fallback
+    isMusicPlaying = true;
+    updateRhythmVisuals();
+    renderPlaylist();
+
+    const stepMs = (60 / (song.bpm || 120) / 2) * 1000;
+    const notes = song.notes || [523.25, 659.25, 783.99, 659.25];
+    const playStep = () => {
+      const freq = notes[synthStepIdx % notes.length];
+      if (freq > 0) {
+        playTone(freq, (stepMs / 1000) * 0.85, 'triangle', 0.14);
+        if (synthStepIdx % 4 === 0) playTone(freq / 4, (stepMs / 1000) * 0.9, 'sine', 0.08);
+      }
+      synthStepIdx = (synthStepIdx + 1) % notes.length;
+      const pct = ((synthStepIdx + 1) / notes.length) * 100;
+      progressEl.style.width = `${pct}%`;
+      timeReadout.textContent = `${formatTime(Math.floor((pct / 100) * 165))} / 02:45`;
+    };
+    playStep();
+    synthTimer = setInterval(playStep, stepMs);
+  }
+
+  function selectTrack(idx, autoPlay = true) {
+    const songs = getActiveSongs();
+    if (!songs.length) return;
+    if (idx < 0 || idx >= songs.length) idx = 0;
+    const song = songs[idx];
+    if (!song || !isSongUnlocked(song)) return;
+
+    currentTrackIdx = idx;
+    synthStepIdx = 0;
+    document.getElementById('current-track-title').textContent = song.title;
+    document.getElementById('current-track-artist').textContent = song.subtitle || (song.isTemplate ? 'PLANTILLA DEMO' : 'SOUNDTRACK OFICIAL · EN VIVO');
+    document.getElementById('player-progress-fill').style.width = '0%';
+    document.getElementById('player-time-readout').textContent = '00:00 / --:--';
+
+    renderPlaylist();
+    if (autoPlay) startPlayback();
+    else stopPlayback();
+  }
+
+  function renderPlaylist() {
+    const songs = getActiveSongs();
+    const list = document.getElementById('playlist-list');
+
+    list.innerHTML = songs
+      .map((s, idx) => {
+        const unlocked = isSongUnlocked(s);
+        const isActive = idx === currentTrackIdx;
+        const statusText = !unlocked
+          ? 'BLOQUEADO · TEXTO'
+          : isActive && isMusicPlaying
+          ? '● SONANDO'
+          : s.isTemplate
+          ? 'PLANTILLA'
+          : 'DESBLOQUEADO';
+        return `
+        <button type="button" class="track-item ${isActive ? 'is-active' : ''} ${!unlocked ? 'is-locked' : ''}" data-track-idx="${idx}">
+          <div class="track-left-group">
+            <span class="track-num">${String(idx + 1).padStart(2, '0')}</span>
+            <span class="track-item-title">${escapeHtml(s.title)}</span>
+          </div>
+          <div class="track-right-group">
+            <span class="track-dur">${unlocked ? `${s.bpm || 120} BPM` : '??:??'}</span>
+            <span class="track-status-pill">${statusText}</span>
+          </div>
+        </button>
+      `;
+      })
+      .join('');
+
+    list.querySelectorAll('[data-track-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.trackIdx);
+        const target = getActiveSongs()[idx];
+        if (!isSongUnlocked(target)) {
+          showToast('Tema bloqueado', 'Escribe la palabra secreta correspondiente para desbloquearlo.', '🔒');
+          return;
+        }
+        selectTrack(idx, true);
+      });
+    });
+  }
+
+  function initMusicPlayer() {
+    const audioEl = getRealAudioEl();
+    audioEl.addEventListener('timeupdate', () => {
+      if (!audioEl.duration) return;
+      document.getElementById('player-progress-fill').style.width = `${(audioEl.currentTime / audioEl.duration) * 100}%`;
+      document.getElementById('player-time-readout').textContent = `${formatTime(audioEl.currentTime)} / ${formatTime(audioEl.duration)}`;
+    });
+    audioEl.addEventListener('ended', () => {
+      const unlocked = getActiveSongs().map((s, i) => (isSongUnlocked(s) ? i : -1)).filter((i) => i >= 0);
+      if (unlocked.length > 1) selectTrack(unlocked[(unlocked.indexOf(currentTrackIdx) + 1) % unlocked.length], true);
+      else stopPlayback();
+    });
+
+    document.getElementById('btn-play-pause').addEventListener('click', () => {
+      if (isMusicPlaying) stopPlayback();
+      else startPlayback();
+    });
+
+    document.getElementById('btn-next-track').addEventListener('click', () => {
+      const unlocked = getActiveSongs().map((s, i) => (isSongUnlocked(s) ? i : -1)).filter((i) => i >= 0);
+      if (!unlocked.length) return;
+      selectTrack(unlocked[(unlocked.indexOf(currentTrackIdx) + 1) % unlocked.length], isMusicPlaying);
+    });
+
+    document.getElementById('btn-prev-track').addEventListener('click', () => {
+      const unlocked = getActiveSongs().map((s, i) => (isSongUnlocked(s) ? i : -1)).filter((i) => i >= 0);
+      if (!unlocked.length) return;
+      selectTrack(unlocked[(unlocked.indexOf(currentTrackIdx) - 1 + unlocked.length) % unlocked.length], isMusicPlaying);
+    });
+
+    document.getElementById('secret-code-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('secret-code-input');
+      const feedback = document.getElementById('secret-code-feedback');
+      const entered = input.value.trim().toUpperCase().replace(/\s+/g, '');
+      if (!entered) return;
+
+      const list = getActiveSongs();
+      const idx = list.findIndex((s) => s.secret_code && s.secret_code.toUpperCase().replace(/\s+/g, '') === entered);
+      if (idx === -1) {
+        feedback.textContent = '✕ Palabra incorrecta. Intenta con otro texto secreto.';
+        playTone(220, 0.16, 'sawtooth', 0.1);
+        return;
+      }
+
+      if (!state.unlockedCodes.includes(entered)) {
+        state.unlockedCodes.push(entered);
+        saveLocalPrefs();
+      }
+
+      feedback.textContent = `★ ¡DESBLOQUEADO! ${list[idx].title}`;
+      showToast('¡Canción desbloqueada!', `Reproduciendo "${list[idx].title}".`, '🎵');
+      selectTrack(idx, true);
+      triggerEasterEgg('egg-secret-track');
+      input.value = '';
+    });
+  }
+
+  /* =========================================================
+     09 - 6 PLAYABLE MINIGAMES
+  ========================================================= */
+  let activeGameCleanup = null;
+
+  function closeMinigameModal() {
+    if (activeGameCleanup) { activeGameCleanup(); activeGameCleanup = null; }
+    const modal = document.getElementById('minigame-modal');
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  async function finishMinigame(gameKey, score, message) {
+    if (activeGameCleanup) { activeGameCleanup(); activeGameCleanup = null; }
+    const prevBest = getMyBestScores()[gameKey] || 0;
+    const isRecord = score > prevBest;
+    await addPoints(score, gameKey, score);
+
+    const stage = document.getElementById('modal-game-stage');
+    document.getElementById('mg-live-status').textContent = 'PARTIDA TERMINADA';
+    stage.innerHTML = `
+      <div style="text-align:center; max-width:420px;">
+        <div style="font-size:3rem; margin-bottom:10px;">🏆</div>
+        <h3 style="font-family:var(--font-display); font-size:2.4rem; color:var(--brand-gold);">${score} PUNTOS GANADOS</h3>
+        <p style="margin:10px 0 22px; color:#d6dcd4;">${message} ${isRecord ? '<strong>¡Nuevo récord!</strong>' : ''}</p>
+        <div style="display:flex; gap:10px; justify-content:center;">
+          <button type="button" class="btn-pill btn-gold btn-sm" id="mg-replay-btn">JUGAR OTRA VEZ</button>
+          <button type="button" class="btn-pill btn-outline-light btn-sm" id="mg-done-btn">CERRAR</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('mg-replay-btn').addEventListener('click', () => openMinigame(gameKey));
+    document.getElementById('mg-done-btn').addEventListener('click', closeMinigameModal);
+    playEggChime();
+  }
+
+  function openMinigame(gameKey) {
+    if (activeGameCleanup) { activeGameCleanup(); activeGameCleanup = null; }
+    const modal = document.getElementById('minigame-modal');
+    const titleEl = document.getElementById('modal-game-title');
+    const scoreEl = document.getElementById('mg-live-score');
+    const statusEl = document.getElementById('mg-live-status');
+    const timerEl = document.getElementById('mg-live-timer');
+    const stage = document.getElementById('modal-game-stage');
+
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    scoreEl.textContent = '0';
+    timerEl.textContent = '--';
+
+    if (gameKey === 'rapidos') {
+      titleEl.textContent = '01 · RÁPIDOS PERO TONOTOS';
+      const qs = [
+        { q: '¿De qué color es el gorro de Santa?', opts: ['Rojo', 'Verde', 'Azul', 'Morado'], ans: 0 },
+        { q: '¿2 + 2 en Navidad es...?', opts: ['5', '4', '22', 'Pato'], ans: 1 },
+        { q: '¿A quién molestamos de 7PM a 11PM?', opts: ['A Santa', 'A un Reno', 'A Pato', 'Al Grinch'], ans: 2 },
+        { q: '¿Qué cae del cielo en invierno?', opts: ['Nieve', 'Tacos', 'Fuego', 'Confeti'], ans: 0 },
+        { q: '¡RÁPIDO! Presiona RAYO ⚡', opts: ['TRUENO', 'NUBE', 'RAYO ⚡', 'SOL'], ans: 2 }
+      ];
+      let idx = 0, score = 0, roundTime = 6, clock = null;
+      function renderRound() {
+        clearInterval(clock);
+        const item = qs[idx];
+        roundTime = Math.max(2, 6 - idx);
+        statusEl.textContent = `VELOCIDAD NIVEL ${idx + 1}`;
+        timerEl.textContent = `${roundTime}s`;
+        stage.innerHTML = `<div class="trivia-box"><h3 class="trivia-q">${item.q}</h3><div class="trivia-opts">${item.opts.map((o, i) => `<button type="button" class="trivia-opt" data-opt="${i}">${o}</button>`).join('')}</div></div>`;
+        const next = () => { idx += 1; if (idx < qs.length) renderRound(); else finishMinigame('rapidos', score, '¡Velocidad del rayo completada!'); };
+        clock = setInterval(() => { roundTime -= 1; timerEl.textContent = `${roundTime}s`; if (roundTime <= 0) { playTone(190, 0.14, 'sawtooth', 0.12); next(); } }, 1000);
+        stage.querySelectorAll('.trivia-opt').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (Number(btn.dataset.opt) === item.ans) { score += 45 + roundTime * 5; playTone(880, 0.1, 'triangle', 0.14); }
+            else playTone(210, 0.14, 'sawtooth', 0.12);
+            scoreEl.textContent = score; next();
+          });
+        });
+      }
+      renderRound();
+      activeGameCleanup = () => clearInterval(clock);
+      return;
+    }
+
+    if (gameKey === 'isla') {
+      titleEl.textContent = '02 · ISLA NAVIDEÑA';
+      statusEl.textContent = 'CONSTRUYE TU CASA NAVIDEÑA';
+      const catalog = [
+        { id: 'cabana', icon: '🏠', name: 'Cabaña Base' },
+        { id: 'arbol', icon: '🎄', name: 'Árbol Gigante' },
+        { id: 'nieve', icon: '⛄', name: 'Muñeco Nieve' },
+        { id: 'luces', icon: '✨', name: 'Luces LED' },
+        { id: 'reno', icon: '🦌', name: 'Reno Guardián' },
+        { id: 'regalos', icon: '🎁', name: 'Montaña Regalos' }
+      ];
+      const existing = state.profile && Array.isArray(state.profile.island_items) ? state.profile.island_items : state.guestIslandItems;
+      let built = new Set(existing);
+
+      function renderIsland() {
+        const icons = catalog.filter((c) => built.has(c.id)).map((c) => c.icon).join(' ') || '🏝️ (Isla vacía)';
+        const pts = built.size * 30;
+        scoreEl.textContent = pts;
+        stage.innerHTML = `<div style="width:100%; max-width:500px; text-align:center;"><div class="island-preview">${icons}</div><div class="island-grid">${catalog.map((c) => `<button type="button" class="island-item-btn ${built.has(c.id) ? 'is-bought' : ''}" data-item="${c.id}"><span style="font-size:1.8rem;">${c.icon}</span><span class="mono-label">${c.name}</span></button>`).join('')}</div><button type="button" class="btn-pill btn-gold btn-sm" id="btn-save-island" style="margin-top:18px;">GUARDAR MI ISLA (+${pts} PTS)</button></div>`;
+        stage.querySelectorAll('[data-item]').forEach((btn) => {
+          btn.addEventListener('click', () => { const id = btn.dataset.item; if (built.has(id)) built.delete(id); else built.add(id); playTone(660, 0.09, 'triangle', 0.12); renderIsland(); });
+        });
+        document.getElementById('btn-save-island').addEventListener('click', async () => {
+          if (state.profile) await syncProfileToDb({ island_items: [...built] });
+          else { state.guestIslandItems = [...built]; saveLocalPrefs(); }
+          finishMinigame('isla', built.size * 30, `Construiste tu Isla Navideña con ${built.size}/6 elementos.`);
+        });
+      }
+      renderIsland();
+      return;
+    }
+
+    if (gameKey === 'adivina') {
+      titleEl.textContent = '03 · ADIVINA EL TEMA';
+      const songs = [
+        { name: 'Jingle Bells', notes: [659, 659, 659, 0, 659, 659, 659, 0, 659, 784, 523, 587, 659], opts: ['Noche de Paz', 'Jingle Bells', 'Campana sobre Campana', 'Rodolfo el Reno'] },
+        { name: 'Noche de Paz', notes: [392, 440, 392, 329, 0, 392, 440, 392, 329], opts: ['Noche de Paz', 'Feliz Navidad', 'Jingle Bells', 'Los Peces en el Río'] },
+        { name: 'We Wish You a Merry Christmas', notes: [392, 523, 523, 587, 523, 494, 440, 440], opts: ['Burrito Sabanero', 'Noche de Paz', 'We Wish You a Merry Christmas', 'Blanca Navidad'] }
+      ];
+      let idx = 0, score = 0;
+      const playSnippet = (notes) => notes.forEach((f, i) => { if (f > 0) setTimeout(() => playTone(f, 0.2, 'triangle', 0.16), i * 210); });
+      function renderSong() {
+        const s = songs[idx];
+        statusEl.textContent = `CANCIÓN ${idx + 1} DE ${songs.length}`;
+        stage.innerHTML = `<div class="trivia-box"><button type="button" class="btn-pill btn-gold btn-sm" id="btn-replay-melody" style="margin-bottom:18px;">🔊 ESCUCHAR MELODÍA</button><div class="trivia-opts">${s.opts.map((o) => `<button type="button" class="trivia-opt" data-song="${o}">${o}</button>`).join('')}</div></div>`;
+        playSnippet(s.notes);
+        document.getElementById('btn-replay-melody').addEventListener('click', () => playSnippet(s.notes));
+        stage.querySelectorAll('[data-song]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (btn.dataset.song === s.name) { score += 70; playTone(880, 0.12, 'triangle', 0.14); }
+            else playTone(210, 0.14, 'sawtooth', 0.12);
+            scoreEl.textContent = score; idx += 1;
+            if (idx < songs.length) renderSong(); else finishMinigame('adivina', score, '¡Buen oído navideño!');
+          });
+        });
+      }
+      renderSong();
+      return;
+    }
+
+    if (gameKey === 'esquiva') {
+      titleEl.textContent = '04 · ESQUIVA A PATO';
+      statusEl.textContent = 'USA ← → O LOS BOTONES';
+      stage.innerHTML = `<div class="mg-arena" id="dodge-arena"><div class="dodge-player" id="dodge-player" style="left:45%;">🎅</div></div><div class="dodge-controls"><button type="button" class="btn-pill btn-obsidian btn-sm" id="dodge-left">← IZQUIERDA</button><button type="button" class="btn-pill btn-obsidian btn-sm" id="dodge-right">DERECHA →</button></div>`;
+      const arena = document.getElementById('dodge-arena');
+      const player = document.getElementById('dodge-player');
+      let px = 45, score = 0, timeLeft = 16;
+      timerEl.textContent = `${timeLeft}s`;
+      const move = (dx) => { px = Math.max(4, Math.min(86, px + dx)); player.style.left = `${px}%`; };
+      const keyHandler = (e) => { if (e.key === 'ArrowLeft') move(-10); if (e.key === 'ArrowRight') move(10); };
+      window.addEventListener('keydown', keyHandler);
+      document.getElementById('dodge-left').addEventListener('click', () => move(-12));
+      document.getElementById('dodge-right').addEventListener('click', () => move(12));
+      const balls = [];
+      const spawner = setInterval(() => {
+        const b = document.createElement('div'); b.className = 'falling-item'; b.textContent = Math.random() < 0.4 ? '🦆' : '❄️';
+        const bx = 6 + Math.random() * 84; b.style.left = `${bx}%`; b.style.top = '-30px'; arena.appendChild(b);
+        balls.push({ el: b, x: bx, y: -30, speed: 4.5 + Math.random() * 2.5 });
+      }, 480);
+      const loop = setInterval(() => {
+        for (let i = balls.length - 1; i >= 0; i--) {
+          const b = balls[i]; b.y += b.speed; b.el.style.top = `${b.y}px`;
+          if (b.y > 200 && b.y < 260 && Math.abs(b.x - px) < 12) { b.el.remove(); balls.splice(i, 1); score = Math.max(0, score - 25); playTone(180, 0.14, 'sawtooth', 0.14); scoreEl.textContent = score; continue; }
+          if (b.y > 295) { b.el.remove(); balls.splice(i, 1); score += 15; scoreEl.textContent = score; }
+        }
+      }, 30);
+      const clock = setInterval(() => { timeLeft -= 1; timerEl.textContent = `${timeLeft}s`; if (timeLeft <= 0) finishMinigame('esquiva', score, '¡Sobreviviste a los obstáculos de Pato!'); }, 1000);
+      activeGameCleanup = () => { window.removeEventListener('keydown', keyHandler); clearInterval(spawner); clearInterval(loop); clearInterval(clock); };
+      return;
+    }
+
+    if (gameKey === 'encuentra') {
+      titleEl.textContent = '05 · ENCUENTRA A PATO';
+      let round = 1, score = 0, patoPos = 0, canClick = false, hideTimeout = null;
+      function startRound() {
+        canClick = false; patoPos = Math.floor(Math.random() * 9);
+        statusEl.textContent = `RONDA ${round}/4 · ¡MEMORIZA DÓNDE ESTÁ PATO!`;
+        stage.innerHTML = `<div class="memory-grid">${Array.from({ length: 9 }, (_, i) => `<button type="button" class="mem-tile ${i === patoPos ? 'is-flipped' : ''}" data-pos="${i}">${i === patoPos ? '🦆' : '🎄'}</button>`).join('')}</div>`;
+        hideTimeout = setTimeout(() => { stage.querySelectorAll('.mem-tile').forEach((t) => { t.classList.remove('is-flipped'); t.textContent = '?'; }); statusEl.textContent = `RONDA ${round}/4 · ¿DÓNDE ESTABA PATO?`; canClick = true; }, Math.max(550, 1200 - round * 150));
+        stage.querySelectorAll('.mem-tile').forEach((tile) => {
+          tile.addEventListener('click', () => {
+            if (!canClick) return; canClick = false;
+            if (Number(tile.dataset.pos) === patoPos) { tile.textContent = '🦆'; tile.classList.add('is-flipped'); score += 55; playTone(880, 0.12, 'triangle', 0.14); }
+            else { tile.textContent = '✕'; playTone(210, 0.14, 'sawtooth', 0.12); }
+            scoreEl.textContent = score;
+            setTimeout(() => { round += 1; if (round <= 4) startRound(); else finishMinigame('encuentra', score, '¡Gran memoria encontrando a Pato!'); }, 650);
+          });
+        });
+      }
+      startRound();
+      activeGameCleanup = () => clearTimeout(hideTimeout);
+      return;
+    }
+
+    if (gameKey === 'gay') {
+      titleEl.textContent = '06 · GAY';
+      statusEl.textContent = '¡ATRAPA LOS ARCOÍRIS 🌈 EN 12s!';
+      stage.innerHTML = '<div class="mg-arena" id="rainbow-arena"></div>';
+      const arena = document.getElementById('rainbow-arena');
+      let score = 0, timeLeft = 12;
+      timerEl.textContent = `${timeLeft}s`;
+      const spawner = setInterval(() => {
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'falling-item'; btn.textContent = Math.random() < 0.5 ? '🌈' : '🦄';
+        btn.style.left = `${10 + Math.random() * 78}%`; btn.style.top = `${10 + Math.random() * 72}%`; arena.appendChild(btn);
+        const ttl = setTimeout(() => btn.remove(), 1100);
+        btn.addEventListener('click', () => { clearTimeout(ttl); btn.remove(); score += 25; scoreEl.textContent = score; playTone(520 + Math.random() * 440, 0.09, 'sine', 0.14); });
+      }, 420);
+      const clock = setInterval(() => { timeLeft -= 1; timerEl.textContent = `${timeLeft}s`; if (timeLeft <= 0) finishMinigame('gay', score, '¡Modo arcoíris navideño completado!'); }, 1000);
+      activeGameCleanup = () => { clearInterval(spawner); clearInterval(clock); };
+    }
+  }
+
+  function initMinigames() {
+    document.querySelectorAll('[data-play-game]').forEach((btn) => {
+      btn.addEventListener('click', () => openMinigame(btn.dataset.playGame));
+    });
+    document.getElementById('modal-close-btn').addEventListener('click', closeMinigameModal);
+    document.getElementById('minigame-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'minigame-modal') closeMinigameModal();
+    });
+  }
+
+  /* =========================================================
+     VIEW 2 & 3: SUPABASE AUTH (GOOGLE + EMAIL + ADMIN) & PROFILE
+  ========================================================= */
+  function initAuthView() {
+    let mode = 'login';
+    const submitBtn = document.getElementById('auth-submit-btn');
+
+    document.querySelectorAll('[data-auth-mode]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        mode = tab.dataset.authMode;
+        document.querySelectorAll('[data-auth-mode]').forEach((t) => t.classList.toggle('is-active', t === tab));
+        submitBtn.textContent = mode === 'login' ? 'ENTRAR A LA TEMPORADA →' : 'CREAR CUENTA →';
+      });
+    });
+
+    // Real Google OAuth via Supabase
+    document.getElementById('btn-google-login').addEventListener('click', async () => {
+      if (!sb) return;
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + window.location.pathname }
+      });
+      if (error) {
+        showToast('Google Auth pendiente', 'Activa Google Provider en Supabase Auth (te dejé los pasos).', '⚠️');
+      }
+    });
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb) return;
+      const username = document.getElementById('auth-username').value.trim();
+      const emailInput = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+
+      // Single exclusive Admin account: ADMIN / PatoDuck -> real Supabase Auth JWT
+      if (username.toUpperCase() === window.ESTACIONES_CONFIG.ADMIN_USERNAME) {
+        const { data, error } = await sb.auth.signInWithPassword({
+          email: window.ESTACIONES_CONFIG.ADMIN_EMAIL,
+          password
+        });
+        if (error || !data.user) {
+          playTone(210, 0.16, 'sawtooth', 0.12);
+          showToast('Acceso denegado', 'Contraseña incorrecta para la cuenta ADMIN.', '🔒');
+          return;
+        }
+        e.target.reset();
+        await loadUserProfile(data.user);
+        showToast('Sesión ADMIN verificada', 'Conectado a Supabase con permisos de administrador.', '🔐');
+        switchView('admin');
+        return;
+      }
+
+      if (!emailInput) {
+        showToast('Correo requerido', 'Ingresa tu correo electrónico para iniciar sesión o registrarte.', '⚠️');
+        return;
+      }
+
+      if (mode === 'register') {
+        const { data, error } = await sb.auth.signUp({
+          email: emailInput,
+          password,
+          options: { data: { username: username || emailInput.split('@')[0] } }
+        });
+        if (error) {
+          showToast('Error al crear cuenta', error.message, '⚠️');
+          return;
+        }
+        if (data.session) {
+          await loadUserProfile(data.user);
+          showToast('¡Cuenta creada!', `Bienvenido/a ${username}.`, '🎅');
+          switchView('profile');
+        } else {
+          showToast('Revisa tu correo', 'Te enviamos un enlace de confirmación para activar tu cuenta.', '📧');
+        }
+      } else {
+        const { data, error } = await sb.auth.signInWithPassword({ email: emailInput, password });
+        if (error) {
+          showToast('Error al iniciar sesión', 'Correo o contraseña incorrectos.', '🔒');
+          return;
+        }
+        await loadUserProfile(data.user);
+        showToast('¡Bienvenido de vuelta!', `Sesión iniciada correctamente.`, '🎅');
+        switchView(state.isAdmin ? 'admin' : 'profile');
+      }
+      e.target.reset();
+    });
+  }
+
+  function renderProfile() {
+    const preview = document.getElementById('profile-avatar-preview');
+    const avatarUrl = state.profile && state.profile.avatar_url;
+    const avatarEmoji = (state.profile && state.profile.avatar) || '🎅';
+
+    if (avatarUrl) preview.innerHTML = `<img src="${escapeHtml(avatarUrl)}" alt="Avatar" />`;
+    else preview.textContent = avatarEmoji;
+
+    document.getElementById('profile-username').value = (state.profile && state.profile.username) || 'Invitado';
+    document.getElementById('profile-email').value = (state.authUser && state.authUser.email) || 'Inicia sesión para guardar en la nube';
+    document.getElementById('profile-status').value = (state.profile && state.profile.status) || '';
+
+    const foundList = getMyFoundEggs();
+    const sorted = getSortedLeaderboard();
+    const myRank = Math.max(1, sorted.findIndex((p) => p.isMe) + 1);
+    document.getElementById('profile-rank-num').textContent = `#${String(myRank).padStart(2, '0')}`;
+    document.getElementById('profile-total-pts').textContent = `${getMyTotalPoints().toLocaleString('es-ES')} PTS`;
+    document.getElementById('profile-eggs-ratio').textContent = `${String(foundList.length).padStart(2, '0')} / 12`;
+    document.getElementById('profile-eggs-badge').textContent = `${foundList.length} / 12 DESBLOQUEADOS`;
+
+    document.getElementById('profile-achievements-grid').innerHTML = state.eggsConfig
+      .map((egg, i) => {
+        const isFound = foundList.includes(egg.id);
+        return `
+        <div class="ach-card ${isFound ? 'is-unlocked' : ''} ${!egg.active ? 'is-disabled' : ''}">
+          <span class="mono-label" style="font-size:0.65rem; color:var(--brand-gold);">EGG #${String(i + 1).padStart(2, '0')}</span>
+          <span class="ach-icon">${isFound ? egg.icon : '🔒'}</span>
+          <div class="ach-title">${escapeHtml(egg.title)}</div>
+          <div class="ach-hint">${isFound ? '✓ DESBLOQUEADO · +150 PTS' : !egg.active ? 'DESACTIVADO' : escapeHtml(egg.hint)}</div>
+        </div>
+      `;
+      })
+      .join('');
+  }
+
+  function initProfileView() {
+    document.querySelectorAll('[data-avatar]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!state.authUser) {
+          showToast('Inicia sesión primero', 'Crea una cuenta para guardar tu avatar en la nube.', '🔒');
+          return;
+        }
+        await syncProfileToDb({ avatar: btn.dataset.avatar, avatar_url: null });
+        renderProfile();
+        updateNavbarAuth();
+      });
+    });
+
+    document.getElementById('avatar-file-input').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file || !sb || !state.authUser) {
+        showToast('Inicia sesión primero', 'Debes iniciar sesión para subir tu foto de perfil.', '🔒');
+        return;
+      }
+      const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+      const path = `${state.authUser.id}/avatar-${Date.now()}.${ext}`;
+      const { error } = await sb.storage.from('avatars').upload(path, file, { upsert: true });
+      if (error) {
+        showToast('Error subiendo foto', error.message, '⚠️');
+        return;
+      }
+      const { data } = sb.storage.from('avatars').getPublicUrl(path);
+      await syncProfileToDb({ avatar_url: data.publicUrl });
+      renderProfile();
+      showToast('Foto guardada en la nube', 'Tu nueva foto de perfil ya está activa.', '📸');
+    });
+
+    document.getElementById('profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.authUser) {
+        showToast('Inicia sesión primero', 'Entra con Google o crea una cuenta para guardar tu perfil.', '🔒');
+        switchView('login');
+        return;
+      }
+      const username = document.getElementById('profile-username').value.trim();
+      const status = document.getElementById('profile-status').value.trim();
+      await syncProfileToDb({ username, status });
+      updateNavbarAuth();
+      fetchLeaderboard();
+      showToast('Perfil guardado', 'Tus cambios ya se sincronizaron en tiempo real.', '★');
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      if (sb) await sb.auth.signOut();
+      await loadUserProfile(null);
+      showToast('Sesión cerrada', 'Volviste al modo invitado.', '👋');
+      switchView('login');
+    });
+  }
+
+  /* =========================================================
+     VIEW 4: PANEL DE ADMINISTRACIÓN (SUPABASE RLS PROTECTED)
+  ========================================================= */
+  function renderAdminView() {
+    const gate = document.getElementById('admin-auth-gate');
+    const dash = document.getElementById('admin-dashboard-content');
+
+    if (!state.isAdmin) {
+      gate.hidden = false;
+      dash.hidden = true;
+      return;
+    }
+
+    gate.hidden = true;
+    dash.hidden = false;
+    renderAdminEvents();
+    renderAdminSongs();
+    renderAdminWishes();
+    renderAdminEggs();
+  }
+
+  function renderAdminEvents() {
+    const list = document.getElementById('admin-events-list');
+    if (!state.events.length) {
+      list.innerHTML = `<div class="admin-row"><div class="admin-row-sub">No hay eventos reales en la base de datos (en la Landing se muestra la plantilla). Agrega el primero arriba.</div></div>`;
+      return;
+    }
+
+    list.innerHTML = state.events
+      .map(
+        (ev) => `
+      <div class="admin-row">
+        <div class="admin-row-info">
+          <img src="${escapeHtml(ev.image_url || './assets/reindeer.png')}" alt="" class="admin-thumb" />
+          <div>
+            <div class="admin-row-title">${escapeHtml(ev.day)} · ${escapeHtml(ev.title)}</div>
+            <div class="admin-row-sub">${escapeHtml(ev.time_label)}${ev.event_url ? ` · <a href="${escapeHtml(ev.event_url)}" target="_blank" style="color:var(--brand-gold);text-decoration:underline;">URL ↗</a>` : ''}</div>
+          </div>
+        </div>
+        <div class="admin-row-actions">
+          <button type="button" class="btn-mini" data-edit-ev="${ev.id}">EDITAR</button>
+          <button type="button" class="btn-mini is-danger" data-del-ev="${ev.id}">QUITAR</button>
+        </div>
+      </div>
+    `
+      )
+      .join('');
+
+    list.querySelectorAll('[data-edit-ev]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ev = state.events.find((x) => x.id === btn.dataset.editEv);
+        if (!ev) return;
+        document.getElementById('admin-event-id').value = ev.id;
+        document.getElementById('admin-event-title').value = ev.title;
+        document.getElementById('admin-event-time').value = ev.time_label;
+        document.getElementById('admin-event-day').value = ev.day || '';
+        document.getElementById('admin-event-date').value = ev.date_label || '';
+        document.getElementById('admin-event-url').value = ev.event_url || '';
+        document.getElementById('admin-event-img-url').value = ev.image_url || '';
+        document.getElementById('admin-event-desc').value = ev.description || '';
+        document.getElementById('admin-event-submit').textContent = 'GUARDAR EDICIÓN ✓';
+      });
+    });
+
+    list.querySelectorAll('[data-del-ev]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!state.isAdmin || !sb) return;
+        await sb.from('events').delete().eq('id', btn.dataset.delEv);
+        fetchEvents();
+        showToast('Evento eliminado', 'Eliminado de la base de datos en tiempo real.', '🗑️');
+      });
+    });
+  }
+
+  function renderAdminSongs() {
+    const list = document.getElementById('admin-songs-list');
+    if (!state.songs.length) {
+      list.innerHTML = `<div class="admin-row"><div class="admin-row-sub">No hay canciones subidas en la nube (se muestran las plantillas). Sube un .mp3, .mov u .ogg arriba.</div></div>`;
+      return;
+    }
+
+    list.innerHTML = state.songs
+      .map(
+        (s) => `
+      <div class="admin-row">
+        <div>
+          <div class="admin-row-title">🎵 ${escapeHtml(s.title)}</div>
+          <div class="admin-row-sub">
+            ${s.secret_code ? `🔒 Palabra clave: <strong style="color:var(--brand-gold);">${escapeHtml(s.secret_code)}</strong>` : '🔓 Libre (sin palabra clave)'} · ${s.bpm || 120} BPM · ${escapeHtml(s.file_name || 'Audio')}
+          </div>
+        </div>
+        <div class="admin-row-actions">
+          <button type="button" class="btn-mini is-danger" data-del-song="${s.id}">ELIMINAR</button>
+        </div>
+      </div>
+    `
+      )
+      .join('');
+
+    list.querySelectorAll('[data-del-song]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!state.isAdmin || !sb) return;
+        stopPlayback();
+        await sb.from('songs').delete().eq('id', btn.dataset.delSong);
+        currentTrackIdx = 0;
+        fetchSongs();
+        showToast('Canción eliminada', 'Se actualizó la playlist global.', '🗑️');
+      });
+    });
+  }
+
+  function renderAdminWishes() {
+    const list = document.getElementById('admin-wishes-list');
+    if (!state.wishes.length) {
+      list.innerHTML = `<div class="admin-row"><div class="admin-row-sub">Aún no hay deseos enviados por la comunidad (se muestran las plantillas).</div></div>`;
+      return;
+    }
+
+    list.innerHTML = state.wishes
+      .map(
+        (w) => `
+      <div class="admin-row">
+        <div>
+          <div class="admin-row-title">
+            ${escapeHtml(w.author)}
+            <span class="template-tag">${w.approved === false ? 'OCULTO' : w.pinned ? '★ FIJADO' : 'VISIBLE'}</span>
+          </div>
+          <div class="admin-row-sub">“${escapeHtml(w.message)}”</div>
+        </div>
+        <div class="admin-row-actions">
+          <button type="button" class="btn-mini ${w.approved === false ? 'is-off' : 'is-on'}" data-approve-wish="${w.id}">
+            ${w.approved === false ? 'APROBAR' : 'OCULTAR'}
+          </button>
+          <button type="button" class="btn-mini ${w.pinned ? 'is-on' : ''}" data-pin-wish="${w.id}">
+            ${w.pinned ? 'DESFIJAR' : 'FIJAR ★'}
+          </button>
+          <button type="button" class="btn-mini is-danger" data-del-wish="${w.id}">ELIMINAR</button>
+        </div>
+      </div>
+    `
+      )
+      .join('');
+
+    list.querySelectorAll('[data-approve-wish]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const w = state.wishes.find((x) => x.id === btn.dataset.approveWish);
+        if (!w || !sb) return;
+        await sb.from('wishes').update({ approved: w.approved === false }).eq('id', w.id);
+        fetchWishes();
+      });
+    });
+
+    list.querySelectorAll('[data-pin-wish]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const w = state.wishes.find((x) => x.id === btn.dataset.pinWish);
+        if (!w || !sb) return;
+        await sb.from('wishes').update({ pinned: !w.pinned }).eq('id', w.id);
+        fetchWishes();
+      });
+    });
+
+    list.querySelectorAll('[data-del-wish]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!sb) return;
+        await sb.from('wishes').delete().eq('id', btn.dataset.delWish);
+        fetchWishes();
+      });
+    });
+  }
+
+  function renderAdminEggs() {
+    const list = document.getElementById('admin-eggs-list');
+    list.innerHTML = state.eggsConfig
+      .map(
+        (egg, i) => `
+      <div class="admin-row">
+        <div>
+          <div class="admin-row-title">EGG #${String(i + 1).padStart(2, '0')} · ${escapeHtml(egg.title)}</div>
+          <div class="admin-row-sub">${escapeHtml(egg.hint)}</div>
+        </div>
+        <button type="button" class="btn-mini ${egg.active ? 'is-on' : 'is-off'}" data-toggle-egg="${egg.id}">
+          ${egg.active ? 'ACTIVO' : 'DESACTIVADO'}
+        </button>
+      </div>
+    `
+      )
+      .join('');
+
+    list.querySelectorAll('[data-toggle-egg]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const egg = state.eggsConfig.find((x) => x.id === btn.dataset.toggleEgg);
+        if (!egg || !sb) return;
+        await sb.from('easter_eggs_config').update({ active: !egg.active }).eq('id', egg.id);
+        fetchEggsConfig();
+      });
+    });
+  }
+
+  function initAdminView() {
+    // Admin Login Gate -> Real Supabase Auth signInWithPassword
+    document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb) return;
+      const user = document.getElementById('admin-login-user').value.trim();
+      const pass = document.getElementById('admin-login-pass').value;
+      const errEl = document.getElementById('admin-login-error');
+
+      if (user !== window.ESTACIONES_CONFIG.ADMIN_USERNAME) {
+        errEl.textContent = '✕ Solo la cuenta ADMIN puede acceder aquí.';
+        return;
+      }
+
+      const { data, error } = await sb.auth.signInWithPassword({
+        email: window.ESTACIONES_CONFIG.ADMIN_EMAIL,
+        password: pass
+      });
+
+      if (error || !data.user) {
+        errEl.textContent = '✕ Contraseña incorrecta.';
+        playTone(210, 0.16, 'sawtooth', 0.12);
+        return;
+      }
+
+      errEl.textContent = '';
+      e.target.reset();
+      await loadUserProfile(data.user);
+      showToast('Sesión ADMIN activa', 'Todos los cambios se guardan en Supabase en tiempo real.', '🔐');
+    });
+
+    document.getElementById('btn-admin-logout').addEventListener('click', async () => {
+      if (sb) await sb.auth.signOut();
+      await loadUserProfile(null);
+      showToast('Sesión ADMIN cerrada', 'El panel quedó bloqueado.', '🔒');
+    });
+
+    // Event Form (Title, Image file/URL, Description, URL, Time) -> Supabase Storage + DB
+    const evImgFile = document.getElementById('admin-event-img-file');
+    const evImgLabel = document.getElementById('admin-event-img-label');
+    evImgFile.addEventListener('change', () => {
+      const f = evImgFile.files[0];
+      evImgLabel.textContent = f ? `✓ ${f.name.slice(0, 22)}` : 'SUBIR IMAGEN (PNG/JPG)';
+      evImgLabel.parentElement.classList.toggle('has-file', Boolean(f));
+    });
+
+    document.getElementById('admin-event-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.isAdmin || !sb) return;
+
+      const submitBtn = document.getElementById('admin-event-submit');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'GUARDANDO...';
+
+      try {
+        const idField = document.getElementById('admin-event-id');
+        let imageUrl = document.getElementById('admin-event-img-url').value.trim();
+
+        const uploadedImg = evImgFile.files[0];
+        if (uploadedImg) {
+          const cleanName = uploadedImg.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const path = `events/${Date.now()}-${cleanName}`;
+          const { error: upErr } = await sb.storage.from('estaciones-media').upload(path, uploadedImg, { upsert: true });
+          if (upErr) throw upErr;
+          imageUrl = sb.storage.from('estaciones-media').getPublicUrl(path).data.publicUrl;
+        }
+
+        const dayRaw = document.getElementById('admin-event-day').value.trim().toUpperCase() || `DÍA ${state.events.length + 1}`;
+        const payload = {
+          theme_slug: THEME_SLUG,
+          title: document.getElementById('admin-event-title').value.trim().toUpperCase(),
+          time_label: document.getElementById('admin-event-time').value.trim().toUpperCase(),
+          day: dayRaw,
+          num: dayRaw.replace(/\D/g, '') || String(state.events.length + 1),
+          date_label: document.getElementById('admin-event-date').value.trim().toUpperCase() || `★ ${dayRaw} · DICIEMBRE ★`,
+          event_url: document.getElementById('admin-event-url').value.trim() || null,
+          image_url: imageUrl || null,
+          description: document.getElementById('admin-event-desc').value.trim()
+        };
+
+        if (idField.value) {
+          const { error } = await sb.from('events').update(payload).eq('id', idField.value);
+          if (error) throw error;
+          showToast('Evento actualizado', 'Cambios publicados en tiempo real.', '✅');
+        } else {
+          const { error } = await sb.from('events').insert(payload);
+          if (error) throw error;
+          showToast('Evento publicado', `"${payload.title}" ya está visible para todos.`, '🎄');
+        }
+
+        idField.value = '';
+        evImgLabel.textContent = 'SUBIR IMAGEN (PNG/JPG)';
+        evImgLabel.parentElement.classList.remove('has-file');
+        e.target.reset();
+        await fetchEvents();
+      } catch (err) {
+        showToast('Error al guardar evento', err.message || 'Intenta de nuevo.', '⚠️');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '+ AGREGAR EVENTO';
+      }
+    });
+
+    // Song Upload (.mp3, .mov, .ogg) -> Supabase Storage + DB
+    const songFileInput = document.getElementById('admin-song-file');
+    const songFileLabel = document.getElementById('admin-song-file-label');
+    songFileInput.addEventListener('change', () => {
+      const f = songFileInput.files[0];
+      songFileLabel.textContent = f ? `✓ ${f.name.slice(0, 24)}` : 'SUBIR AUDIO (.MP3 / .MOV / .OGG) *';
+      songFileLabel.parentElement.classList.toggle('has-file', Boolean(f));
+    });
+
+    document.getElementById('admin-song-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.isAdmin || !sb) return;
+
+      const file = songFileInput.files[0];
+      if (!file) {
+        showToast('Falta archivo', 'Selecciona un archivo .mp3, .mov u .ogg.', '⚠️');
+        return;
+      }
+
+      const submitBtn = document.getElementById('admin-song-submit');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'SUBIENDO AUDIO...';
+
+      try {
+        const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const path = `songs/${Date.now()}-${cleanName}`;
+        const { error: upErr } = await sb.storage.from('estaciones-media').upload(path, file, { upsert: true });
+        if (upErr) throw upErr;
+
+        const audioUrl = sb.storage.from('estaciones-media').getPublicUrl(path).data.publicUrl;
+        const title = document.getElementById('admin-song-title').value.trim().toUpperCase();
+        const secretCode = document.getElementById('admin-song-code').value.trim().toUpperCase().replace(/\s+/g, '') || null;
+        const bpm = Math.max(60, Math.min(200, Number(document.getElementById('admin-song-bpm').value) || 120));
+
+        const { error } = await sb.from('songs').insert({
+          theme_slug: THEME_SLUG,
+          title,
+          audio_url: audioUrl,
+          file_name: file.name,
+          secret_code: secretCode,
+          bpm
+        });
+        if (error) throw error;
+
+        songFileLabel.textContent = 'SUBIR AUDIO (.MP3 / .MOV / .OGG) *';
+        songFileLabel.parentElement.classList.remove('has-file');
+        e.target.reset();
+        document.getElementById('admin-song-bpm').value = '120';
+        await fetchSongs();
+        showToast(
+          '¡Canción subida a la nube!',
+          secretCode ? `"${title}" se desbloquea con "${secretCode}".` : `"${title}" ya se puede escuchar globalmente.`,
+          '🎵'
+        );
+      } catch (err) {
+        showToast('Error al subir canción', err.message || 'Verifica el archivo.', '⚠️');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '+ SUBIR CANCIÓN A PLAYLIST';
+      }
+    });
+
+    // Clear all real data back to templates
+    document.getElementById('btn-reset-demo-data').addEventListener('click', async () => {
+      if (!state.isAdmin || !sb) return;
+      if (!window.confirm('¿Seguro que deseas borrar todos los eventos, canciones y deseos de la base de datos para volver a las plantillas?')) return;
+      await Promise.all([
+        sb.from('events').delete().eq('theme_slug', THEME_SLUG),
+        sb.from('songs').delete().eq('theme_slug', THEME_SLUG),
+        sb.from('wishes').delete().eq('theme_slug', THEME_SLUG)
+      ]);
+      await fetchAllData();
+      showToast('Plantillas restauradas', 'La base de datos quedó limpia.', '🔄');
+    });
+  }
+
+  /* =========================================================
+     SCROLL REVEAL + SNOWFALL
+  ========================================================= */
+  function initScrollReveal() {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
+        });
+      },
+      { threshold: 0.1 }
+    );
+    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+  }
+
+  function initSnowCanvas() {
+    const canvas = document.getElementById('snow-canvas');
+    const ctx = canvas.getContext('2d');
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    const flakes = Array.from({ length: 60 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 1.2 + Math.random() * 2.6,
+      vx: -0.4 + Math.random() * 0.8,
+      vy: 0.5 + Math.random() * 1.1,
+      a: 0.22 + Math.random() * 0.5
+    }));
+
+    window.addEventListener('resize', () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; });
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+      for (const f of flakes) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.a})`;
+        ctx.fill();
+        f.x += f.vx; f.y += f.vy;
+        if (f.y > height + 6) { f.y = -6; f.x = Math.random() * width; }
+        if (f.x > width + 6) f.x = -6;
+        if (f.x < -6) f.x = width + 6;
+      }
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  /* =========================================================
+     BOOT
+  ========================================================= */
+  document.addEventListener('DOMContentLoaded', async () => {
+    initNavigation();
+    initCountdown();
+    initEventShowcase();
+    initWishWall();
+    initMolestarPato();
+    initMusicPlayer();
+    initMinigames();
+    initAuthView();
+    initProfileView();
+    initAdminView();
+    initEasterEggHotspots();
+    initScrollReveal();
+    initSnowCanvas();
+
+    await fetchAllData();
+
+    if (sb) {
+      const { data: sessionData } = await sb.auth.getSession();
+      await loadUserProfile(sessionData && sessionData.session ? sessionData.session.user : null);
+
+      sb.auth.onAuthStateChange(async (_event, session) => {
+        await loadUserProfile(session ? session.user : null);
+      });
+
+      initRealtime();
+    }
+
+    const firstUnlocked = getActiveSongs().findIndex((s) => isSongUnlocked(s));
+    if (firstUnlocked >= 0) selectTrack(firstUnlocked, false);
+    updateHudAndScores();
+  });
+})();
