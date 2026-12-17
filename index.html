@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <!-- Ambient Snowfall Layer -->
@@ -16,12 +16,6 @@
 
   <!-- Toast Notification Stack -->
   <div id="toast-container" aria-live="polite"></div>
-
-  <!-- Floating Easter Egg Tracker Pill -->
-  <button id="egg-hud-pill" class="egg-hud-pill" type="button" title="Ver mis Easter Eggs en Mi Perfil">
-    <span class="egg-hud-dot"></span>
-    <span class="mono-label">EGGS: <strong id="hud-egg-count">0/12</strong> · <strong id="hud-pts-count">0 PTS</strong></span>
-  </button>
 
   <!-- =========================================================
        01 - UNIFIED EDITORIAL NAVBAR (76px)
@@ -46,6 +40,7 @@
         <a href="#molestar-pato" class="nav-link" data-view="landing" data-scroll="molestar-pato">MOLESTAR A PATO</a>
         <a href="#tabla" class="nav-link" data-view="landing" data-scroll="tabla">TABLA</a>
         <a href="#tematicas" class="nav-link" data-view="landing" data-scroll="tematicas">TEMÁTICAS</a>
+        <a href="./secreto.html" class="nav-link" style="color:var(--brand-gold);">SECRETO DVD</a>
         <button type="button" class="nav-link nav-tab-btn" data-view="profile">MI PERFIL</button>
         <button type="button" class="nav-link nav-tab-btn nav-admin-pill" id="nav-admin-btn" data-view="admin" hidden>ADMIN</button>
       </nav>
@@ -75,10 +70,10 @@
         <img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" /><img src="./assets/lights.png" alt="" />
       </div>
 
-      <!-- Hanging Ornaments Top Right (Easter Egg) -->
-      <button type="button" class="easter-egg-hotspot hero-ornaments-btn" data-egg-id="egg-hero-ornaments" aria-label="Esferas colgantes misteriosas">
+      <!-- Hanging Ornaments Top Right -->
+      <div class="hero-ornaments-btn" aria-hidden="true">
         <img src="./assets/ornaments.png" alt="Esferas navideñas" class="hero-ornaments sway-anim" />
-      </button>
+      </div>
 
       <div class="hero-container">
         <div class="hero-content reveal">
@@ -88,11 +83,11 @@
               <span class="title-line title-line-accent">EN EL CAOS</span>
             </h1>
             <!-- Circular Edition Sticker -->
-            <button type="button" class="edition-circle-sticker easter-egg-hotspot" data-egg-id="egg-hero-sticker" title="¡Sticker DIC 2026!">
+            <div class="edition-circle-sticker">
               <span class="sticker-small mono-label">1ª TEMÁTICA</span>
               <span class="sticker-big">DIC 2026</span>
               <span class="sticker-small mono-label">★ EN VIVO ★</span>
-            </button>
+            </div>
           </div>
 
           <p class="hero-subtitle">
@@ -111,7 +106,6 @@
 
         <div class="hero-visual reveal delay-1">
           <div class="hero-tree-stage">
-            <button type="button" class="easter-egg-hotspot tree-star-hotspot" data-egg-id="egg-tree-star" title="Estrella oculta en Hero">★</button>
             <img src="./assets/christmas-tree.png" alt="Árbol de Navidad monumental" class="hero-tree-img float-slow-anim" />
           </div>
         </div>
@@ -158,9 +152,7 @@
       </div>
       <div class="countdown-grid">
         <div class="cd-block cd-red reveal">
-          <button type="button" class="easter-egg-hotspot cd-egg-btn" data-egg-id="egg-countdown-wreath" title="Corona escondida">
-            <img src="./assets/icon-wreath.svg" alt="" class="cd-watermark svg-icon icon-light" />
-          </button>
+          <img src="./assets/icon-wreath.svg" alt="" class="cd-watermark svg-icon icon-light" />
           <div class="cd-label">● DÍAS</div>
           <div class="cd-number" id="cd-days">15</div>
         </div>
@@ -193,9 +185,9 @@
                 <span class="mono-label">EVENTO HOY</span>
                 <strong id="event-day-stamp">DÍA 10</strong>
               </div>
-              <button type="button" class="easter-egg-hotspot reindeer-egg-btn" data-egg-id="egg-reindeer-nose" title="¡Reno de Media Noche!">
+              <div class="reindeer-egg-btn">
                 <img id="event-stage-img" src="./assets/reindeer.png" alt="Imagen del evento en escena" class="event-reindeer-img float-slow-anim" />
-              </button>
+              </div>
             </div>
           </div>
 
@@ -250,9 +242,9 @@
                 <span class="mono-label">ESPACIO COMUNITARIO</span>
                 <h3 class="composer-title">CUELGA TU DESEO</h3>
               </div>
-              <button type="button" class="easter-egg-hotspot presents-egg-btn" data-egg-id="egg-wish-presents" title="¡Regalo misterioso!">
+              <div class="presents-egg-btn">
                 <img src="./assets/presents.png" alt="Regalos navideños" class="composer-presents-img" />
-              </button>
+              </div>
             </div>
 
             <form id="wish-form" class="wish-form">
@@ -319,9 +311,9 @@
             <div class="cam-viewport" id="pato-cam-viewport">
               <img src="./assets/lights.png" alt="" class="cam-top-lights twinkle-anim" aria-hidden="true" />
               <div class="cam-overlay-fx" id="pato-cam-fx"></div>
-              <button type="button" class="pato-avatar-stage easter-egg-hotspot" data-egg-id="egg-pato-beak" title="¡Toca a Pato en la cámara!">
+              <div class="pato-avatar-stage">
                 <img src="./assets/reindeer.png" alt="Pato en Discord Cam" class="cam-pato-img" />
-              </button>
+              </div>
               <div class="cam-status-pill mono-label" id="pato-cam-pill">
                 PATO · CÁMARA ACTIVA 19:00 — 23:00
               </div>
@@ -387,10 +379,10 @@
             <p class="lb-subtitle">Acumula puntos completando retos diarios, molestando a Pato y descubriendo Easter Eggs ocultos en la web.</p>
           </div>
           <div class="leaderboard-kpi-row">
-            <div class="kpi-box kpi-red">
-              <strong>12 EGGS</strong>
-              <span class="mono-label">OCULTOS EN LA WEB</span>
-            </div>
+            <a href="./secreto.html" class="kpi-box kpi-red" style="text-decoration:none;">
+              <strong>SECRETO DVD</strong>
+              <span class="mono-label">CANJEA EASTER EGGS →</span>
+            </a>
             <div class="kpi-box kpi-pine">
               <strong>+150 PTS</strong>
               <span class="mono-label">POR EASTER EGG</span>
@@ -410,8 +402,8 @@
             <!-- Rendered by app.js -->
           </div>
           <div class="lb-hint-footer mono-label">
-            <span>PISTA // EXPLORA ADORNOS, LUCES Y TEXTOS OCULTOS PARA SUMAR +150 PTS POR CADA EASTER EGG</span>
-            <span>ACTUALIZADO EN VIVO · TOP 06</span>
+            <span>PISTA // ENTRA A LA PESTAÑA <a href="./secreto.html" style="color:var(--brand-gold);text-decoration:underline;">SECRETO DVD</a> PARA CANJEAR CÓDIGOS DE EASTER EGGS</span>
+            <span>ACTUALIZADO EN VIVO</span>
           </div>
         </div>
       </div>
@@ -533,9 +525,9 @@
             <img src="./assets/holly.png" alt="" class="frame-deco deco-holly-tl" aria-hidden="true" />
             <img src="./assets/holly.png" alt="" class="frame-deco deco-holly-br" aria-hidden="true" />
             <img src="./assets/presents.png" alt="" class="frame-deco deco-presents-bl" aria-hidden="true" />
-            <button type="button" class="easter-egg-hotspot deco-wreath-tr" data-egg-id="egg-music-mistletoe" title="Muérdago / Corona Musical">
+            <div class="deco-wreath-tr" aria-hidden="true">
               <img src="./assets/icon-wreath.svg" alt="" class="svg-icon icon-gold" />
-            </button>
+            </div>
 
             <div class="music-player-box">
               <audio id="real-audio-player" preload="metadata"></audio>
@@ -646,12 +638,12 @@
           </article>
 
           <article class="theme-arch-card arch-pine reveal delay-2">
-            <span class="mono-pill pill-obsidian">MUY PRONTO</span>
-            <button type="button" class="easter-egg-hotspot arch-big-symbol text-gold" data-egg-id="egg-theme-mystery" title="Secreto de Temática">?</button>
+            <span class="mono-pill pill-obsidian">TERMINAL SECRETA</span>
+            <div class="arch-big-symbol text-gold">DVD</div>
             <div>
-              <h3>3° TEMÁTICA</h3>
-              <p>Sorpresa en preparación</p>
-              <a href="./tematica-3.html" class="btn-pill btn-gold btn-sm" style="margin-top:12px;">ABRIR PESTAÑA 03 →</a>
+              <h3>PESTAÑA SECRETA</h3>
+              <p>Terminal estilo AWGE DVD para Easter Eggs</p>
+              <a href="./secreto.html" class="btn-pill btn-gold btn-sm" style="margin-top:12px;">ENTRAR AL DVD →</a>
             </div>
           </article>
         </div>
@@ -677,9 +669,9 @@
             <a href="#tematicas" class="footer-link-btn" data-scroll="tematicas">TEMÁTICAS</a>
           </div>
         </div>
-        <button type="button" class="footer-wordmark easter-egg-hotspot" data-egg-id="egg-footer-secret" title="Código del Footer 2026">
+        <div class="footer-wordmark">
           FELIZ NAVIDAD 2026
-        </button>
+        </div>
         <div class="footer-bottom-row">
           <span class="mono-label">© 2026 HQT · TODOS LOS DERECHOS RESERVADOS</span>
           <span class="mono-label text-gold">HolaQueT4l</span>
@@ -946,7 +938,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="./supabase-config.js?v=5"></script>
-  <script src="./app.js?v=5"></script>
+  <script src="./supabase-config.js?v=6"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>

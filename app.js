@@ -318,10 +318,11 @@
 
   async function fetchEggsConfig() {
     if (!sb) return;
-    const { data } = await sb.from('easter_eggs_config').select('*').eq('theme_slug', THEME_SLUG).order('sort_order', { ascending: true });
+    const { data } = await sb.from('easter_eggs_config').select('*').order('sort_order', { ascending: true });
     state.eggsConfig = data || [];
     if (state.isAdmin) renderAdminEggs();
     renderProfile();
+    renderLeaderboard();
   }
 
   async function fetchAllData() {
@@ -391,8 +392,6 @@
     document.getElementById('nav-mobile-toggle').addEventListener('click', () => {
       document.getElementById('nav-links').classList.toggle('is-open');
     });
-
-    document.getElementById('egg-hud-pill').addEventListener('click', () => switchView('profile'));
   }
 
   function updateNavbarAuth() {
@@ -413,11 +412,6 @@
      POINTS & EASTER EGGS
   ========================================================= */
   function updateHudAndScores() {
-    const found = getMyFoundEggs().length;
-    const totalPts = getMyTotalPoints();
-    document.getElementById('hud-egg-count').textContent = `${found}/12`;
-    document.getElementById('hud-pts-count').textContent = `${totalPts} PTS`;
-
     const scores = getMyBestScores();
     Object.entries(scores).forEach(([game, score]) => {
       const el = document.querySelector(`[data-best="${game}"]`);
@@ -712,8 +706,6 @@
         fxLayer.appendChild(span);
         setTimeout(() => span.remove(), 1450);
       }
-
-      if (state.pranksUsed.length >= 3) triggerEasterEgg('egg-pato-chaos');
     };
 
     document.querySelectorAll('[data-prank]').forEach((btn) => {
@@ -774,10 +766,11 @@
       return;
     }
 
+    const totalEggs = Math.max(1, state.eggsConfig.length);
     container.innerHTML = all
       .map((p, idx) => {
         const rank = idx + 1;
-        const pct = Math.min(100, Math.round((p.eggs / 12) * 100));
+        const pct = Math.min(100, Math.round((p.eggs / totalEggs) * 100));
         return `
         <div class="lb-row rank-${rank} ${p.isMe ? 'is-me' : ''}">
           <span class="lb-pos-box">${String(rank).padStart(2, '0')}</span>
@@ -786,7 +779,7 @@
             <span class="lb-name">${escapeHtml(p.name.toUpperCase())}${p.isMe ? '<span class="lb-tag-me">TÚ</span>' : ''}</span>
           </div>
           <div class="lb-eggs-col">
-            <span class="mono-label">${String(p.eggs).padStart(2, '0')} / 12 EGGS</span>
+            <span class="mono-label">${String(p.eggs).padStart(2, '0')} / ${String(totalEggs).padStart(2, '0')} EGGS</span>
             <div class="lb-eggs-bar"><div class="lb-eggs-fill" style="width:${pct}%"></div></div>
           </div>
           <span class="lb-pts">${p.pts.toLocaleString('es-ES')} PTS</span>
@@ -997,7 +990,6 @@
       feedback.textContent = `★ ¡DESBLOQUEADO! ${list[idx].title}`;
       showToast('¡Canción desbloqueada!', `Reproduciendo "${list[idx].title}".`, '🎵');
       selectTrack(idx, true);
-      triggerEasterEgg('egg-secret-track');
       input.value = '';
     });
   }
@@ -1327,12 +1319,13 @@
     document.getElementById('profile-status').value = (state.profile && state.profile.status) || '';
 
     const foundList = getMyFoundEggs();
+    const totalEggs = Math.max(1, state.eggsConfig.length);
     const sorted = getSortedLeaderboard();
     const myRank = Math.max(1, sorted.findIndex((p) => p.isMe) + 1);
     document.getElementById('profile-rank-num').textContent = `#${String(myRank).padStart(2, '0')}`;
     document.getElementById('profile-total-pts').textContent = `${getMyTotalPoints().toLocaleString('es-ES')} PTS`;
-    document.getElementById('profile-eggs-ratio').textContent = `${String(foundList.length).padStart(2, '0')} / 12`;
-    document.getElementById('profile-eggs-badge').textContent = `${foundList.length} / 12 DESBLOQUEADOS`;
+    document.getElementById('profile-eggs-ratio').textContent = `${String(foundList.length).padStart(2, '0')} / ${String(totalEggs).padStart(2, '0')}`;
+    document.getElementById('profile-eggs-badge').textContent = `${foundList.length} / ${totalEggs} DESBLOQUEADOS`;
 
     document.getElementById('profile-achievements-grid').innerHTML = state.eggsConfig
       .map((egg, i) => {
@@ -1844,7 +1837,6 @@
     initAuthView();
     initProfileView();
     initAdminView();
-    initEasterEggHotspots();
     initScrollReveal();
     initSnowCanvas();
 
