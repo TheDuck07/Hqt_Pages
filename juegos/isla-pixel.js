@@ -515,7 +515,57 @@
     ctx.restore();
   }
 
-  function drawPixelAvatar(ctx, x, y, facing, walking, tick, label, charCfg, showLabel = true) {
+  function drawPixelNote(ctx, nx, ny, color) {
+    px(ctx, nx, ny + 3, 3, 2, color);
+    px(ctx, nx + 2, ny, 1, 4, color);
+    px(ctx, nx + 2, ny, 3, 1, color);
+  }
+
+  function drawSpeechBubble(ctx, x, y, text) {
+    if (!text) return;
+    const clean = text.trim().slice(0, 72);
+    if (!clean) return;
+
+    // Wrap into max 2 lines (~24 chars per line)
+    const lines = [];
+    const words = clean.split(/\s+/);
+    let cur = '';
+    for (const w of words) {
+      if ((cur + ' ' + w).trim().length <= 24) {
+        cur = (cur + ' ' + w).trim();
+      } else {
+        if (cur) lines.push(cur);
+        cur = w.slice(0, 24);
+      }
+      if (lines.length === 2) break;
+    }
+    if (cur && lines.length < 2) lines.push(cur);
+
+    ctx.font = 'bold 6px "DM Mono", monospace';
+    ctx.textAlign = 'center';
+    const maxLen = Math.max(...lines.map((l) => l.length));
+    const bw = Math.max(38, Math.min(136, Math.round(maxLen * 4.3 + 12)));
+    const bh = lines.length === 2 ? 20 : 12;
+
+    const cx = Math.max(bw / 2 + 4, Math.min(W - bw / 2 - 4, Math.round(x)));
+    const topY = Math.max(4, Math.round(y - bh - 4));
+
+    // Pixel border + white fill
+    px(ctx, cx - bw / 2 - 1, topY - 1, bw + 2, bh + 2, '#0C0D0C');
+    px(ctx, cx - bw / 2, topY, bw, bh, '#FFFFFF');
+    // Speech bubble tail
+    const tailX = Math.max(cx - bw / 2 + 4, Math.min(cx + bw / 2 - 6, Math.round(x) - 2));
+    px(ctx, tailX, topY + bh, 5, 2, '#0C0D0C');
+    px(ctx, tailX + 1, topY + bh, 3, 2, '#FFFFFF');
+    px(ctx, tailX + 1, topY + bh + 2, 2, 2, '#0C0D0C');
+
+    ctx.fillStyle = '#0C0D0C';
+    lines.forEach((line, idx) => {
+      ctx.fillText(line, cx, topY + 8 + idx * 8);
+    });
+  }
+
+  function drawPixelAvatar(ctx, x, y, facing, walking, tick, label, charCfg, showLabel = true, dancing = false, chatText = '') {
     const raw = charCfg || {};
     const skin = CHAR_OPTIONS.skinColor.some((s) => s.id === raw.skinColor) ? raw.skinColor : DEFAULT_CHARACTER.skinColor;
     const hair = CHAR_OPTIONS.hair.some((h) => h.id === raw.hair) ? raw.hair : DEFAULT_CHARACTER.hair;
@@ -523,10 +573,24 @@
     const outfit = CHAR_OPTIONS.outfit.some((o) => o.id === raw.outfit) ? raw.outfit : DEFAULT_CHARACTER.outfit;
     const pants = CHAR_OPTIONS.pants.some((p) => p.id === raw.pants) ? raw.pants : DEFAULT_CHARACTER.pants;
 
-    const ox = Math.round(x);
+    const danceBeat = dancing ? Math.floor(tick / 7) % 4 : 0;
+    const danceShiftX = dancing ? (danceBeat === 1 ? -1 : danceBeat === 3 ? 1 : 0) : 0;
+    const effFacing = dancing ? (Math.floor(tick / 14) % 2 === 0 ? 1 : -1) : facing;
+
+    const ox = Math.round(x) + danceShiftX;
     const oy = Math.round(y);
-    const bob = walking ? (Math.floor(tick / 7) % 2 ? -1 : 0) : 0;
-    const step = walking ? (Math.floor(tick / 7) % 2 ? 1 : -1) : 0;
+    const bob = dancing
+      ? (danceBeat % 2 === 0 ? -2 : 0)
+      : (walking ? (Math.floor(tick / 7) % 2 ? -1 : 0) : 0);
+    const step = dancing
+      ? (danceBeat % 2 === 0 ? 1 : -1)
+      : (walking ? (Math.floor(tick / 7) % 2 ? 1 : -1) : 0);
+
+    // Disco floor glow when dancing
+    if (dancing) {
+      const glowC = danceBeat % 2 === 0 ? 'rgba(255, 214, 90, 0.36)' : 'rgba(92, 225, 230, 0.32)';
+      px(ctx, ox - 10, oy + 4, 20, 6, glowC);
+    }
 
     // Ground shadow
     px(ctx, ox - 6, oy + 6, 12, 3, 'rgba(12,13,12,0.34)');
@@ -569,57 +633,58 @@
     }
 
     // ===== TORSO & ARMS (OUTFIT) =====
-    const armSwing = walking ? step : 0;
+    const armSwing = dancing ? (danceBeat % 2 === 0 ? -4 : 0) : (walking ? step : 0);
+    const armSwingR = dancing ? (danceBeat % 2 === 0 ? 0 : -4) : (walking ? -step : 0);
     if (outfit === 'f1') {
       // Formula 1 Racing Suit (Navy + Red + Yellow stripes)
       px(ctx, ox - 5, oy - 10 + bob, 10, 10, '#14244B');
       px(ctx, ox - 5, oy - 7 + bob, 10, 2, '#EA5252');
       px(ctx, ox - 2, oy - 9 + bob, 4, 2, '#FFD65A');
       px(ctx, ox - 7, oy - 9 + bob + armSwing, 2, 7, '#14244B');
-      px(ctx, ox + 5, oy - 9 + bob - armSwing, 2, 7, '#14244B');
+      px(ctx, ox + 5, oy - 9 + bob + armSwingR, 2, 7, '#14244B');
       px(ctx, ox - 7, oy - 3 + bob + armSwing, 2, 2, '#EA5252');
-      px(ctx, ox + 5, oy - 3 + bob - armSwing, 2, 2, '#EA5252');
+      px(ctx, ox + 5, oy - 3 + bob + armSwingR, 2, 2, '#EA5252');
     } else if (outfit === 'chaqueta_azul') {
       px(ctx, ox - 5, oy - 10 + bob, 10, 10, '#1D6FE2');
       px(ctx, ox - 2, oy - 9 + bob, 4, 9, '#FFFFFF');
       px(ctx, ox - 7, oy - 9 + bob + armSwing, 2, 7, '#1D6FE2');
-      px(ctx, ox + 5, oy - 9 + bob - armSwing, 2, 7, '#1D6FE2');
+      px(ctx, ox + 5, oy - 9 + bob + armSwingR, 2, 7, '#1D6FE2');
       px(ctx, ox - 7, oy - 2 + bob + armSwing, 2, 2, skin);
-      px(ctx, ox + 5, oy - 2 + bob - armSwing, 2, 2, skin);
+      px(ctx, ox + 5, oy - 2 + bob + armSwingR, 2, 2, skin);
     } else if (outfit === 'polera_pato') {
       // Polera Amante de Patos (dark tee with cute yellow pixel duck on chest)
       px(ctx, ox - 5, oy - 10 + bob, 10, 10, '#222629');
       px(ctx, ox - 2, oy - 7 + bob, 4, 4, '#FFD65A'); // mini duck body
       px(ctx, ox + 2, oy - 6 + bob, 2, 1, '#FF7A1A'); // mini duck beak
       px(ctx, ox - 7, oy - 9 + bob + armSwing, 2, 4, '#222629');
-      px(ctx, ox + 5, oy - 9 + bob - armSwing, 2, 4, '#222629');
+      px(ctx, ox + 5, oy - 9 + bob + armSwingR, 2, 4, '#222629');
       px(ctx, ox - 7, oy - 5 + bob + armSwing, 2, 4, skin);
-      px(ctx, ox + 5, oy - 5 + bob - armSwing, 2, 4, skin);
+      px(ctx, ox + 5, oy - 5 + bob + armSwingR, 2, 4, skin);
     } else if (outfit === 'polera_blanca') {
       px(ctx, ox - 5, oy - 10 + bob, 10, 10, '#FFFFFF');
       px(ctx, ox - 5, oy - 2 + bob, 10, 2, '#E2E8F0');
       px(ctx, ox - 7, oy - 9 + bob + armSwing, 2, 4, '#FFFFFF');
-      px(ctx, ox + 5, oy - 9 + bob - armSwing, 2, 4, '#FFFFFF');
+      px(ctx, ox + 5, oy - 9 + bob + armSwingR, 2, 4, '#FFFFFF');
       px(ctx, ox - 7, oy - 5 + bob + armSwing, 2, 4, skin);
-      px(ctx, ox + 5, oy - 5 + bob - armSwing, 2, 4, skin);
+      px(ctx, ox + 5, oy - 5 + bob + armSwingR, 2, 4, skin);
     } else if (outfit === 'santa') {
       px(ctx, ox - 5, oy - 10 + bob, 10, 10, '#EA5252');
       px(ctx, ox - 1, oy - 10 + bob, 2, 10, '#FFFFFF');
       px(ctx, ox - 5, oy - 4 + bob, 10, 2, '#141614');
       px(ctx, ox - 1, oy - 4 + bob, 2, 2, '#FFD65A');
       px(ctx, ox - 7, oy - 9 + bob + armSwing, 2, 7, '#EA5252');
-      px(ctx, ox + 5, oy - 9 + bob - armSwing, 2, 7, '#EA5252');
+      px(ctx, ox + 5, oy - 9 + bob + armSwingR, 2, 7, '#EA5252');
       px(ctx, ox - 7, oy - 3 + bob + armSwing, 2, 2, '#FFFFFF');
-      px(ctx, ox + 5, oy - 3 + bob - armSwing, 2, 2, '#FFFFFF');
+      px(ctx, ox + 5, oy - 3 + bob + armSwingR, 2, 2, '#FFFFFF');
     } else if (outfit === 'gnomo') {
       px(ctx, ox - 5, oy - 10 + bob, 10, 10, '#3B7A28');
       px(ctx, ox - 5, oy - 4 + bob, 10, 2, '#6B3E26');
       px(ctx, ox - 1, oy - 4 + bob, 2, 2, '#FFD65A');
       px(ctx, ox - 3, oy - 10 + bob, 6, 2, '#FFFFFF'); // gnome collar/beard hint
       px(ctx, ox - 7, oy - 9 + bob + armSwing, 2, 7, '#3B7A28');
-      px(ctx, ox + 5, oy - 9 + bob - armSwing, 2, 7, '#3B7A28');
+      px(ctx, ox + 5, oy - 9 + bob + armSwingR, 2, 7, '#3B7A28');
       px(ctx, ox - 7, oy - 2 + bob + armSwing, 2, 2, skin);
-      px(ctx, ox + 5, oy - 2 + bob - armSwing, 2, 2, skin);
+      px(ctx, ox + 5, oy - 2 + bob + armSwingR, 2, 2, skin);
     }
 
     // ===== HUMAN HEAD =====
@@ -628,7 +693,7 @@
     px(ctx, ox + 5, oy - 16 + bob, 1, 3, skin); // ear R
 
     // ===== FACE EXPRESSIONS =====
-    const dirShift = facing >= 0 ? 1 : 0;
+    const dirShift = effFacing >= 0 ? 1 : 0;
     if (face === 'kawaii') {
       px(ctx, ox - 4 + dirShift, oy - 16 + bob, 2, 3, '#0C0D0C');
       px(ctx, ox + 1 + dirShift, oy - 16 + bob, 2, 3, '#0C0D0C');
@@ -670,7 +735,7 @@
     } else if (hair === 'navideno') {
       px(ctx, ox - 5, oy - 24 + bob, 10, 4, '#EA5252');
       px(ctx, ox - 6, oy - 21 + bob, 12, 2, '#FFFFFF');
-      px(ctx, ox + (facing >= 0 ? -7 : 4), oy - 25 + bob, 3, 3, '#FFFFFF');
+      px(ctx, ox + (effFacing >= 0 ? -7 : 4), oy - 25 + bob, 3, 3, '#FFFFFF');
     } else if (hair === 'punk') {
       px(ctx, ox - 2, oy - 26 + bob, 4, 7, '#FF4FD8');
       px(ctx, ox - 4, oy - 23 + bob, 8, 4, '#FF4FD8');
@@ -681,9 +746,15 @@
     } else if (hair === 'redbull') {
       // Red Bull Cap (Navy + Red/Gold emblem + visor)
       px(ctx, ox - 6, oy - 23 + bob, 12, 4, '#14244B');
-      px(ctx, ox + (facing >= 0 ? 1 : -8), oy - 20 + bob, 7, 2, '#14244B'); // brim
+      px(ctx, ox + (effFacing >= 0 ? 1 : -8), oy - 20 + bob, 7, 2, '#14244B'); // brim
       px(ctx, ox - 2, oy - 22 + bob, 4, 2, '#FFD65A'); // sun
       px(ctx, ox - 3, oy - 21 + bob, 6, 1, '#EA5252'); // bull red
+    }
+
+    if (dancing) {
+      const floatY = (tick % 24) / 3;
+      drawPixelNote(ctx, ox - 14, oy - 18 - floatY, '#FFD65A');
+      drawPixelNote(ctx, ox + 10, oy - 22 - ((tick + 12) % 24) / 3, '#5CE1E6');
     }
 
     if (showLabel) {
@@ -694,6 +765,10 @@
       px(ctx, ox - tw / 2, oy - 35 + bob, tw, 8, '#0C0D0C');
       ctx.fillStyle = '#FFD65A';
       ctx.fillText(text, ox, oy - 29 + bob);
+    }
+
+    if (chatText) {
+      drawSpeechBubble(ctx, ox, oy - 37 + bob, chatText);
     }
   }
 
@@ -751,7 +826,10 @@
     selectedPlacedIdx: -1, // index in state.myItems for editing placed object
     hoverPos: { x: 200, y: 140, inside: false },
     tick: 0,
-    player: { x: 200, y: 148, tx: 200, ty: 148, facing: 1 },
+    player: { x: 200, y: 148, tx: 200, ty: 148, facing: 1, dancing: false, chatText: '', chatUntil: 0 },
+    danceBeatTimer: null,
+    danceStepIdx: 0,
+    liveChannel: null,
     keys: {},
     snow: Array.from({ length: 46 }, () => ({
       x: Math.random() * W,
@@ -1079,6 +1157,7 @@
     if (state.keys.ArrowDown || state.keys.s || state.keys.S) ky += 1;
 
     if (kx !== 0 || ky !== 0) {
+      stopDance();
       p.tx = p.x + kx * speed * 4;
       p.ty = p.y + ky * speed * 4;
     }
@@ -1088,6 +1167,7 @@
     const dist = Math.hypot(dx, dy);
 
     if (dist > 1.4) {
+      stopDance();
       p.x += (dx / dist) * speed;
       p.y += (dy / dist) * speed;
       if (Math.abs(dx) > 0.25) p.facing = dx >= 0 ? 1 : -1;
@@ -1099,6 +1179,59 @@
     return false;
   }
 
+  function stopDance() {
+    if (!state.player.dancing) return;
+    state.player.dancing = false;
+    if (state.danceBeatTimer) {
+      clearInterval(state.danceBeatTimer);
+      state.danceBeatTimer = null;
+    }
+    const btn = document.getElementById('btn-dance');
+    if (btn) {
+      btn.classList.remove('is-active');
+      btn.textContent = 'BAILAR [B]';
+    }
+  }
+
+  function toggleDance() {
+    if (state.player.dancing) {
+      stopDance();
+      return;
+    }
+    state.player.dancing = true;
+    state.player.tx = state.player.x;
+    state.player.ty = state.player.y;
+    const btn = document.getElementById('btn-dance');
+    if (btn) {
+      btn.classList.add('is-active');
+      btn.textContent = 'BAILANDO...';
+    }
+    // Fun 8-bit Club Penguin dance synth loop
+    const groove = [330, 392, 440, 523, 440, 392, 330, 294];
+    state.danceStepIdx = 0;
+    window.HQTGameShell.playTone(groove[0], 0.09, 'triangle', 0.09);
+    state.danceBeatTimer = setInterval(() => {
+      if (!state.player.dancing) return;
+      state.danceStepIdx = (state.danceStepIdx + 1) % groove.length;
+      window.HQTGameShell.playTone(groove[state.danceStepIdx], 0.08, 'triangle', 0.07);
+    }, 240);
+  }
+
+  function sayInIsland(text) {
+    const clean = (text || '').trim().slice(0, 72);
+    if (!clean) return;
+    state.player.chatText = clean;
+    state.player.chatUntil = Date.now() + 5500;
+    window.HQTGameShell.playTone(680, 0.06, 'sine', 0.1);
+    if (state.liveChannel) {
+      state.liveChannel.send({
+        type: 'broadcast',
+        event: 'island_chat',
+        payload: { sender: getMyName(), text: clean }
+      });
+    }
+  }
+
   function renderLoop() {
     const canvas = document.getElementById('pixel-world-canvas');
     if (!canvas) return;
@@ -1107,14 +1240,39 @@
 
     state.tick += 1;
     const walking = updatePlayer();
+    const activeChat = Date.now() < state.player.chatUntil ? state.player.chatText : '';
 
     if (state.mode === 'plaza') {
       drawPlaza(ctx);
-      drawPixelAvatar(ctx, state.player.x, state.player.y, state.player.facing, walking, state.tick, getMyName(), state.myCharacter, true);
+      drawPixelAvatar(
+        ctx,
+        state.player.x,
+        state.player.y,
+        state.player.facing,
+        walking,
+        state.tick,
+        getMyName(),
+        state.myCharacter,
+        true,
+        state.player.dancing,
+        activeChat
+      );
       drawSnowParticles(ctx);
     } else {
       drawHouseInterior(ctx);
-      drawPixelAvatar(ctx, state.player.x, state.player.y, state.player.facing, walking, state.tick, getMyName(), state.myCharacter, true);
+      drawPixelAvatar(
+        ctx,
+        state.player.x,
+        state.player.y,
+        state.player.facing,
+        walking,
+        state.tick,
+        getMyName(),
+        state.myCharacter,
+        true,
+        state.player.dancing,
+        activeChat
+      );
     }
 
     requestAnimationFrame(renderLoop);
@@ -1449,7 +1607,12 @@
     canvas.addEventListener('mouseleave', () => { state.hoverPos.inside = false; });
 
     window.addEventListener('keydown', (e) => {
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       state.keys[e.key] = true;
+      if (e.key === 'b' || e.key === 'B') {
+        toggleDance();
+      }
       if ((e.key === 'r' || e.key === 'R') && isInMyOwnHouse()) {
         if (state.placingItemId) {
           state.placingRot = (state.placingRot + 1) % 4;
@@ -1460,6 +1623,19 @@
       }
     });
     window.addEventListener('keyup', (e) => { state.keys[e.key] = false; });
+
+    // Club Penguin Chat & Dance Listeners
+    document.getElementById('btn-dance').addEventListener('click', toggleDance);
+    document.getElementById('isla-chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('isla-chat-input');
+      sayInIsland(input.value);
+      input.value = '';
+      input.blur();
+    });
+    document.querySelectorAll('[data-quick-chat]').forEach((chip) => {
+      chip.addEventListener('click', () => sayInIsland(chip.dataset.quickChat));
+    });
 
     document.getElementById('btn-go-plaza').addEventListener('click', goToPlaza);
     document.getElementById('btn-go-myhouse').addEventListener('click', () => {
@@ -1573,9 +1749,14 @@
     });
 
     if (sb) {
-      sb.channel('isla-live')
+      state.liveChannel = sb.channel('isla-live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'island_letters' }, loadLetters)
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, loadWorldData)
+        .on('broadcast', { event: 'island_chat' }, ({ payload }) => {
+          if (!payload || !payload.text || payload.sender === getMyName()) return;
+          const statusEl = document.getElementById('mg-live-status');
+          if (statusEl) statusEl.textContent = `${payload.sender.toUpperCase()} DICE: "${payload.text.slice(0, 48)}"`;
+        })
         .subscribe();
     }
 
