@@ -1089,33 +1089,16 @@
 
     if (gameKey === 'rapidos') {
       titleEl.textContent = '01 · RÁPIDOS PERO TONOTOS';
-      const qs = [
-        { q: '¿De qué color es el gorro de Santa?', opts: ['Rojo', 'Verde', 'Azul', 'Morado'], ans: 0 },
-        { q: '¿2 + 2 en Navidad es...?', opts: ['5', '4', '22', 'Pato'], ans: 1 },
-        { q: '¿A quién molestamos de 7PM a 11PM?', opts: ['A Santa', 'A un Reno', 'A Pato', 'Al Grinch'], ans: 2 },
-        { q: '¿Qué cae del cielo en invierno?', opts: ['Nieve', 'Tacos', 'Fuego', 'Confeti'], ans: 0 },
-        { q: '¡RÁPIDO! Presiona RAYO ⚡', opts: ['TRUENO', 'NUBE', 'RAYO ⚡', 'SOL'], ans: 2 }
-      ];
-      let idx = 0, score = 0, roundTime = 6, clock = null;
-      function renderRound() {
-        clearInterval(clock);
-        const item = qs[idx];
-        roundTime = Math.max(2, 6 - idx);
-        statusEl.textContent = `VELOCIDAD NIVEL ${idx + 1}`;
-        timerEl.textContent = `${roundTime}s`;
-        stage.innerHTML = `<div class="trivia-box"><h3 class="trivia-q">${item.q}</h3><div class="trivia-opts">${item.opts.map((o, i) => `<button type="button" class="trivia-opt" data-opt="${i}">${o}</button>`).join('')}</div></div>`;
-        const next = () => { idx += 1; if (idx < qs.length) renderRound(); else finishMinigame('rapidos', score, '¡Velocidad del rayo completada!'); };
-        clock = setInterval(() => { roundTime -= 1; timerEl.textContent = `${roundTime}s`; if (roundTime <= 0) { playTone(190, 0.14, 'sawtooth', 0.12); next(); } }, 1000);
-        stage.querySelectorAll('.trivia-opt').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            if (Number(btn.dataset.opt) === item.ans) { score += 45 + roundTime * 5; playTone(880, 0.1, 'triangle', 0.14); }
-            else playTone(210, 0.14, 'sawtooth', 0.12);
-            scoreEl.textContent = score; next();
-          });
+      if (typeof window.launchRapidosPeroTonotos === 'function') {
+        activeGameCleanup = window.launchRapidosPeroTonotos({
+          stage,
+          scoreEl,
+          statusEl,
+          timerEl,
+          playTone,
+          finishMinigame
         });
       }
-      renderRound();
-      activeGameCleanup = () => clearInterval(clock);
       return;
     }
 
