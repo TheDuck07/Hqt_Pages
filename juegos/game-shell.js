@@ -13,6 +13,17 @@ window.HQTGameShell = (() => {
   let currentBgmName = '';
   let pendingBgm = null;
   let audioMuted = false;
+  let activeSfxList = [];
+
+  function stopAllSfx() {
+    activeSfxList.forEach((a) => {
+      try {
+        a.pause();
+        a.currentTime = 0;
+      } catch { /* ignore */ }
+    });
+    activeSfxList = [];
+  }
 
   function isMuted() {
     return audioMuted;
@@ -41,6 +52,10 @@ window.HQTGameShell = (() => {
     try {
       const a = new Audio(`../assets/effects/${encodeURIComponent(filename)}`);
       a.volume = Math.max(0, Math.min(1, vol));
+      activeSfxList.push(a);
+      a.addEventListener('ended', () => {
+        activeSfxList = activeSfxList.filter((x) => x !== a);
+      });
       a.play().catch(() => {});
       return a;
     } catch {
@@ -245,10 +260,15 @@ window.HQTGameShell = (() => {
     return { isRecord, best: Math.max(prevBest, score) };
   }
 
-  async function renderFinishScreen({ stage, statusEl, gameKey, score, message, onReplay }) {
+  async function renderFinishScreen({ stage, statusEl, gameKey, score, message, onReplay, outcome = 'win' }) {
     const { isRecord } = await saveScore(gameKey, score);
     if (statusEl) statusEl.textContent = 'PARTIDA TERMINADA';
-    playWinFanfare();
+    // Stop all BGM and overlapping SFX so ONLY the Win or Game Over theme plays
+    stopBgm();
+    stopAllSfx();
+    if (!audioMuted) {
+      playSfx(outcome === 'lose' ? 'lose.mp3' : 'Win_2.mp3', 0.55);
+    }
     stage.innerHTML = `
       <div class="arcade-finish-box">
         <div class="arcade-finish-trophy">🏆</div>
@@ -267,6 +287,7 @@ window.HQTGameShell = (() => {
     initSession,
     playTone,
     playSfx,
+    stopAllSfx,
     playBgm,
     stopBgm,
     setMuted,

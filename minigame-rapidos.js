@@ -371,11 +371,11 @@ window.launchRapidosPeroTonotos = function launchRapidosPeroTonotos({
       if (window.HQTGameShell && window.HQTGameShell.stopBgm) {
         window.HQTGameShell.stopBgm();
       }
-      playSfx(lives > 0 ? 'orchestral-win.mp3' : 'lose.mp3', 0.6);
       finishMinigame(
         'rapidos',
         score,
-        lives > 0 ? `¡Completaste las ${TOTAL_ROUNDS} pruebas estilo WarioWare!` : `Aguantaste ${round} rondas a toda velocidad.`
+        lives > 0 ? `¡Completaste las ${TOTAL_ROUNDS} pruebas estilo WarioWare!` : `Aguantaste ${round} rondas a toda velocidad.`,
+        lives > 0 ? 'win' : 'lose'
       );
       return;
     }

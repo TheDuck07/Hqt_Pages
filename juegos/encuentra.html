@@ -174,7 +174,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js?v=10"></script>
-  <script src="./game-shell.js?v=17"></script>
+  <script src="./game-shell.js?v=19"></script>
   <script>
     (() => {
       'use strict';
@@ -371,7 +371,7 @@
         } else {
           // Wrong! Reveal real Pato cup and end game
           window.HQTGameShell.stopBgm();
-          window.HQTGameShell.playSfx('lose.mp3', 0.65);
+          window.HQTGameShell.playSfx('Error.mp3', 0.5);
           statusEl.textContent = '✕ ¡FALLASTE! PATO ESTABA EN EL OTRO VASO';
           await wait(300);
           cupElements[duckCupIndex].classList.add('is-lifted');
@@ -389,6 +389,7 @@
             statusEl,
             gameKey: 'encuentra',
             score: finalScore,
+            outcome: 'lose',
             message: `Llegaste a la <strong>Ronda ${round}</strong> y duraste <strong>${formatClock(elapsedSeconds)}</strong> (+${timeBonus} PTS por tiempo).`,
             onReplay: startGame
           });

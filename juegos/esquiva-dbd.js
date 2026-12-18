@@ -158,6 +158,7 @@
 
   function buildMapGeometry() {
     OBSTACLES.length = 0;
+    const WTH = 20; // Solid wall thickness
 
     // Outer Arena Perimeter
     addRect(0, 0, WORLD_W, 24, 'outer', '#1e2229');
@@ -165,27 +166,48 @@
     addRect(0, 0, 24, WORLD_H, 'outer', '#1e2229');
     addRect(WORLD_W - 24, 0, 24, WORLD_H, 'outer', '#1e2229');
 
-    // Room divider walls with wide doorways into the Central Hallway (x=810 and x=1590)
-    // Left rooms east wall (x=800) with wide 130px doorways
-    [120, 535, 950].forEach((ry) => {
-      addRect(800, ry, 18, 120, 'wall', '#48505c');
-      addRect(800, ry + 250, 18, 120, 'wall', '#48505c');
-      // Horizontal dividers between left rooms with a side doorway
-      if (ry < 950) {
-        addRect(70, ry + 370, 260, 18, 'wall', '#48505c');
-        addRect(470, ry + 370, 348, 18, 'wall', '#48505c');
+    // === COMPLETE 4-SIDED SOLID WALLS FOR ALL 6 ROOMS (WITH CLEAR DOORWAYS) ===
+    // Helper: builds a full 4-sided room enclosure with configurable doorways
+    function buildRoomWalls(r, doors) {
+      // West wall
+      if (doors.west) {
+        addRect(r.x, r.y, WTH, doors.west - r.y, 'wall', '#4a5362');
+        addRect(r.x, doors.west + 110, WTH, (r.y + r.h) - (doors.west + 110), 'wall', '#4a5362');
+      } else {
+        addRect(r.x, r.y, WTH, r.h, 'wall', '#4a5362');
       }
-    });
+      // East wall
+      if (doors.east) {
+        addRect(r.x + r.w - WTH, r.y, WTH, doors.east - r.y, 'wall', '#4a5362');
+        addRect(r.x + r.w - WTH, doors.east + 110, WTH, (r.y + r.h) - (doors.east + 110), 'wall', '#4a5362');
+      } else {
+        addRect(r.x + r.w - WTH, r.y, WTH, r.h, 'wall', '#4a5362');
+      }
+      // North wall
+      if (doors.north) {
+        addRect(r.x, r.y, doors.north - r.x, WTH, 'wall', '#4a5362');
+        addRect(doors.north + 120, r.y, (r.x + r.w) - (doors.north + 120), WTH, 'wall', '#4a5362');
+      } else {
+        addRect(r.x, r.y, r.w, WTH, 'wall', '#4a5362');
+      }
+      // South wall
+      if (doors.south) {
+        addRect(r.x, r.y + r.h - WTH, doors.south - r.x, WTH, 'wall', '#4a5362');
+        addRect(doors.south + 120, r.y + r.h - WTH, (r.x + r.w) - (doors.south + 120), WTH, 'wall', '#4a5362');
+      } else {
+        addRect(r.x, r.y + r.h - WTH, r.w, WTH, 'wall', '#4a5362');
+      }
+    }
 
-    // Right rooms west wall (x=1582) with wide 130px doorways
-    [120, 535, 950].forEach((ry) => {
-      addRect(1582, ry, 18, 120, 'wall', '#48505c');
-      addRect(1582, ry + 250, 18, 120, 'wall', '#48505c');
-      if (ry < 950) {
-        addRect(1582, ry + 370, 260, 18, 'wall', '#48505c');
-        addRect(1982, ry + 370, 348, 18, 'wall', '#48505c');
-      }
-    });
+    // Left 3 Rooms: east doorway into Central Hall + north/south connecting doorways
+    buildRoomWalls(ROOMS[0], { east: 255, south: 380 });                // ARCADE
+    buildRoomWalls(ROOMS[1], { east: 670, north: 380, south: 380 });    // CUMPLEAÑOS
+    buildRoomWalls(ROOMS[2], { east: 1085, north: 380 });               // GARAJE DE AUTOS
+
+    // Right 3 Rooms: west doorway into Central Hall + north/south connecting doorways
+    buildRoomWalls(ROOMS[3], { west: 255, south: 1900 });               // ALMACÉN
+    buildRoomWalls(ROOMS[4], { west: 670, north: 1900, south: 1900 });  // CUARTO NAVIDEÑO
+    buildRoomWalls(ROOMS[5], { west: 1085, north: 1900 });              // BIBLIOTECA
 
     // Central Hallway Cover Pillars (great for DBD looping!)
     addRect(1020, 310, 76, 76, 'pillar', '#3b4252');
@@ -203,42 +225,42 @@
     addRect(665, 160, 52, 46, 'arcade_cab', '#059669', { screen: '#5ce1e6' });
     addRect(160, 385, 52, 46, 'arcade_cab', '#ea5252', { screen: '#ff4fd8' });
     addRect(260, 375, 88, 46, 'arcade_cab', '#7c3aed', { screen: '#4dff88' });
-    addRect(470, 375, 88, 46, 'arcade_cab', '#2563eb', { screen: '#ffd65a' });
-    addRect(640, 380, 56, 46, 'arcade_cab', '#d97706', { screen: '#5ce1e6' });
+    addRect(515, 375, 88, 46, 'arcade_cab', '#2563eb', { screen: '#ffd65a' });
+    addRect(655, 380, 56, 46, 'arcade_cab', '#d97706', { screen: '#5ce1e6' });
 
     // === 2. CUMPLEAÑOS PROPS (Top stage + 3 columns x 2 banquet tables) ===
-    addRect(225, 560, 390, 42, 'stage', '#7c2d12');
+    addRect(225, 575, 390, 38, 'stage', '#7c2d12');
     [135, 345, 555].forEach((tx) => {
-      addRect(tx, 668, 155, 32, 'party_table', '#8b5a2b');
-      addRect(tx, 792, 155, 32, 'party_table', '#8b5a2b');
+      addRect(tx, 668, 155, 34, 'party_table', '#8b5a2b');
+      addRect(tx, 792, 155, 34, 'party_table', '#8b5a2b');
     });
 
     // === 3. GARAJE DE AUTOS PROPS (4 vertical parked cars + bottom workbenches) ===
     const carColors = ['#dc2626', '#2563eb', '#cbd5e1', '#eab308'];
     [130, 290, 450, 610].forEach((cx, idx) => {
-      addRect(cx, 1008, 96, 192, 'car', carColors[idx]);
+      addRect(cx, 1008, 96, 186, 'car', carColors[idx]);
     });
-    addRect(185, 1255, 160, 32, 'workbench', '#52525b');
+    addRect(165, 1255, 160, 32, 'workbench', '#52525b');
     addRect(545, 1255, 130, 32, 'workbench', '#52525b');
 
     // === 4. ALMACÉN PROPS (Warehouse shelving & wooden crates) ===
-    addRect(1690, 175, 220, 42, 'shelf', '#78350f');
-    addRect(2000, 175, 220, 42, 'shelf', '#78350f');
-    addRect(1690, 360, 220, 42, 'shelf', '#78350f');
-    addRect(2040, 315, 76, 76, 'crate', '#a16207');
-    addRect(2140, 315, 76, 76, 'crate', '#854d0e');
+    addRect(1685, 175, 210, 42, 'shelf', '#78350f');
+    addRect(2005, 175, 220, 42, 'shelf', '#78350f');
+    addRect(1685, 360, 190, 42, 'shelf', '#78350f');
+    addRect(2050, 315, 76, 76, 'crate', '#a16207');
+    addRect(2150, 315, 76, 76, 'crate', '#854d0e');
 
     // === 5. CUARTO NAVIDEÑO PROPS (Giant Christmas tree + gifts + fireplace) ===
     addRect(1915, 675, 90, 90, 'xmas_tree', '#2e5c1e');
-    addRect(1710, 600, 74, 54, 'gifts', '#ea5252');
-    addRect(2120, 600, 74, 54, 'gifts', '#5b7e3c');
+    addRect(1690, 600, 74, 54, 'gifts', '#ea5252');
+    addRect(2140, 600, 74, 54, 'gifts', '#5b7e3c');
     addRect(2140, 790, 96, 52, 'fireplace', '#7a3e2d');
-    addRect(1710, 790, 90, 48, 'sofa', '#b02a2a');
+    addRect(1690, 790, 90, 48, 'sofa', '#b02a2a');
 
     // === 6. BIBLIOTECA PROPS (Rows of tall mahogany bookshelves) ===
-    [1685, 1855, 2025, 2195].forEach((bx) => {
-      addRect(bx, 1005, 42, 118, 'bookshelf', '#5c3415');
-      addRect(bx, 1175, 42, 110, 'bookshelf', '#5c3415');
+    [1685, 1855, 2035, 2205].forEach((bx) => {
+      addRect(bx, 1005, 42, 114, 'bookshelf', '#5c3415');
+      addRect(bx, 1175, 42, 108, 'bookshelf', '#5c3415');
     });
   }
 
@@ -283,8 +305,10 @@
     exitOpen: false,
     projectiles: [], // [{ x, y, vx, vy, ownerId, life }]
     sparks: [],      // [{ x, y, vx, vy, color, life }]
+    floatingTexts: [], // [{ x, y, text, color, life }]
     scratchMarks: [], // [{ x, y, life }]
     noiseAlert: null, // { x, y, timer }
+    repairLockTimer: 0,
 
     // Survivor Skill Check
     skillCheck: null, // { pos: 0..1, zoneStart, zoneEnd, genId }
@@ -327,16 +351,29 @@
   }
 
   function isBlocked(x, y, r = 14) {
-    if (x < 28 || x > WORLD_W - 28 || y < 28 || y > WORLD_H - 28) return true;
+    if (x < 28 + r || x > WORLD_W - 28 - r || y < 28 + r || y > WORLD_H - 28 - r) return true;
     for (const o of OBSTACLES) {
       if (circleHitsRect(x, y, r, o)) return true;
+    }
+    for (const g of state.generators) {
+      if (circleHitsRect(x, y, r, { x: g.x - 18, y: g.y - 18, w: 36, h: 28 })) return true;
     }
     return false;
   }
 
   function moveWithSlide(ent, dx, dy, r = 14) {
-    if (!isBlocked(ent.x + dx, ent.y, r)) ent.x += dx;
-    if (!isBlocked(ent.x, ent.y + dy, r)) ent.y += dy;
+    // Sub-step movement so fast sprints / lunges NEVER clip through walls or props
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3));
+    const sx = dx / steps;
+    const sy = dy / steps;
+    for (let i = 0; i < steps; i++) {
+      if (!isBlocked(ent.x + sx, ent.y, r)) ent.x += sx;
+      if (!isBlocked(ent.x, ent.y + sy, r)) ent.y += sy;
+    }
+  }
+
+  function addFloatingText(x, y, text, color = '#FFD65A') {
+    state.floatingTexts.push({ x, y, text, color, life: 56 });
   }
 
   function spawnParticles(x, y, color, count = 8) {
@@ -388,8 +425,10 @@
     state.exitOpen = false;
     state.projectiles = [];
     state.sparks = [];
+    state.floatingTexts = [];
     state.scratchMarks = [];
     state.noiseAlert = null;
+    state.repairLockTimer = 0;
     state.skillCheck = null;
     state.players = {};
 
@@ -511,15 +550,18 @@
     if (!gen || gen.done) return;
 
     if (hit) {
-      gen.progress = Math.min(100, gen.progress + 14);
+      gen.progress = Math.min(100, gen.progress + 8);
       spawnParticles(gen.x, gen.y, '#FFD65A', 12);
-      window.HQTGameShell.playSfx('Confirmado.mp3', 0.55);
+      addFloatingText(gen.x, gen.y - 34, '+8% ¡BIEN!', '#4DFF88');
+      window.HQTGameShell.playSfx('Confirmado.mp3', 0.52);
       broadcastGenProgress(gen);
     } else {
-      gen.progress = Math.max(0, gen.progress - 12);
-      spawnParticles(gen.x, gen.y, '#EA5252', 16);
+      gen.progress = Math.max(0, gen.progress - 18);
+      state.repairLockTimer = 60; // 1s explosion stun
+      spawnParticles(gen.x, gen.y, '#EA5252', 20);
+      addFloatingText(gen.x, gen.y - 34, '-18% ¡FALLO!', '#EA5252');
       window.HQTGameShell.playSfx('Explosion.mp3', 0.55);
-      state.noiseAlert = { x: gen.x, y: gen.y, timer: 180 };
+      state.noiseAlert = { x: gen.x, y: gen.y, timer: 210 };
       broadcastGenProgress(gen);
     }
   }
@@ -558,19 +600,21 @@
     const interacting = !!(state.keys.e || state.keys.E || state.touchInteract);
 
     // Survivor repairing generator or opening active exit gate
+    if (state.repairLockTimer > 0) state.repairLockTimer -= 1;
     let isRepairing = false;
-    if (me.role === 'survivor' && interacting && !moving) {
-      const nearGen = state.generators.find((g) => !g.done && Math.hypot(g.x - me.x, g.y - me.y) < 52);
+    if (me.role === 'survivor' && interacting && !moving && state.repairLockTimer <= 0) {
+      const nearGen = state.generators.find((g) => !g.done && Math.hypot(g.x - me.x, g.y - me.y) < 58);
       if (nearGen) {
         isRepairing = true;
         me.anim = 'repair';
-        nearGen.progress = Math.min(100, nearGen.progress + 0.24);
-        if (state.tick % 14 === 0) spawnParticles(nearGen.x, nearGen.y - 8, '#FFD65A', 3);
+        // Realistic tense DBD repair speed (~19 seconds solo)
+        nearGen.progress = Math.min(100, nearGen.progress + 0.085);
+        if (state.tick % 16 === 0) spawnParticles(nearGen.x, nearGen.y - 8, '#FFD65A', 3);
 
-        // Occasional Skill Check
-        if (!state.skillCheck && nearGen.progress > 15 && nearGen.progress < 90 && Math.random() < 0.005) {
-          const zs = 0.45 + Math.random() * 0.28;
-          state.skillCheck = { pos: 0, zoneStart: zs, zoneEnd: zs + 0.16, genId: nearGen.id };
+        // Frequent Skill Checks while repairing
+        if (!state.skillCheck && nearGen.progress > 10 && nearGen.progress < 92 && Math.random() < 0.0085) {
+          const zs = 0.42 + Math.random() * 0.30;
+          state.skillCheck = { pos: 0, zoneStart: zs, zoneEnd: zs + 0.15, genId: nearGen.id };
           window.HQTGameShell.playSfx('aviso.mp3', 0.4);
         }
 
@@ -645,7 +689,6 @@
       const gate = EXIT_GATES.find((g) => g.id === state.activeExitId);
       if (gate && Math.abs(me.x - (gate.x + gate.w / 2)) < gate.w / 2 && Math.abs(me.y - gate.switchY) < 62) {
         me.escaped = true;
-        window.HQTGameShell.playSfx('orchestral-win.mp3', 0.6);
       }
     }
   }
@@ -766,6 +809,12 @@
       if (state.scratchMarks[i].life <= 0) state.scratchMarks.splice(i, 1);
     }
 
+    for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+      state.floatingTexts[i].y -= 0.45;
+      state.floatingTexts[i].life -= 1;
+      if (state.floatingTexts[i].life <= 0) state.floatingTexts.splice(i, 1);
+    }
+
     if (state.noiseAlert && state.noiseAlert.timer > 0) state.noiseAlert.timer -= 1;
   }
 
@@ -793,8 +842,6 @@
       ? 450 + gens * 80 + Math.max(0, 180 - state.elapsedSec)
       : gens * 65 + Math.min(120, state.elapsedSec);
 
-    if (!won) window.HQTGameShell.playSfx('lose.mp3', 0.6);
-
     const stage = document.getElementById('arcade-stage');
     const statusEl = document.getElementById('mg-live-status');
     window.HQTGameShell.renderFinishScreen({
@@ -802,6 +849,7 @@
       statusEl,
       gameKey: 'esquiva',
       score,
+      outcome: won ? 'win' : 'lose',
       message: state.myRole === 'hunter'
         ? (won ? '¡Atrapaste a todos los supervivientes como Pato Cazador!' : 'Algunos supervivientes lograron escapar.')
         : (won ? `¡Escapaste por la ${state.activeExitId === 'norte' ? 'SALIDA NORTE' : 'SALIDA SUR'} tras reparar ${gens} generadores!` : `Pato Cazador te atrapó. Reparaste ${gens}/5 generadores.`),
@@ -834,44 +882,66 @@
 
     if (isHunter) {
       // === PATO CAZADOR (64-BIT GIANT HORROR DUCK) ===
-      // Menacing terror aura
-      ctx.strokeStyle = 'rgba(234, 82, 82, 0.25)';
+      // Menacing terror aura + dark ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.58)';
+      ctx.beginPath();
+      ctx.ellipse(x + 2, y + 13, 19, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(234, 82, 82, 0.35)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(x, y + 4, 24 + Math.sin(tick / 8) * 3, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Feet
-      ctx.fillStyle = '#c2410c';
-      ctx.fillRect(x - 10, y + 6 + stride * 0.5, 8, 6);
-      ctx.fillRect(x + 2, y + 6 - stride * 0.5, 8, 6);
+      // Webbed Feet with dark outline
+      ctx.fillStyle = '#9a3412';
+      ctx.fillRect(x - 11, y + 6 + stride * 0.5, 9, 6);
+      ctx.fillRect(x + 2, y + 6 - stride * 0.5, 9, 6);
+      ctx.fillStyle = '#ea580c';
+      ctx.fillRect(x - 10, y + 6 + stride * 0.5, 7, 4);
+      ctx.fillRect(x + 3, y + 6 - stride * 0.5, 7, 4);
 
-      // Dark Armored Duck Body (64-bit shaded)
-      ctx.fillStyle = '#18181b';
-      ctx.fillRect(x - 14, y - 14 + bob, 28, 22);
-      ctx.fillStyle = '#ca8a04';
-      ctx.fillRect(x - 11, y - 11 + bob, 22, 16);
-      // Cracked spooky vest detail
-      ctx.fillStyle = '#7f1d1d';
-      ctx.fillRect(x - 12, y - 6 + bob, 24, 5);
-
-      // Head
+      // Dark Armored Duck Body (64-bit layered shading)
+      ctx.fillStyle = '#0c0d0c';
+      ctx.fillRect(x - 15, y - 15 + bob, 30, 24);
+      ctx.fillStyle = '#a16207';
+      ctx.fillRect(x - 13, y - 13 + bob, 26, 20);
       ctx.fillStyle = '#eab308';
-      ctx.fillRect(x - 12, y - 30 + bob, 24, 18);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(x - 10, y - 28 + bob, 18, 12);
+      ctx.fillRect(x - 11, y - 12 + bob, 18, 16);
+      // Cracked spooky harness + metallic shoulder pads
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(x - 13, y - 6 + bob, 26, 5);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(x - 16, y - 14 + bob, 6, 8);
+      ctx.fillRect(x + 10, y - 14 + bob, 6, 8);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(x - 15, y - 14 + bob, 4, 2);
+      ctx.fillRect(x + 11, y - 14 + bob, 4, 2);
 
-      // Angry Glowing Red Eyes
+      // Head with 64-bit shading
+      ctx.fillStyle = '#0c0d0c';
+      ctx.fillRect(x - 13, y - 31 + bob, 26, 19);
+      ctx.fillStyle = '#ca8a04';
+      ctx.fillRect(x - 12, y - 30 + bob, 24, 17);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(x - 10, y - 29 + bob, 18, 12);
+
+      // Angry Glowing Red Eyes + red glow halo
       const ex = ent.facing >= 0 ? x + 1 : x - 9;
+      ctx.fillStyle = 'rgba(255, 42, 42, 0.28)';
+      ctx.fillRect(ex - 3, y - 27 + bob, 14, 9);
       ctx.fillStyle = '#0c0d0c';
       ctx.fillRect(ex - 1, y - 25 + bob, 10, 5);
       ctx.fillStyle = '#ff2a2a';
       ctx.fillRect(ex, y - 24 + bob, 3, 3);
       ctx.fillRect(ex + 5, y - 24 + bob, 3, 3);
 
-      // Sharp Orange Beak
-      ctx.fillStyle = '#ea580c';
+      // Sharp Orange Beak with highlight
+      ctx.fillStyle = '#c2410c';
       ctx.fillRect(ent.facing >= 0 ? x + 10 : x - 19, y - 21 + bob, 9, 5);
+      ctx.fillStyle = '#fb923c';
+      ctx.fillRect(ent.facing >= 0 ? x + 10 : x - 18, y - 21 + bob, 7, 2);
 
       // Lunge Slash Arc (HUNT animation)
       if (isHunt) {
@@ -887,21 +957,50 @@
         ctx.fillRect(x + ent.facing * 14, y - 26 + bob, 8, 8);
       }
     } else {
-      // === 64-BIT SURVIVOR ===
+      // === 64-BIT SURVIVOR (RICH SHADING + BACKPACK + FLASHLIGHT) ===
       const hurtFlash = ent.hurtTimer > 0 && Math.floor(tick / 4) % 2 === 0;
       const coatColor = hurtFlash ? '#ffffff' : (ent.id === myClientId ? '#2563eb' : '#16a34a');
+      const coatShade = hurtFlash ? '#e2e8f0' : (ent.id === myClientId ? '#1d4ed8' : '#15803d');
 
-      // Legs
-      ctx.fillStyle = '#1e293b';
+      // Soft directional flashlight cone for local survivor
+      if (ent.id === myClientId && !isRepair) {
+        const flGrad = ctx.createRadialGradient(x + ent.facing * 26, y - 6, 4, x + ent.facing * 56, y - 6, 78);
+        flGrad.addColorStop(0, 'rgba(255, 248, 210, 0.16)');
+        flGrad.addColorStop(1, 'rgba(255, 248, 210, 0)');
+        ctx.fillStyle = flGrad;
+        ctx.beginPath();
+        ctx.arc(x + ent.facing * 42, y - 6, 78, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Legs + Boots
+      ctx.fillStyle = '#0f172a';
       ctx.fillRect(x - 6, y + 2 + stride * 0.6, 5, 10);
       ctx.fillRect(x + 1, y + 2 - stride * 0.6, 5, 10);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x - 5, y + 2 + stride * 0.6, 3, 7);
+      ctx.fillRect(x + 2, y + 2 - stride * 0.6, 3, 7);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(x - 6, y + 9 + stride * 0.6, 5, 3);
+      ctx.fillRect(x + 1, y + 9 - stride * 0.6, 5, 3);
 
-      // Torso (lean forward when running or repairing)
+      // Torso + Backpack
       const lean = isRunning ? ent.facing * 2 : (isRepair ? ent.facing * 3 : 0);
-      ctx.fillStyle = coatColor;
+      // Backpack behind back
+      ctx.fillStyle = '#713f12';
+      ctx.fillRect(ent.facing >= 0 ? x - 11 + lean : x + 6 + lean, y - 11 + bob, 5, 11);
+      // Jacket with dark border & highlight
+      ctx.fillStyle = '#0c0d0c';
+      ctx.fillRect(x - 9 + lean, y - 13 + bob, 18, 17);
+      ctx.fillStyle = coatShade;
       ctx.fillRect(x - 8 + lean, y - 12 + bob, 16, 15);
-      ctx.fillStyle = 'rgba(255,255,255,0.2)';
-      ctx.fillRect(x - 6 + lean, y - 11 + bob, 5, 12);
+      ctx.fillStyle = coatColor;
+      ctx.fillRect(x - 7 + lean, y - 12 + bob, 11, 14);
+      // Zipper + scarf
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(x - 1 + lean, y - 11 + bob, 2, 13);
+      ctx.fillStyle = '#FFD65A';
+      ctx.fillRect(x - 7 + lean, y - 13 + bob, 14, 3);
 
       // Arms (wrench animation when repairing!)
       if (isRepair) {
@@ -909,21 +1008,29 @@
         ctx.fillStyle = '#f6d2b5';
         ctx.fillRect(x + ent.facing * 8, y - 9 + wOff, 6, 4);
         ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(x + ent.facing * 13, y - 11 + wOff, 4, 7);
+        ctx.fillRect(x + ent.facing * 13, y - 12 + wOff, 4, 8);
       } else {
-        ctx.fillStyle = coatColor;
+        ctx.fillStyle = coatShade;
         ctx.fillRect(x - 11 + lean, y - 10 + bob - stride * 0.4, 3, 10);
         ctx.fillRect(x + 8 + lean, y - 10 + bob + stride * 0.4, 3, 10);
+        ctx.fillStyle = '#f6d2b5';
+        ctx.fillRect(x - 11 + lean, y - 2 + bob - stride * 0.4, 3, 3);
+        ctx.fillRect(x + 8 + lean, y - 2 + bob + stride * 0.4, 3, 3);
       }
 
-      // Head
+      // Head with 64-bit outline & shading
+      ctx.fillStyle = '#0c0d0c';
+      ctx.fillRect(x - 8 + lean, y - 25 + bob, 16, 13);
+      ctx.fillStyle = '#e0ac80';
+      ctx.fillRect(x - 7 + lean, y - 24 + bob, 14, 11);
       ctx.fillStyle = '#f6d2b5';
-      ctx.fillRect(x - 7 + lean, y - 24 + bob, 14, 12);
-      // Hair / Winter beanie
+      ctx.fillRect(x - 6 + lean, y - 24 + bob, 10, 9);
+      // Winter beanie with pom-pom
       ctx.fillStyle = ent.id === myClientId ? '#ea5252' : '#eab308';
-      ctx.fillRect(x - 8 + lean, y - 28 + bob, 16, 6);
+      ctx.fillRect(x - 8 + lean, y - 29 + bob, 16, 6);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x - 8 + lean, y - 23 + bob, 16, 2);
+      ctx.fillRect(x - 8 + lean, y - 24 + bob, 16, 2);
+      ctx.fillRect(x - 2 + lean, y - 32 + bob, 4, 3);
 
       // Eyes
       ctx.fillStyle = '#0c0d0c';
@@ -966,18 +1073,61 @@
       ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); ctx.stroke();
     }
 
-    // Draw the 6 Named Rooms with distinct 64-bit floors + room titles
+    // Draw the 6 Named Rooms with rich 64-bit floor textures & details
     ROOMS.forEach((r) => {
       ctx.fillStyle = r.floor;
       ctx.fillRect(r.x, r.y, r.w, r.h);
-      ctx.strokeStyle = r.accent;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
+
+      // Room-specific 64-bit floor pattern
+      if (r.id === 'arcade') {
+        ctx.strokeStyle = 'rgba(139, 92, 246, 0.16)';
+        ctx.lineWidth = 1;
+        for (let fx = r.x + 32; fx < r.x + r.w; fx += 32) {
+          ctx.beginPath(); ctx.moveTo(fx, r.y); ctx.lineTo(fx, r.y + r.h); ctx.stroke();
+        }
+        for (let fy = r.y + 32; fy < r.y + r.h; fy += 32) {
+          ctx.beginPath(); ctx.moveTo(r.x, fy); ctx.lineTo(r.x + r.w, fy); ctx.stroke();
+        }
+      } else if (r.id === 'cumpleanos') {
+        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        for (let fx = r.x; fx < r.x + r.w; fx += 40) {
+          for (let fy = r.y; fy < r.y + r.h; fy += 40) {
+            if (((fx + fy) / 40) % 2 === 0) ctx.fillRect(fx, fy, 40, 40);
+          }
+        }
+      } else if (r.id === 'garaje') {
+        // Parking bay yellow stripes
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+        [114, 274, 434, 594, 722].forEach((lx) => {
+          ctx.fillRect(lx, r.y + 52, 5, 200);
+        });
+      } else if (r.id === 'almacen') {
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.08)';
+        for (let fy = r.y + 24; fy < r.y + r.h; fy += 24) ctx.fillRect(r.x, fy, r.w, 2);
+      } else if (r.id === 'navideno') {
+        // Cozy festive rug under Christmas tree
+        ctx.fillStyle = 'rgba(185, 28, 28, 0.42)';
+        ctx.fillRect(r.x + 180, r.y + 90, 380, 190);
+        ctx.strokeStyle = 'rgba(255, 214, 90, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(r.x + 190, r.y + 100, 360, 170);
+      } else if (r.id === 'biblioteca') {
+        // Parquet wood planks + crimson runner
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+        for (let fx = r.x + 28; fx < r.x + r.w; fx += 28) ctx.fillRect(fx, r.y, 2, r.h);
+        ctx.fillStyle = 'rgba(153, 27, 27, 0.35)';
+        ctx.fillRect(r.x + 30, r.y + 165, r.w - 60, 40);
+      }
+
+      // Subtle inner floor shadow along north/west room walls
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(r.x + 20, r.y + 20, r.w - 40, 12);
+      ctx.fillRect(r.x + 20, r.y + 20, 12, r.h - 40);
 
       ctx.font = 'bold 16px "Barlow Condensed", sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      ctx.fillText(r.name, r.x + 16, r.y + 26);
+      ctx.fillStyle = 'rgba(255,255,255,0.26)';
+      ctx.fillText(r.name, r.x + 30, r.y + 42);
     });
 
     // Draw North & South SALIDA Gates
@@ -1015,35 +1165,60 @@
       ctx.fillRect(m.x - 2, m.y + 2, 7, 2);
     });
 
-    // Draw Obstacles with 64-bit 2.5D top bevel + drop shadow
+    // Draw Obstacles with rich 64-bit 2.5D depth, cast shadows & room details
     OBSTACLES.forEach((o) => {
-      if (o.x + o.w < state.camX - 40 || o.x > state.camX + VIEW_W + 40 || o.y + o.h < state.camY - 40 || o.y > state.camY + VIEW_H + 40) return;
+      if (o.x + o.w < state.camX - 50 || o.x > state.camX + VIEW_W + 50 || o.y + o.h < state.camY - 50 || o.y > state.camY + VIEW_H + 50) return;
 
-      // Shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.4)';
-      ctx.fillRect(o.x + 6, o.y + 8, o.w, o.h);
+      // Deep 64-bit cast ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(o.x + 8, o.y + 10, o.w, o.h);
 
-      // Body
+      // Base Body + Dark Outline
+      ctx.fillStyle = '#0c0d0c';
+      ctx.fillRect(o.x - 1, o.y - 1, o.w + 2, o.h + 2);
       ctx.fillStyle = o.color;
       ctx.fillRect(o.x, o.y, o.w, o.h);
 
-      // 64-bit Top Highlight Bevel
-      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      // 64-bit 2.5D Top Bevel + Lower Front Face Shading
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
       ctx.fillRect(o.x, o.y, o.w, 6);
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      ctx.fillRect(o.x, o.y + o.h - 6, o.w, 6);
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.fillRect(o.x, o.y + o.h - 8, o.w, 8);
 
       // Special Room Prop Details
-      if (o.kind === 'arcade_cab' && o.meta) {
+      if (o.kind === 'wall' || o.kind === 'pillar') {
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.fillRect(o.x + 2, o.y + 2, o.w - 4, 3);
+      } else if (o.kind === 'arcade_cab' && o.meta) {
+        // Ambient neon glow on floor
+        ctx.fillStyle = o.meta.screen + '22';
+        ctx.fillRect(o.x - 8, o.y + o.h, o.w + 16, 18);
+        // CRT screen + marquee + joystick
         ctx.fillStyle = '#0c0d0c';
         ctx.fillRect(o.x + 6, o.y + 8, o.w - 12, o.h - 20);
         ctx.fillStyle = o.meta.screen;
         ctx.fillRect(o.x + 9, o.y + 11, o.w - 18, o.h - 26);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(o.x + 11, o.y + 13, 6, 3);
+        ctx.fillStyle = '#FFD65A';
+        ctx.fillRect(o.x + 12, o.y + o.h - 9, 5, 4);
+        ctx.fillStyle = '#EA5252';
+        ctx.fillRect(o.x + o.w - 18, o.y + o.h - 9, 4, 4);
       } else if (o.kind === 'car') {
-        // 64-bit Car Windshield & Lights
-        ctx.fillStyle = '#38bdf8';
+        // 64-bit Detailed Sedan (Hood lines, Windshields, Mirrors, Lights)
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.fillRect(o.x + 8, o.y + 14, o.w - 16, o.h - 28);
+        ctx.fillStyle = '#0ea5e9';
         ctx.fillRect(o.x + 12, o.y + 34, o.w - 24, 34);
-        ctx.fillRect(o.x + 12, o.y + 126, o.w - 24, 28);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(o.x + 15, o.y + 37, o.w - 42, 10);
+        ctx.fillStyle = '#0ea5e9';
+        ctx.fillRect(o.x + 12, o.y + 124, o.w - 24, 26);
+        // Side mirrors
+        ctx.fillStyle = o.color;
+        ctx.fillRect(o.x - 6, o.y + 42, 6, 12);
+        ctx.fillRect(o.x + o.w, o.y + 42, 6, 12);
+        // Headlights + Taillights
         ctx.fillStyle = '#FFD65A';
         ctx.fillRect(o.x + 10, o.y + 4, 18, 8);
         ctx.fillRect(o.x + o.w - 28, o.y + 4, 18, 8);
@@ -1051,15 +1226,63 @@
         ctx.fillRect(o.x + 10, o.y + o.h - 10, 18, 7);
         ctx.fillRect(o.x + o.w - 28, o.y + o.h - 10, 18, 7);
       } else if (o.kind === 'xmas_tree') {
+        // Warm Festive Glow + Layered 64-bit Tree + Star
         const blink = Math.floor(state.tick / 15) % 2;
-        ctx.fillStyle = '#417a2b';
-        ctx.fillRect(o.x + 12, o.y + 12, o.w - 24, o.h - 24);
+        ctx.fillStyle = 'rgba(255, 214, 90, 0.14)';
+        ctx.beginPath(); ctx.arc(o.x + o.w / 2, o.y + o.h / 2, 74, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#3f6e27';
+        ctx.fillRect(o.x + 10, o.y + 10, o.w - 20, o.h - 20);
+        ctx.fillStyle = '#5b7e3c';
+        ctx.fillRect(o.x + 22, o.y + 22, o.w - 44, o.h - 44);
         ctx.fillStyle = '#FFD65A';
-        ctx.fillRect(o.x + o.w / 2 - 8, o.y + o.h / 2 - 8, 16, 16);
+        ctx.fillRect(o.x + o.w / 2 - 9, o.y + o.h / 2 - 9, 18, 18);
         ctx.fillStyle = blink ? '#EA5252' : '#5CE1E6';
         ctx.fillRect(o.x + 18, o.y + 22, 8, 8);
         ctx.fillRect(o.x + 62, o.y + 56, 8, 8);
+        ctx.fillStyle = blink ? '#FFD65A' : '#FF4FD8';
+        ctx.fillRect(o.x + 62, o.y + 22, 8, 8);
+        ctx.fillRect(o.x + 18, o.y + 58, 8, 8);
+      } else if (o.kind === 'fireplace') {
+        const flick = Math.floor(state.tick / 6) % 2;
+        ctx.fillStyle = 'rgba(255, 130, 30, 0.2)';
+        ctx.beginPath(); ctx.arc(o.x + o.w / 2, o.y + o.h / 2, 68, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#141614';
+        ctx.fillRect(o.x + 20, o.y + 10, o.w - 40, o.h - 16);
+        ctx.fillStyle = '#ff7a1a';
+        ctx.fillRect(o.x + 28, o.y + 16, o.w - 56, 18);
+        ctx.fillStyle = '#FFD65A';
+        ctx.fillRect(o.x + 34, o.y + 18 + flick * 2, o.w - 68, 12);
+      } else if (o.kind === 'bookshelf') {
+        // Multi-colored 64-bit book spines!
+        const bCols = ['#ea5252', '#3b82f6', '#eab308', '#22c55e', '#a855f7'];
+        for (let by = o.y + 8; by < o.y + o.h - 14; by += 18) {
+          ctx.fillStyle = '#2e180a';
+          ctx.fillRect(o.x + 4, by, o.w - 8, 12);
+          for (let bx = o.x + 6, ci = 0; bx < o.x + o.w - 10; bx += 6, ci++) {
+            ctx.fillStyle = bCols[(ci + Math.floor(by)) % bCols.length];
+            ctx.fillRect(bx, by + 1, 4, 10);
+          }
+        }
+      } else if (o.kind === 'crate') {
+        ctx.strokeStyle = '#5c3415';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(o.x + 6, o.y + 6, o.w - 12, o.h - 12);
+        ctx.beginPath();
+        ctx.moveTo(o.x + 6, o.y + 6); ctx.lineTo(o.x + o.w - 6, o.y + o.h - 6);
+        ctx.moveTo(o.x + o.w - 6, o.y + 6); ctx.lineTo(o.x + 6, o.y + o.h - 6);
+        ctx.stroke();
+      } else if (o.kind === 'gifts') {
+        ctx.fillStyle = '#FFD65A';
+        ctx.fillRect(o.x + o.w / 2 - 4, o.y, 8, o.h);
+        ctx.fillRect(o.x, o.y + o.h / 2 - 4, o.w, 8);
       } else if (o.kind === 'party_table') {
+        // Tablecloth + Party Cake + Chairs
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(o.x + 4, o.y + 4, o.w - 8, o.h - 8);
+        ctx.fillStyle = '#ff8da1';
+        ctx.fillRect(o.x + o.w / 2 - 12, o.y + 8, 24, 16);
+        ctx.fillStyle = '#FFD65A';
+        ctx.fillRect(o.x + o.w / 2 - 2, o.y + 10, 4, 6);
         ctx.fillStyle = '#EA5252';
         ctx.fillRect(o.x + 14, o.y - 10, 12, 8);
         ctx.fillRect(o.x + 56, o.y - 10, 12, 8);
@@ -1112,6 +1335,16 @@
     state.sparks.forEach((s) => {
       ctx.fillStyle = s.color;
       ctx.fillRect(s.x, s.y, 3, 3);
+    });
+
+    // Floating Feedback Texts (+8% ¡BIEN! / -18% ¡FALLO!)
+    state.floatingTexts.forEach((ft) => {
+      ctx.font = 'bold 11px "DM Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0c0d0c';
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
     });
 
     ctx.restore();

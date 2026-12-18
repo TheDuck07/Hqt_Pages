@@ -37,8 +37,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js?v=9"></script>
-  <script src="./game-shell.js?v=17"></script>
-  <script src="../minigame-rapidos.js?v=17"></script>
+  <script src="./game-shell.js?v=19"></script>
+  <script src="../minigame-rapidos.js?v=19"></script>
   <script>
     (() => {
       const stage = document.getElementById('arcade-stage');
@@ -56,13 +56,14 @@
           statusEl,
           timerEl,
           playTone: window.HQTGameShell.playTone,
-          finishMinigame: (key, score, msg) => {
+          finishMinigame: (key, score, msg, outcome) => {
             if (cleanup) { cleanup(); cleanup = null; }
             window.HQTGameShell.renderFinishScreen({
               stage,
               statusEl,
               gameKey: key,
               score,
+              outcome: outcome || 'win',
               message: msg,
               onReplay: startGame
             });
