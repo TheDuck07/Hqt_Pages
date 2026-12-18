@@ -611,10 +611,10 @@
         nearGen.progress = Math.min(100, nearGen.progress + 0.085);
         if (state.tick % 16 === 0) spawnParticles(nearGen.x, nearGen.y - 8, '#FFD65A', 3);
 
-        // Frequent Skill Checks while repairing
-        if (!state.skillCheck && nearGen.progress > 10 && nearGen.progress < 92 && Math.random() < 0.0085) {
-          const zs = 0.42 + Math.random() * 0.30;
-          state.skillCheck = { pos: 0, zoneStart: zs, zoneEnd: zs + 0.15, genId: nearGen.id };
+        // Frequent Skill Checks while repairing (fair readable speed)
+        if (!state.skillCheck && nearGen.progress > 10 && nearGen.progress < 92 && Math.random() < 0.0075) {
+          const zs = 0.40 + Math.random() * 0.30;
+          state.skillCheck = { pos: 0, zoneStart: zs, zoneEnd: zs + 0.18, genId: nearGen.id };
           window.HQTGameShell.playSfx('aviso.mp3', 0.4);
         }
 
@@ -676,9 +676,9 @@
       if (me.attackTimer <= 0 && me.throwTimer <= 0) me.anim = 'idle';
     }
 
-    // Skill check needle advance
+    // Skill check needle advance (slower, fairer timing!)
     if (state.skillCheck) {
-      state.skillCheck.pos += 0.015;
+      state.skillCheck.pos += 0.0082;
       if (state.skillCheck.pos >= 1) {
         triggerSkillCheckPress(); // missed!
       }

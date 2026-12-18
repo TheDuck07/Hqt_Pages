@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css?v=20" />
-  <link rel="stylesheet" href="./game-shell.css?v=20" />
+  <link rel="stylesheet" href="../styles.css?v=22" />
+  <link rel="stylesheet" href="./game-shell.css?v=22" />
   <style>
     /* x4 Speed DISCO FEVER MODE */
     .shell-table.is-disco-mode {
@@ -203,13 +203,14 @@
     </div>
 
     <div class="arcade-stage-card" id="arcade-stage">
-      <div class="arcade-finish-box">
-        <div class="arcade-finish-trophy">🦆</div>
-        <div class="arcade-finish-score">ENCUENTRA A PATO</div>
-        <p class="arcade-finish-msg">
-          Sigue el vaso donde se esconde Pato. Empieza con <strong>2 vasos</strong> y sube hasta <strong>6 vasos</strong> cada vez más rápido. ¡Un solo error y pierdes! Cuanto más dures, más puntos ganas.
+      <div class="arcade-cabinet-menu menu-encuentra">
+        <div class="arcade-coin-blink">★ INSERT COIN · SHOW DE VASOS POU ★</div>
+        <h1 class="arcade-skew-logo">ENCUENTRA A PATO</h1>
+        <div class="arcade-sub-pill">2 A 6 VASOS · 1 ERROR = GAME OVER · x4 MODO DISCOTECA</div>
+        <p class="arcade-menu-desc">
+          Sigue el vaso donde se esconde Pato mientras aumenta la velocidad. ¡Llega a velocidad <strong>x4.00</strong> para desatar el <strong>Modo Discoteca</strong> con luces y remix!
         </p>
-        <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-game">COMENZAR →</button>
+        <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-game">▶ PRESS START</button>
       </div>
     </div>
   </main>
