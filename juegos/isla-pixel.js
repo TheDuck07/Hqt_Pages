@@ -687,7 +687,8 @@
       px(ctx, ox + 5, oy - 2 + bob + armSwingR, 2, 2, skin);
     }
 
-    // ===== HUMAN HEAD =====
+    // ===== HUMAN HEAD (with crisp 1px dark outline + cheek shading) =====
+    px(ctx, ox - 6, oy - 20 + bob, 12, 11, '#0C0D0C');
     px(ctx, ox - 5, oy - 19 + bob, 10, 9, skin);
     px(ctx, ox - 6, oy - 16 + bob, 1, 3, skin); // ear L
     px(ctx, ox + 5, oy - 16 + bob, 1, 3, skin); // ear R
@@ -1035,25 +1036,62 @@
      RENDERING
   ========================================================= */
   function drawPlaza(ctx) {
-    px(ctx, 0, 0, W, H, '#DCE7F2');
-    px(ctx, 0, 0, W, 38, '#1F3618');
-    for (let tx = 8; tx < W; tx += 22) {
-      px(ctx, tx, 22, 16, 16, '#2E5C1E');
-      px(ctx, tx + 3, 14, 10, 10, '#5B7E3C');
-      px(ctx, tx + 6, 9, 4, 6, '#FFFFFF');
+    // Rich snowy ground with icy blue snowdrift shading
+    px(ctx, 0, 0, W, H, '#DCE8F5');
+    px(ctx, 0, 38, W, 12, '#C8D9EC');
+    px(ctx, 18, 212, 74, 14, '#C8D9EC');
+    px(ctx, 290, 214, 90, 14, '#C8D9EC');
+
+    // Starry winter twilight horizon + layered pine forest
+    px(ctx, 0, 0, W, 38, '#132418');
+    for (let sx = 12; sx < W; sx += 37) {
+      px(ctx, sx, 4 + (sx % 7), 2, 2, (Math.floor(state.tick / 20) + sx) % 2 ? '#FFD65A' : '#FFFFFF');
+    }
+    for (let tx = 6; tx < W; tx += 20) {
+      px(ctx, tx, 22, 16, 16, '#1F4718');
+      px(ctx, tx + 2, 14, 12, 10, '#3D6B2A');
+      px(ctx, tx + 5, 9, 6, 6, '#FFFFFF');
     }
 
-    px(ctx, 182, 38, 36, H - 38, '#B8C6D4');
-    px(ctx, 40, 126, W - 80, 30, '#B8C6D4');
-    px(ctx, 186, 42, 28, H - 46, '#CBD7E3');
-    px(ctx, 44, 130, W - 88, 22, '#CBD7E3');
+    // Cobblestone cross-paths with snow rims
+    px(ctx, 180, 38, 40, H - 38, '#A9BACB');
+    px(ctx, 36, 124, W - 72, 34, '#A9BACB');
+    px(ctx, 184, 40, 32, H - 42, '#C9D7E5');
+    px(ctx, 40, 128, W - 80, 26, '#C9D7E5');
+    for (let py = 44; py < H - 8; py += 12) px(ctx, 188, py, 24, 1, '#9EB1C4');
+    for (let cx = 46; cx < W - 46; cx += 14) px(ctx, cx, 132, 1, 18, '#9EB1C4');
 
-    px(ctx, 168, 108, 64, 56, '#E8F0F8');
-    drawItemSprite(ctx, 'arbol', 200, 136, state.tick, 0);
-    drawItemSprite(ctx, 'muneco', 152, 142, state.tick, 0);
-    drawItemSprite(ctx, 'luces', 152, 110, state.tick, 0);
-    drawItemSprite(ctx, 'luces', 248, 110, state.tick, 0);
+    // Central Festive Square with red/gold holiday carpet border
+    px(ctx, 160, 102, 80, 68, '#FFFFFF');
+    px(ctx, 164, 106, 72, 60, '#EBF3FA');
+    px(ctx, 168, 110, 64, 52, '#DCE8F5');
 
+    // Twinkling overhead Christmas light garlands between plaza lamps
+    const bulbCols = ['#EA5252', '#FFD65A', '#4DFF88', '#5CE1E6'];
+    const shift = Math.floor(state.tick / 14);
+    for (let lx = 152; lx <= 248; lx += 8) {
+      const sag = Math.round(Math.sin(((lx - 152) / 96) * Math.PI) * 7);
+      px(ctx, lx, 96 + sag, 3, 3, bulbCols[(lx + shift) % bulbCols.length]);
+    }
+
+    // Central Giant Tree + Gifts + Snowman + Street Lamps + Candy Canes
+    drawItemSprite(ctx, 'arbol', 200, 132, state.tick, 0);
+    drawItemSprite(ctx, 'regalos', 180, 148, state.tick, 0);
+    drawItemSprite(ctx, 'regalos', 220, 148, state.tick, 0);
+    drawItemSprite(ctx, 'muneco', 148, 142, state.tick, 0);
+    drawItemSprite(ctx, 'luces', 152, 108, state.tick, 0);
+    drawItemSprite(ctx, 'luces', 248, 108, state.tick, 0);
+
+    // Candy-cane markers near plaza corners
+    [130, 270].forEach((ccx) => {
+      px(ctx, ccx, 112, 3, 12, '#FFFFFF');
+      px(ctx, ccx, 112, 3, 2, '#EA5252');
+      px(ctx, ccx, 116, 3, 2, '#EA5252');
+      px(ctx, ccx, 120, 3, 2, '#EA5252');
+      px(ctx, ccx + 2, 110, 3, 2, '#EA5252');
+    });
+
+    // Mailbox
     px(ctx, 240, 146, 3, 12, '#4A2810');
     px(ctx, 236, 138, 12, 9, '#EA5252');
     px(ctx, 238, 140, 8, 2, '#FFD65A');
@@ -1065,19 +1103,33 @@
     const unread = state.letters.some((l) => !l.is_read);
     getPlazaHouses().forEach((h) => {
       drawPixelCabin(ctx, h.x, h.y, h.roof, h.label, h.isMine, h.isMine && unread);
+      // Rising cozy chimney smoke puff
+      const smY = (state.tick / 2 + h.x) % 18;
+      px(ctx, h.x + 12, h.y - 24 - smY, 4, 3, 'rgba(255,255,255,0.65)');
     });
   }
 
   function drawHouseInterior(ctx) {
+    // Festive Red & Pine Striped Cabin Wall
     px(ctx, 0, 0, W, 64, '#5C3415');
     for (let wy = 8; wy < 64; wy += 12) px(ctx, 0, wy, W, 2, '#47260D');
+    // Hanging Christmas Garland + Twinkling Fairy Lights along top wall
+    px(ctx, 0, 4, W, 6, '#2E5C1E');
+    const lCols = ['#EA5252', '#FFD65A', '#5CE1E6', '#4DFF88'];
+    const lShift = Math.floor(state.tick / 12);
+    for (let gx = 8; gx < W; gx += 16) {
+      px(ctx, gx, 8, 4, 4, lCols[(gx + lShift) % lCols.length]);
+    }
     px(ctx, 0, 62, W, 4, '#FFD65A');
 
+    // Snowy Starry Window
     px(ctx, 168, 14, 64, 34, '#3B2314');
     px(ctx, 172, 18, 56, 26, '#1B3358');
     px(ctx, 199, 18, 2, 26, '#3B2314');
     px(ctx, 172, 30, 56, 2, '#3B2314');
     px(ctx, 182, 22, 2, 2, '#FFD65A');
+    px(ctx, 214, 24, 2, 2, '#FFFFFF');
+    px(ctx, 172, 41, 56, 3, '#FFFFFF'); // windowsill snow
     px(ctx, 214, 24, 2, 2, '#FFFFFF');
     px(ctx, 172, 38, 56, 6, '#DCE7F2');
 

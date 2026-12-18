@@ -262,16 +262,42 @@ window.HQTGameShell = (() => {
 
   async function renderFinishScreen({ stage, statusEl, gameKey, score, message, onReplay, outcome = 'win' }) {
     const { isRecord } = await saveScore(gameKey, score);
-    if (statusEl) statusEl.textContent = 'PARTIDA TERMINADA';
+    if (statusEl) statusEl.textContent = outcome === 'lose' ? 'GAME OVER' : '¡PARTIDA COMPLETADA!';
     // Stop all BGM and overlapping SFX so ONLY the Win or Game Over theme plays
     stopBgm();
     stopAllSfx();
     if (!audioMuted) {
       playSfx(outcome === 'lose' ? 'lose.mp3' : 'Win_2.mp3', 0.55);
     }
+
+    const isWin = outcome !== 'lose';
+    let badge = 'PARTIDA FINALIZADA';
+    let title = isWin ? '¡VICTORIA!' : 'GAME OVER';
+    let visual = `<div class="arcade-finish-trophy">${isWin ? '🏆' : '💀'}</div>`;
+
+    if (gameKey === 'rapidos') {
+      badge = '01 · WARIOWARE CHAOS';
+      title = isWin ? '¡SOBREVIVISTE AL CAOS!' : '¡DEMASIADO TONOTO!';
+      visual = `<div class="arcade-finish-trophy">${isWin ? '⚡' : '💥'}</div>`;
+    } else if (gameKey === 'adivina') {
+      badge = '03 · DJ BOOTH SESSION';
+      title = isWin ? '¡SET COMPLETADO, DJ!' : 'FIN DEL SET';
+      visual = '<div class="finish-vinyl-disc" aria-hidden="true"></div>';
+    } else if (gameKey === 'esquiva') {
+      badge = '64-BIT SURVIVAL HORROR // TAPE END';
+      title = isWin ? 'ESCAPASTE DE PATO' : 'HAS SIDO ATRAPADO';
+      visual = `<div class="arcade-finish-trophy">${isWin ? '🚪' : '🦆'}</div>`;
+    } else if (gameKey === 'encuentra') {
+      badge = '05 · SHOW DE VASOS POU';
+      title = isWin ? '¡OJO DE ÁGUILA!' : '¡PATO SE ESCAPÓ!';
+      visual = `<div class="arcade-finish-trophy">${isWin ? '🦆' : '🥤'}</div>`;
+    }
+
     stage.innerHTML = `
-      <div class="arcade-finish-box">
-        <div class="arcade-finish-trophy">🏆</div>
+      <div class="arcade-finish-box finish-${gameKey || 'default'} ${isWin ? 'is-win' : 'is-lose'}">
+        <span class="arcade-finish-badge">${badge}</span>
+        ${visual}
+        <h2 class="arcade-finish-title">${title}</h2>
         <div class="arcade-finish-score">${score} PUNTOS</div>
         <p class="arcade-finish-msg">${message} ${isRecord ? '<strong>¡Nuevo récord guardado!</strong>' : ''}</p>
         <div class="arcade-finish-actions">

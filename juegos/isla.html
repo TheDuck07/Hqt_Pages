@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css?v=13" />
-  <link rel="stylesheet" href="./game-shell.css?v=13" />
+  <link rel="stylesheet" href="../styles.css?v=20" />
+  <link rel="stylesheet" href="./game-shell.css?v=20" />
   <style>
     .isla-toolbar {
       width: 100%;
@@ -49,11 +49,12 @@
 
     .pixel-canvas-frame {
       width: 100%;
-      border: 4px solid #0C0D0C;
-      border-radius: 10px;
+      border: 6px solid #EA5252;
+      outline: 3px solid #FFD65A;
+      border-radius: 14px;
       overflow: hidden;
       background: #1B3358;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
     }
 
     #pixel-world-canvas {
@@ -65,14 +66,15 @@
       cursor: pointer;
     }
 
-    /* Decorator Panel (MI CASA) */
+    /* Decorator Panel (MI CASA — Festive Christmas Theme) */
     .decorator-panel {
       width: 100%;
-      margin-top: 16px;
-      background: #141614;
+      margin-top: 14px;
+      background: linear-gradient(180deg, #162611 0%, #1c1212 100%);
       border: 3px solid var(--brand-gold);
       border-radius: 14px;
       padding: 16px;
+      box-shadow: inset 0 0 24px rgba(234, 82, 82, 0.16);
     }
 
     .decorator-tabs {
@@ -269,12 +271,12 @@
       font-weight: 700;
     }
 
-    /* Club Penguin Chat & Dance Bar */
+    /* Club Penguin Chat & Dance Bar (Christmas Edition) */
     .isla-chatbar {
       width: 100%;
-      margin-top: 12px;
-      background: #141614;
-      border: 3px solid #0C0D0C;
+      margin-top: 10px;
+      background: linear-gradient(90deg, #1b2e15 0%, #2b1315 100%);
+      border: 3px solid var(--brand-gold);
       border-radius: 12px;
       padding: 10px 12px;
       display: flex;
@@ -453,8 +455,8 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="../supabase-config.js?v=16"></script>
-  <script src="./game-shell.js?v=17"></script>
-  <script src="./isla-pixel.js?v=17"></script>
+  <script src="../supabase-config.js?v=20"></script>
+  <script src="./game-shell.js?v=20"></script>
+  <script src="./isla-pixel.js?v=20"></script>
 </body>
 </html>

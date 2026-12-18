@@ -77,25 +77,39 @@ window.launchRapidosPeroTonotos = function launchRapidosPeroTonotos({
     { tag: '🎄 NAVIDAD', q: '¿Cómo se llama el reno de nariz roja?', opts: ['Cometa', 'Rodolfo', 'Trueno', 'Pato'], ans: 1 },
     { tag: '🎄 NAVIDAD', q: '¿Qué planta navideña invita a darse un beso debajo?', opts: ['Pino', 'Muérdago', 'Cactus', 'Trébol'], ans: 1 },
     { tag: '🎄 NAVIDAD', q: '¿Qué día se celebra la Nochebuena?', opts: ['24 de Dic', '25 de Dic', '31 de Dic', '6 de Ene'], ans: 0 },
+    { tag: '🎄 NAVIDAD', q: '¿Qué deja Santa Claus a los que se portaron mal?', opts: ['Papas', 'Carbón', 'Hielo', 'Pasto'], ans: 1 },
+    { tag: '🎄 NAVIDAD', q: '¿En qué país nació la tradición del árbol de Navidad moderno?', opts: ['Alemania', 'México', 'Japón', 'Brasil'], ans: 0 },
+    { tag: '🎄 NAVIDAD', q: '¿Cómo se llama el villano verde que odia la Navidad?', opts: ['Shrek', 'El Grinch', 'Yoda', 'Hulk'], ans: 1 },
     // Datos Generales
     { tag: '🌍 GENERAL', q: '¿Cuál es el planeta rojo del sistema solar?', opts: ['Venus', 'Marte', 'Júpiter', 'Saturno'], ans: 1 },
     { tag: '🌍 GENERAL', q: '¿Cuál es el océano más grande del mundo?', opts: ['Atlántico', 'Índico', 'Pacífico', 'Ártico'], ans: 2 },
     { tag: '🌍 GENERAL', q: '¿Cuál es la capital de Japón?', opts: ['Seúl', 'Kioto', 'Tokio', 'Osaka'], ans: 2 },
+    { tag: '🌍 GENERAL', q: '¿Cuántos lados tiene un hexágono?', opts: ['5', '6', '7', '8'], ans: 1 },
+    { tag: '🌍 GENERAL', q: '¿Cuál es el animal terrestre más rápido?', opts: ['León', 'Guepardo', 'Caballo', 'Pato'], ans: 1 },
+    { tag: '🌍 GENERAL', q: '¿Qué gas respiramos principalmente para vivir?', opts: ['Helio', 'Oxígeno', 'Neón', 'Metano'], ans: 1 },
     // Peak
     { tag: '⛰️ PEAK', q: 'En el juego PEAK, ¿cuál es el objetivo principal?', opts: ['Escalar hasta la cima', 'Construir autos', 'Cocinar pizzas', 'Pescar tiburones'], ans: 0 },
     { tag: '⛰️ PEAK', q: 'En PEAK, ¿qué debes cuidar para no caer mientras escalas?', opts: ['Tu gasolina', 'Tu estamina/energía', 'Tu munición', 'Tu Wi-Fi'], ans: 1 },
+    { tag: '⛰️ PEAK', q: 'En PEAK, ¿qué pasa si le tiras un coco a tu amigo desde arriba?', opts: ['Se cura', 'Lo noqueas / tiras', 'Le da alas', 'Nada'], ans: 1 },
+    { tag: '⛰️ PEAK', q: 'En PEAK, ¿para qué sirve la cuerda que lanzas desde arriba?', opts: ['Para pescar', 'Ayudar a subir amigos', 'Hacer fuego', 'Decorar'], ans: 1 },
     // Left 4 Dead
     { tag: '🧟 LEFT 4 DEAD', q: 'En Left 4 Dead, ¿qué infectada llora y te derriba si la molestas?', opts: ['Tank', 'Hunter', 'Witch', 'Smoker'], ans: 2 },
     { tag: '🧟 LEFT 4 DEAD', q: '¿Cuántos sobrevivientes forman un equipo en Left 4 Dead?', opts: ['2', '4', '6', '8'], ans: 1 },
+    { tag: '🧟 LEFT 4 DEAD', q: 'En Left 4 Dead, ¿qué infectado te atrapa con su lengua larga?', opts: ['Boomer', 'Smoker', 'Charger', 'Spitter'], ans: 1 },
+    { tag: '🧟 LEFT 4 DEAD', q: 'En Left 4 Dead, ¿qué atrae a la horda si te vomita encima?', opts: ['Bilis de Boomer', 'Agua', 'Botiquín', 'Adrenalina'], ans: 0 },
     // Minecraft
     { tag: '⛏️ MINECRAFT', q: 'En Minecraft, ¿qué mob verde explota al acercarte?', opts: ['Enderman', 'Creeper', 'Skeleton', 'Slime'], ans: 1 },
     { tag: '⛏️ MINECRAFT', q: '¿Qué pico necesitas en Minecraft para picar Obsidiana?', opts: ['Madera', 'Piedra', 'Hierro', 'Diamante'], ans: 3 },
+    { tag: '⛏️ MINECRAFT', q: '¿Qué pasa si duermes en una cama en el Nether?', opts: ['Guardas spawn', 'Explota', 'Llueve', 'Aparece Herobrine'], ans: 1 },
+    { tag: '⛏️ MINECRAFT', q: '¿Cuántos bloques de obsidiana mínimo necesitas para un portal al Nether?', opts: ['6', '10', '20', '32'], ans: 1 },
     // R.E.P.O.
     { tag: '🤖 R.E.P.O.', q: 'En R.E.P.O., ¿qué debes hacer con los objetos valiosos?', opts: ['Romperlos', 'Llevarlos sin dañarlos', 'Comértelos', 'Enterrarlos'], ans: 1 },
     { tag: '🤖 R.E.P.O.', q: 'En R.E.P.O., ¿qué pasa si golpeas un objeto frágil contra la pared?', opts: ['Pierde valor', 'Se duplica', 'Se vuelve oro', 'Nada'], ans: 0 },
+    { tag: '🤖 R.E.P.O.', q: 'En R.E.P.O., ¿dónde colocas el botín para cobrar el dinero?', opts: ['En el techo', 'Punto de extracción', 'En la basura', 'En el agua'], ans: 1 },
     // Among Us
     { tag: '🚀 AMONG US', q: 'En Among Us, ¿quién puede usar las alcantarillas (vents) por defecto?', opts: ['Tripulante', 'Impostor', 'Fantasma', 'Nadie'], ans: 1 },
-    { tag: '🚀 AMONG US', q: 'En Among Us, ¿dónde convocas una reunión sin cuerpo?', opts: ['En Electricidad', 'Botón de Emergencia', 'En la Vent', 'En el Mapa'], ans: 1 }
+    { tag: '🚀 AMONG US', q: 'En Among Us, ¿dónde convocas una reunión sin cuerpo?', opts: ['En Electricidad', 'Botón de Emergencia', 'En la Vent', 'En el Mapa'], ans: 1 },
+    { tag: '🚀 AMONG US', q: 'En Among Us, ¿cuál es el mapa clásico de la nave espacial?', opts: ['The Skeld', 'Dust 2', 'Nuketown', 'Tilted Towers'], ans: 0 }
   ];
 
   // Shuffle trivia pool for this session
@@ -295,18 +309,141 @@ window.launchRapidosPeroTonotos = function launchRapidosPeroTonotos({
     };
   }
 
+  function buildDiscordShareScreenMicrogame() {
+    return {
+      command: '¡COMPARTE PANTALLA EN DISCORD!',
+      theme: 'wario-blue',
+      baseSeconds: 5.5,
+      mount(body, onWin) {
+        let step = 0;
+        function render() {
+          if (step === 0) {
+            body.innerHTML = `
+              <div class="discord-sim-card">
+                <div class="mono-label" style="color:#b5bac1; margin-bottom:10px;">🔊 CANAL DE VOZ · HQT NAVIDAD</div>
+                <p style="margin-bottom:12px;">¡Tus amigos quieren ver tu partida! Paso 1/3:</p>
+                <div class="discord-sim-actions">
+                  <button type="button" class="wario-opt-btn" id="dc-wrong-1">🎤 Mutear</button>
+                  <button type="button" class="wario-opt-btn" style="background:#5865F2; color:#fff;" id="dc-step-btn">🖥️ Compartir Pantalla</button>
+                  <button type="button" class="wario-opt-btn" id="dc-wrong-2">📞 Colgar</button>
+                </div>
+              </div>
+            `;
+          } else if (step === 1) {
+            body.innerHTML = `
+              <div class="discord-sim-card">
+                <div class="mono-label" style="color:#FFD65A; margin-bottom:10px;">ELIGE VENTANA (PASO 2/3)</div>
+                <div class="discord-sim-actions">
+                  <button type="button" class="wario-opt-btn">📄 Calculadora</button>
+                  <button type="button" class="wario-opt-btn" style="background:#5B7E3C; color:#fff;" id="dc-step-btn">🎮 PEAK.EXE (60 FPS)</button>
+                </div>
+              </div>
+            `;
+          } else {
+            body.innerHTML = `
+              <div class="discord-sim-card">
+                <div class="mono-label" style="color:#4DFF88; margin-bottom:10px;">LISTO PARA TRANSMITIR (PASO 3/3)</div>
+                <button type="button" class="wario-opt-btn" style="background:#EA5252; color:#fff; font-size:1.3rem;" id="dc-step-btn">🔴 ¡TRANSMITIR EN VIVO!</button>
+              </div>
+            `;
+          }
+          const btn = body.querySelector('#dc-step-btn');
+          if (btn) {
+            btn.addEventListener('click', () => {
+              playSfx('seleccion.mp3', 0.45);
+              step += 1;
+              if (step >= 3) onWin('¡YA ESTÁS EN VIVO EN DISCORD!');
+              else render();
+            });
+          }
+        }
+        render();
+      }
+    };
+  }
+
+  function buildPeakCoconutMicrogame() {
+    return {
+      command: '¡SUELTA EL COCO EN TU COMPAÑERO DE PEAK!',
+      theme: 'wario-gold',
+      baseSeconds: 5.8,
+      mount(body, onWin, onFail) {
+        let pos = 10;
+        let dir = 1;
+        body.innerHTML = `
+          <div style="width:100%; max-width:460px; background:#102333; border:3px solid #FFD65A; border-radius:14px; padding:16px; position:relative;">
+            <div style="text-align:center; font-size:2.4rem; margin-bottom:26px;">🥥</div>
+            <div style="position:relative; height:58px; background:#1c3b52; border-radius:8px; overflow:hidden; margin-bottom:14px;">
+              <div style="position:absolute; left:38%; width:24%; top:0; bottom:0; background:rgba(77,255,136,0.22); border-left:2px dashed #4DFF88; border-right:2px dashed #4DFF88;"></div>
+              <div id="peak-buddy" style="position:absolute; left:10%; top:8px; font-size:2rem; transform:translateX(-50%);">🧗</div>
+            </div>
+            <button type="button" class="wario-opt-btn" id="btn-drop-coco" style="width:100%; background:#FFD65A; color:#0c0d0c; font-size:1.2rem;">🥥 ¡SOLTAR COCO AHORA!</button>
+          </div>
+        `;
+        const buddy = body.querySelector('#peak-buddy');
+        setIntervalSafe(() => {
+          pos += dir * (2.6 + speedLevel * 0.65);
+          if (pos >= 90) { pos = 90; dir = -1; }
+          if (pos <= 10) { pos = 10; dir = 1; }
+          if (buddy) buddy.style.left = `${pos}%`;
+        }, 30);
+
+        body.querySelector('#btn-drop-coco').addEventListener('click', () => {
+          if (pos >= 36 && pos <= 64) {
+            playSfx('Explosion.mp3', 0.45);
+            onWin('¡BONK! LE DISTE EN LA CABEZA EN PEAK');
+          } else {
+            onFail('¡FALLASTE EL COCO! SE CAYÓ AL VACÍO');
+          }
+        });
+      }
+    };
+  }
+
+  function buildRepoCarryMicrogame() {
+    return {
+      command: '¡SOSTÉN EL JARRÓN FRÁGIL EN R.E.P.O.!',
+      theme: 'wario-purple',
+      baseSeconds: 4.8,
+      mount(body, onWin) {
+        let taps = 0;
+        const needed = 6;
+        body.innerHTML = `
+          <div style="text-align:center;">
+            <div style="font-size:3rem; margin-bottom:8px;">🏺</div>
+            <div class="mono-label" id="repo-status" style="color:#FFD65A; margin-bottom:12px;">VALOR: $12,000 · TOQUES: 0 / ${needed}</div>
+            <button type="button" class="wario-opt-btn" id="btn-repo-hold" style="background:#4DFF88; color:#0c0d0c; font-size:1.25rem; padding:14px 28px;">🤲 ¡EQUILIBRAR!</button>
+          </div>
+        `;
+        const st = body.querySelector('#repo-status');
+        body.querySelector('#btn-repo-hold').addEventListener('click', () => {
+          taps += 1;
+          playSfx('seleccion.mp3', 0.4);
+          if (st) st.textContent = `VALOR: $12,000 · TOQUES: ${taps} / ${needed}`;
+          if (taps >= needed) onWin('¡JARRÓN ENTREGADO SIN RASGUÑOS!');
+        });
+      }
+    };
+  }
+
   const ACTION_BUILDERS = [
+    buildDiscordShareScreenMicrogame,
+    buildPeakCoconutMicrogame,
+    buildRepoCarryMicrogame,
     buildDiscordMuteMicrogame,
     buildFindPairMicrogame,
     buildStopAlarmMicrogame,
     buildDontTouchWitchMicrogame,
     buildEjectImpostorMicrogame
   ];
+  const shuffledActions = [...ACTION_BUILDERS].sort(() => Math.random() - 0.5);
+  let actionCursor = 0;
 
   function pickNextMicrogame(roundNum) {
     // Alternate between Trivia (Navidad/General/Games) and Wario-style Action Microgames
     if (roundNum % 2 === 1) return buildTriviaMicrogame();
-    const builder = ACTION_BUILDERS[Math.floor(Math.random() * ACTION_BUILDERS.length)];
+    const builder = shuffledActions[actionCursor % shuffledActions.length];
+    actionCursor += 1;
     return builder();
   }
 

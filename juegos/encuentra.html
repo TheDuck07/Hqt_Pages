@@ -8,9 +8,51 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css?v=11" />
-  <link rel="stylesheet" href="./game-shell.css?v=11" />
+  <link rel="stylesheet" href="../styles.css?v=20" />
+  <link rel="stylesheet" href="./game-shell.css?v=20" />
   <style>
+    /* x4 Speed DISCO FEVER MODE */
+    .shell-table.is-disco-mode {
+      position: relative;
+      overflow: hidden;
+      border-color: #FF4FD8 !important;
+      animation: discoBorderPulse 0.45s ease-in-out infinite alternate, discoStageBounce 0.45s ease-in-out infinite alternate;
+      box-shadow: 0 0 36px rgba(255, 79, 216, 0.55), inset 0 0 40px rgba(92, 225, 230, 0.35);
+    }
+    .shell-table.is-disco-mode::before {
+      content: '';
+      position: absolute;
+      inset: -45%;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 79, 216, 0.24) 0deg 22deg,
+        rgba(92, 225, 230, 0.24) 22deg 44deg,
+        rgba(255, 214, 90, 0.24) 44deg 66deg,
+        rgba(77, 255, 136, 0.22) 66deg 88deg
+      );
+      animation: discoBeamsSpin 3.2s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .shell-table.is-disco-mode > * { position: relative; z-index: 2; }
+    .shell-table.is-disco-mode .shell-round-pill {
+      background: linear-gradient(90deg, #FF4FD8, #5CE1E6, #FFD65A) !important;
+      color: #0c0d0c !important;
+      animation: discoPillPulse 0.45s infinite alternate;
+    }
+    @keyframes discoBeamsSpin { to { transform: rotate(360deg); } }
+    @keyframes discoStageBounce {
+      from { transform: scale(1) translateY(0); }
+      to { transform: scale(1.015) translateY(-4px); }
+    }
+    @keyframes discoBorderPulse {
+      from { border-color: #FF4FD8; }
+      to { border-color: #5CE1E6; }
+    }
+    @keyframes discoPillPulse {
+      from { transform: translateX(-50%) scale(1); }
+      to { transform: translateX(-50%) scale(1.08); }
+    }
     .shell-table {
       position: relative;
       width: 100%;
@@ -174,7 +216,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js?v=10"></script>
-  <script src="./game-shell.js?v=19"></script>
+  <script src="./game-shell.js?v=20"></script>
   <script>
     (() => {
       'use strict';
@@ -259,19 +301,23 @@
 
         // Progressive cups: Round 1 = 2, Round 2 = 3, Round 3 = 4, Round 4 = 5, Round 5+ = 6!
         const numCups = Math.min(6, round + 1);
-        if (round === 4) {
+        const speedMult = 1 + (round - 1) * 0.5;
+        const isDisco = speedMult >= 4;
+        if (speedMult === 4) {
           window.HQTGameShell.playSfx('up.mp3', 0.55);
-          window.HQTGameShell.playBgm('Pou (REMIX).m4a', 0.36);
+          window.HQTGameShell.playBgm('Pou (REMIX).m4a', 0.38);
         }
         const swapsCount = 3 + round * 2;
-        const swapMs = Math.max(155, 470 - round * 34);
+        const swapMs = Math.max(130, 470 - round * 38);
         const dims = getCupDimensions(numCups);
 
-        statusEl.textContent = `RONDA ${round} · ${numCups} VASOS · ¡MEMORIZA A PATO!`;
+        statusEl.textContent = isDisco
+          ? `🪩 ¡MODO DISCO x${speedMult.toFixed(1)}! · ${numCups} VASOS · ¡SIGUE EL RITMO!`
+          : `RONDA ${round} · ${numCups} VASOS · ¡MEMORIZA A PATO!`;
 
         stage.innerHTML = `
-          <div class="shell-table" id="shell-table">
-            <div class="shell-round-pill">RONDA ${round} · ${numCups} VASOS · VELOCIDAD x${(1 + (round - 1) * 0.25).toFixed(2)}</div>
+          <div class="shell-table ${isDisco ? 'is-disco-mode' : ''}" id="shell-table">
+            <div class="shell-round-pill">${isDisco ? '🪩 DISCO FEVER · ' : ''}RONDA ${round} · ${numCups} VASOS · VELOCIDAD x${speedMult.toFixed(2)}</div>
           </div>
           <div class="shell-meta-row mono-label">
             <span>UN ERROR = FIN DEL JUEGO</span>

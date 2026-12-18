@@ -169,16 +169,18 @@ html, body {
   white-space: nowrap;
 }
 
-/* Main Stage Container */
+/* Full-Screen Stage Container */
 .arcade-main {
   position: relative;
   z-index: 15;
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 44px 20px 64px;
+  width: 100%;
+  max-width: 100%;
+  min-height: calc(100vh - 70px);
+  margin: 0;
+  padding: 16px 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
 }
 
 /* Color-Blocked Editorial HUD Bar */
@@ -229,19 +231,21 @@ html, body {
   line-height: 1;
 }
 
-/* Extravagant Stage Card */
+/* Full-Screen Extravagant Stage Card */
 .arcade-stage-card {
   position: relative;
+  flex: 1 1 auto;
+  width: 100%;
   background: var(--stage-obsidian);
   border: 4px solid var(--stage-obsidian);
-  border-radius: 24px;
-  padding: 28px;
-  min-height: 450px;
+  border-radius: 18px;
+  padding: 20px;
+  min-height: calc(100vh - 165px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  box-shadow: 12px 12px 0 rgba(12, 13, 12, 0.85);
+  box-shadow: 0 12px 28px rgba(12, 13, 12, 0.7);
 }
 
 .arcade-stage-holly-tl,
@@ -279,17 +283,122 @@ html, body {
 .arcade-btn-obsidian { background: var(--brand-pine); color: #fff; }
 
 .arcade-finish-box {
+  position: relative;
   text-align: center;
-  max-width: 480px;
+  width: 100%;
+  max-width: 680px;
+  padding: 34px 28px;
+  border-radius: 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+  overflow: hidden;
+}
+.arcade-finish-badge {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  padding: 5px 14px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+.arcade-finish-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(2.4rem, 6vw, 4.2rem);
+  line-height: 0.94;
+  text-transform: uppercase;
 }
 .arcade-finish-trophy { font-size: 3.8rem; }
-.arcade-finish-score { font-family: var(--font-display); font-weight: 900; font-size: clamp(2.4rem, 6vw, 3.4rem); color: var(--brand-gold); line-height: 0.96; }
-.arcade-finish-msg { color: #e4e9e2; font-size: 1.02rem; margin-bottom: 10px; }
-.arcade-finish-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.arcade-finish-score { font-family: var(--font-display); font-weight: 900; font-size: clamp(2.2rem, 5vw, 3.2rem); color: var(--brand-gold); line-height: 0.96; }
+.arcade-finish-msg { color: #e4e9e2; font-size: 1.05rem; margin-bottom: 10px; max-width: 540px; }
+.arcade-finish-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; z-index: 2; }
+
+/* 01 · RÁPIDOS PERO TONOTOS — WarioWare Comic Burst Finish */
+.arcade-finish-box.finish-rapidos {
+  background: repeating-conic-gradient(from 0deg, #ea5252 0 15deg, #c93838 15deg 30deg);
+  border: 6px solid #FFD65A;
+  box-shadow: 10px 10px 0 #0c0d0c;
+}
+.arcade-finish-box.finish-rapidos .arcade-finish-badge { background: #0c0d0c; color: #FFD65A; }
+.arcade-finish-box.finish-rapidos .arcade-finish-title {
+  color: #FFD65A;
+  text-shadow: 4px 4px 0 #0c0d0c;
+  transform: rotate(-2deg);
+}
+.arcade-finish-box.finish-rapidos .arcade-finish-score {
+  background: #0c0d0c;
+  padding: 8px 22px;
+  border-radius: 10px;
+  border: 3px solid #FFD65A;
+}
+
+/* 03 · ADIVINA EL TEMA — DJ Vinyl Club Finish */
+.arcade-finish-box.finish-adivina {
+  background: radial-gradient(circle at top, #2a1044 0%, #0b0d14 75%);
+  border: 4px solid #5CE1E6;
+  box-shadow: 0 0 32px rgba(92, 225, 230, 0.35);
+}
+.arcade-finish-box.finish-adivina .arcade-finish-badge { background: #FF4FD8; color: #0c0d0c; }
+.arcade-finish-box.finish-adivina .arcade-finish-title { color: #5CE1E6; text-shadow: 0 0 18px rgba(92, 225, 230, 0.65); }
+.finish-vinyl-disc {
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(#111 0 4px, #23262e 5px 7px);
+  border: 3px solid #5CE1E6;
+  display: grid;
+  place-items: center;
+  animation: spinVinyl 2.8s linear infinite;
+}
+.finish-vinyl-disc::after {
+  content: '';
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #FF4FD8;
+  border: 4px solid #0c0d0c;
+}
+@keyframes spinVinyl { to { transform: rotate(360deg); } }
+
+/* 04 · ESQUIVA A PATO — 64-Bit Retro Horror CRT Finish */
+.arcade-finish-box.finish-esquiva {
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0 2px, transparent 2px 4px),
+    linear-gradient(180deg, #120608 0%, #050507 100%);
+  border: 4px solid #EA5252;
+  border-radius: 6px;
+  box-shadow: inset 0 0 45px rgba(234, 82, 82, 0.35), 0 0 28px rgba(234, 82, 82, 0.3);
+}
+.arcade-finish-box.finish-esquiva.is-win {
+  border-color: #4DFF88;
+  box-shadow: inset 0 0 45px rgba(77, 255, 136, 0.25), 0 0 28px rgba(77, 255, 136, 0.25);
+}
+.arcade-finish-box.finish-esquiva .arcade-finish-badge {
+  background: #EA5252;
+  color: #fff;
+  border-radius: 2px;
+}
+.arcade-finish-box.finish-esquiva.is-win .arcade-finish-badge { background: #4DFF88; color: #0c0d0c; }
+.arcade-finish-box.finish-esquiva .arcade-finish-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(1.3rem, 3.6vw, 2.2rem);
+  color: #EA5252;
+  text-shadow: 3px 3px 0 #000;
+  line-height: 1.35;
+}
+.arcade-finish-box.finish-esquiva.is-win .arcade-finish-title { color: #4DFF88; }
+
+/* 05 · ENCUENTRA A PATO — Disco Pou Spotlight Finish */
+.arcade-finish-box.finish-encuentra {
+  background: radial-gradient(circle at center, #0e387a 0%, #091326 75%);
+  border: 5px solid #FFD65A;
+  box-shadow: 0 0 36px rgba(255, 214, 90, 0.4);
+}
+.arcade-finish-box.finish-encuentra .arcade-finish-badge { background: #0B84F3; color: #fff; }
+.arcade-finish-box.finish-encuentra .arcade-finish-title { color: #FFD65A; text-shadow: 3px 3px 0 #0c0d0c; }
 
 @media (max-width: 680px) {
   .arcade-topbar { padding: 0 12px; height: 62px; }

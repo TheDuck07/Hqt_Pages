@@ -8,15 +8,84 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css?v=12" />
-  <link rel="stylesheet" href="./game-shell.css?v=12" />
+  <link rel="stylesheet" href="../styles.css?v=20" />
+  <link rel="stylesheet" href="./game-shell.css?v=20" />
   <style>
     .heardle-wrap {
       width: 100%;
-      max-width: 580px;
+      max-width: 960px;
       display: flex;
       flex-direction: column;
       gap: 16px;
+    }
+
+    /* DJ Turntable Booth Aesthetic */
+    .dj-deck-console {
+      display: grid;
+      grid-template-columns: 110px 1fr 110px;
+      align-items: center;
+      gap: 16px;
+      background: linear-gradient(145deg, #12131c 0%, #1d142c 50%, #101820 100%);
+      border: 3px solid #5CE1E6;
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: 0 0 28px rgba(92, 225, 230, 0.22), inset 0 0 24px rgba(255, 79, 216, 0.12);
+    }
+
+    .dj-platter {
+      width: 98px;
+      height: 98px;
+      border-radius: 50%;
+      background: repeating-radial-gradient(#0b0c10 0 4px, #1e212b 5px 7px);
+      border: 3px solid #FF4FD8;
+      box-shadow: 0 0 18px rgba(255, 79, 216, 0.4);
+      display: grid;
+      place-items: center;
+      animation: djSpin 3.2s linear infinite;
+    }
+    .dj-platter::after {
+      content: 'DJ';
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #FFD65A;
+      color: #0c0d0c;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      border: 3px solid #0c0d0c;
+    }
+    @keyframes djSpin { to { transform: rotate(360deg); } }
+
+    .dj-eq-row {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      height: 22px;
+      align-items: flex-end;
+      margin-bottom: 4px;
+    }
+    .dj-eq-bar {
+      width: 8px;
+      border-radius: 3px 3px 0 0;
+      background: linear-gradient(180deg, #FF4FD8, #5CE1E6);
+      animation: eqBounce 0.65s ease-in-out infinite alternate;
+    }
+    .dj-eq-bar:nth-child(2) { animation-delay: 0.12s; }
+    .dj-eq-bar:nth-child(3) { animation-delay: 0.25s; }
+    .dj-eq-bar:nth-child(4) { animation-delay: 0.08s; }
+    .dj-eq-bar:nth-child(5) { animation-delay: 0.32s; }
+    .dj-eq-bar:nth-child(6) { animation-delay: 0.18s; }
+    @keyframes eqBounce {
+      from { height: 5px; opacity: 0.6; }
+      to { height: 22px; opacity: 1; }
+    }
+
+    @media (max-width: 680px) {
+      .dj-deck-console { grid-template-columns: 1fr; }
+      .dj-platter { display: none; }
     }
 
     .heardle-category-bar {
@@ -247,7 +316,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js?v=12"></script>
-  <script src="./game-shell.js?v=19"></script>
+  <script src="./game-shell.js?v=20"></script>
   <script>
     (() => {
       'use strict';
@@ -274,17 +343,33 @@
         { query: 'Santa Tell Me Ariana Grande', title: 'Santa Tell Me', artist: 'Ariana Grande', cat: '🎄 NAVIDAD', aliases: ['santa tell me', 'ariana grande'] },
         { query: 'Rockin Around the Christmas Tree Brenda Lee', title: "Rockin' Around the Christmas Tree", artist: 'Brenda Lee', cat: '🎄 NAVIDAD', aliases: ['rockin around', 'brenda lee'] },
         { query: 'It Is Beginning to Look a Lot Like Christmas Michael Buble', title: "It's Beginning to Look a Lot Like Christmas", artist: 'Michael Bublé', cat: '🎄 NAVIDAD', aliases: ['beginning to look a lot like christmas', 'michael buble'] },
+        { query: 'Snowman Sia', title: 'Snowman', artist: 'Sia', cat: '🎄 NAVIDAD', aliases: ['snowman', 'sia'] },
+        { query: 'Underneath the Tree Kelly Clarkson', title: 'Underneath the Tree', artist: 'Kelly Clarkson', cat: '🎄 NAVIDAD', aliases: ['underneath the tree', 'kelly clarkson'] },
+        { query: 'Mi Burrito Sabanero', title: 'Mi Burrito Sabanero', artist: 'Villancico', cat: '🎄 NAVIDAD', aliases: ['burrito sabanero', 'mi burrito', 'sabanero'] },
         // Videojuegos Clásicos
         { query: 'Sweden C418 Minecraft', title: 'Sweden (Minecraft)', artist: 'C418', cat: '🎮 VIDEOJUEGOS', aliases: ['sweden', 'minecraft', 'c418'] },
+        { query: 'Subwoofer Lullaby C418 Minecraft', title: 'Subwoofer Lullaby (Minecraft)', artist: 'C418', cat: '🎮 VIDEOJUEGOS', aliases: ['subwoofer lullaby', 'minecraft', 'c418'] },
         { query: 'Megalovania Toby Fox Undertale', title: 'Megalovania (Undertale)', artist: 'Toby Fox', cat: '🎮 VIDEOJUEGOS', aliases: ['megalovania', 'undertale', 'toby fox', 'sans'] },
         { query: 'Halo Theme Martin O Donnell', title: 'Halo Theme', artist: "Martin O'Donnell", cat: '🎮 VIDEOJUEGOS', aliases: ['halo', 'halo theme'] },
         { query: 'Super Mario Bros Theme Koji Kondo', title: 'Super Mario Bros. Theme', artist: 'Nintendo / Koji Kondo', cat: '🎮 VIDEOJUEGOS', aliases: ['super mario', 'mario bros', 'mario'] },
         { query: 'Still Alive Portal Jonathan Coulton', title: 'Still Alive (Portal)', artist: 'Portal / GLaDOS', cat: '🎮 VIDEOJUEGOS', aliases: ['still alive', 'portal', 'glados'] },
         { query: 'At Dooms Gate Mick Gordon Doom', title: "At Doom's Gate (DOOM)", artist: 'DOOM', cat: '🎮 VIDEOJUEGOS', aliases: ['doom', 'at dooms gate', 'e1m1'] },
-        // Clásicos Pop / Cine
-        { query: 'Blinding Lights The Weeknd', title: 'Blinding Lights', artist: 'The Weeknd', cat: '🎵 CLÁSICO POP', aliases: ['blinding lights', 'the weeknd', 'weeknd'] },
+        { query: 'Grand Theft Auto San Andreas Theme', title: 'GTA San Andreas Theme', artist: 'Michael Hunter', cat: '🎮 VIDEOJUEGOS', aliases: ['gta', 'san andreas', 'grand theft auto'] },
+        { query: 'Wii Sports Theme', title: 'Wii Sports Theme', artist: 'Nintendo', cat: '🎮 VIDEOJUEGOS', aliases: ['wii', 'wii sports'] },
+        { query: 'Green Hill Zone Sonic', title: 'Green Hill Zone (Sonic)', artist: 'SEGA / Masato Nakamura', cat: '🎮 VIDEOJUEGOS', aliases: ['sonic', 'green hill'] },
+        { query: 'Loonboon Plants vs Zombies Laura Shigihara', title: 'Loonboon (Plants vs Zombies)', artist: 'Laura Shigihara', cat: '🎮 VIDEOJUEGOS', aliases: ['plants vs zombies', 'pvz', 'loonboon'] },
+        { query: 'Pokemon Theme Jason Paige', title: 'Pokémon Theme', artist: 'Jason Paige', cat: '🎮 VIDEOJUEGOS', aliases: ['pokemon', 'atrapalos ya'] },
+        // Clásicos Pop / Club / Anime / Meme
+        { query: 'Blinding Lights The Weeknd', title: 'Blinding Lights', artist: 'The Weeknd', cat: '🎵 CLUB / POP', aliases: ['blinding lights', 'the weeknd', 'weeknd'] },
         { query: 'Take On Me a-ha', title: 'Take On Me', artist: 'a-ha', cat: '🎵 CLÁSICO POP', aliases: ['take on me', 'a-ha', 'aha'] },
-        { query: 'Never Gonna Give You Up Rick Astley', title: 'Never Gonna Give You Up', artist: 'Rick Astley', cat: '🎵 MEME / POP', aliases: ['never gonna give you up', 'rick astley', 'rickroll'] }
+        { query: 'Never Gonna Give You Up Rick Astley', title: 'Never Gonna Give You Up', artist: 'Rick Astley', cat: '🎵 MEME / POP', aliases: ['never gonna give you up', 'rick astley', 'rickroll'] },
+        { query: 'Get Lucky Daft Punk', title: 'Get Lucky', artist: 'Daft Punk', cat: '🎧 DJ / ELECTRO', aliases: ['get lucky', 'daft punk'] },
+        { query: 'One More Time Daft Punk', title: 'One More Time', artist: 'Daft Punk', cat: '🎧 DJ / ELECTRO', aliases: ['one more time', 'daft punk'] },
+        { query: 'Levels Avicii', title: 'Levels', artist: 'Avicii', cat: '🎧 DJ / ELECTRO', aliases: ['levels', 'avicii'] },
+        { query: 'Billie Jean Michael Jackson', title: 'Billie Jean', artist: 'Michael Jackson', cat: '🎵 CLÁSICO POP', aliases: ['billie jean', 'michael jackson'] },
+        { query: 'Bohemian Rhapsody Queen', title: 'Bohemian Rhapsody', artist: 'Queen', cat: '🎸 CLÁSICO ROCK', aliases: ['bohemian rhapsody', 'queen'] },
+        { query: 'A Cruel Angels Thesis Evangelion', title: "A Cruel Angel's Thesis", artist: 'Yoko Takahashi (Evangelion)', cat: '🎌 ANIME', aliases: ['evangelion', 'cruel angel', 'zankoku'] },
+        { query: 'Gas Gas Gas Manuel', title: 'Gas Gas Gas (Initial D)', artist: 'Manuel', cat: '🎧 EUROBEAT', aliases: ['gas gas gas', 'initial d', 'eurobeat'] }
       ];
 
       let matchQueue = [];
@@ -400,17 +485,25 @@
               }).join('')}
             </div>
 
-            <div class="heardle-player-box">
-              <div class="heardle-timeline">
-                <div class="heardle-unlocked-zone" style="width:${unlockedPct}%"></div>
-                <div class="heardle-play-fill" id="heardle-play-fill"></div>
+            <div class="dj-deck-console">
+              <div class="dj-platter" aria-hidden="true"></div>
+              <div class="heardle-player-box" style="border-color:#5CE1E6; background:#0b0d14;">
+                <div class="dj-eq-row" aria-hidden="true">
+                  <span class="dj-eq-bar"></span><span class="dj-eq-bar"></span><span class="dj-eq-bar"></span>
+                  <span class="dj-eq-bar"></span><span class="dj-eq-bar"></span><span class="dj-eq-bar"></span>
+                </div>
+                <div class="heardle-timeline">
+                  <div class="heardle-unlocked-zone" style="width:${unlockedPct}%"></div>
+                  <div class="heardle-play-fill" id="heardle-play-fill"></div>
+                </div>
+                <div class="heardle-marks">
+                  <span>0s</span><span>1s</span><span>2s</span><span>4s</span><span>7s</span><span>12s</span>
+                </div>
+                <div class="heardle-play-controls">
+                  <button type="button" class="btn-heardle-play" id="btn-heardle-play" aria-label="Reproducir fragmento">▶</button>
+                </div>
               </div>
-              <div class="heardle-marks">
-                <span>0s</span><span>1s</span><span>2s</span><span>4s</span><span>7s</span><span>12s</span>
-              </div>
-              <div class="heardle-play-controls">
-                <button type="button" class="btn-heardle-play" id="btn-heardle-play" aria-label="Reproducir fragmento">▶</button>
-              </div>
+              <div class="dj-platter" aria-hidden="true" style="animation-direction:reverse; border-color:#5CE1E6;"></div>
             </div>
 
             <form id="heardle-guess-form" class="heardle-input-wrap" autocomplete="off">
