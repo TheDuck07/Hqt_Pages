@@ -1663,16 +1663,30 @@
     const logEl = document.getElementById('glitch-code-log');
     if (!btn || !overlay) return;
 
+    let lastHoverSfx = 0;
+    function playBugSfx(filename, vol = 0.22) {
+      try {
+        const a = new Audio(`./assets/effects/${encodeURIComponent(filename)}`);
+        a.volume = vol;
+        a.play().catch(() => {});
+      } catch { /* ignore */ }
+    }
+
+    btn.addEventListener('mouseenter', () => {
+      const now = Date.now();
+      if (now - lastHoverSfx > 1400) {
+        lastHoverSfx = now;
+        playBugSfx('glitch.mp3', 0.14);
+      }
+    });
+
     btn.addEventListener('click', () => {
       document.body.classList.add('is-glitching');
       overlay.classList.add('is-active');
 
-      // Gritty glitch buzz + retro static audio
-      playTone(140, 0.12, 'sawtooth', 0.16);
-      setTimeout(() => playTone(920, 0.08, 'square', 0.12), 140);
-      setTimeout(() => playTone(85, 0.22, 'sawtooth', 0.18), 320);
-      setTimeout(() => playTone(460, 0.1, 'square', 0.12), 580);
-      setTimeout(() => playTone(60, 0.35, 'sawtooth', 0.2), 820);
+      // Real glitch + bug distortion audio (subtle volume)
+      playBugSfx('Bug.mp3', 0.26);
+      setTimeout(() => playBugSfx('distorsion.mp3', 0.2), 360);
 
       setTimeout(() => {
         if (logEl) {
