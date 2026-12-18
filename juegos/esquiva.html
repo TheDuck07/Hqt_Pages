@@ -3,13 +3,189 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HQT — 04 · ESQUIVA A PATO</title>
+  <title>HQT — 04 · ESQUIVA A PATO (64-BIT SURVIVAL)</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon-tree.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css?v=11" />
-  <link rel="stylesheet" href="./game-shell.css?v=11" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css?v=18" />
+  <link rel="stylesheet" href="./game-shell.css?v=18" />
+  <style>
+    .dbd-lobby {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .dbd-title-banner {
+      text-align: center;
+      padding: 18px 20px;
+      width: 100%;
+      background: linear-gradient(135deg, #16181c 0%, #2a1215 100%);
+      border: 3px solid var(--brand-red);
+      border-radius: 14px;
+    }
+
+    .dbd-title-banner h2 {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: var(--brand-gold);
+      margin: 0 0 6px;
+    }
+
+    .dbd-mode-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .dbd-card {
+      background: #141614;
+      border: 2px solid var(--stage-hairline);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dbd-card.is-highlight {
+      border-color: var(--brand-gold);
+    }
+
+    .dbd-room-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dbd-input {
+      flex: 1 1 120px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 2px solid var(--stage-hairline);
+      background: #0c0d0c;
+      color: #fff;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .dbd-roster {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #0c0d0c;
+      border: 1.5px solid var(--stage-hairline);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .dbd-player-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #181b18;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .dbd-role-pill {
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .dbd-role-pill.is-hunter { background: var(--brand-red); color: #fff; }
+    .dbd-role-pill.is-surv { background: var(--brand-pine); color: #fff; }
+
+    /* Live 64-Bit Viewport */
+    .dbd-game-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dbd-canvas-box {
+      position: relative;
+      width: 100%;
+      border: 4px solid #0C0D0C;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0a0c10;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+    }
+
+    #dbd-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .dbd-subhud {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #141614;
+      border: 2px solid var(--stage-hairline);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+    }
+
+    .dbd-terror-badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      background: #1f2428;
+      color: #a4b0be;
+    }
+    .dbd-terror-badge.layer-1 { background: #3b2d10; color: #FFD65A; }
+    .dbd-terror-badge.layer-2 { background: #5c2414; color: #FF9D23; }
+    .dbd-terror-badge.layer-3 { background: #8E1E1E; color: #FFFFFF; animation: pulseDanger 0.55s infinite alternate; }
+
+    @keyframes pulseDanger {
+      from { box-shadow: 0 0 0 rgba(234, 82, 82, 0.3); }
+      to { box-shadow: 0 0 14px rgba(234, 82, 82, 0.85); }
+    }
+
+    .dbd-touch-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .dbd-action-btn {
+      font-family: 'Press Start 2P', var(--font-mono);
+      font-size: 0.65rem;
+      padding: 10px 14px;
+      border: 3px solid #0C0D0C;
+      background: var(--brand-gold);
+      color: #0C0D0C;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 #0C0D0C;
+    }
+    .dbd-action-btn.is-red { background: var(--brand-red); color: #fff; }
+    .dbd-action-btn.is-pine { background: var(--brand-pine); color: #fff; }
+    .dbd-action-btn:active { transform: translate(2px, 2px); }
+  </style>
 </head>
 <body class="theme-amber">
   <header class="arcade-topbar">
@@ -20,113 +196,101 @@
 
   <main class="arcade-main">
     <div class="arcade-hud-bar mono-label">
-      <span>PUNTOS: <strong id="mg-live-score">0</strong></span>
-      <span id="mg-live-status">USA ← → O LOS BOTONES</span>
-      <span>TIEMPO: <strong id="mg-live-timer">16s</strong></span>
+      <span>GENERADORES: <strong id="mg-live-score">0 / 5</strong></span>
+      <span id="mg-live-status">ELIGE MODO DE JUEGO (1–3 JUGADORES)</span>
+      <span>TIEMPO: <strong id="mg-live-timer">00:00</strong></span>
     </div>
 
-    <div class="arcade-stage-card" id="arcade-stage"></div>
+    <div class="arcade-stage-card" id="arcade-stage" style="justify-content:flex-start;">
+      <!-- LOBBY VIEW -->
+      <div class="dbd-lobby" id="dbd-lobby-view">
+        <div class="dbd-title-banner">
+          <h2>ESQUIVA A PATO · 64-BIT SURVIVAL</h2>
+          <p class="mono-label" style="color:#e2e7e0;">
+            REPARA 5 GENERADORES EN EL MAPA (ARCADE · CUMPLEAÑOS · GARAJE · ALMACÉN · CUARTO NAVIDEÑO · BIBLIOTECA) Y ESCAPA POR LA SALIDA ACTIVA.
+          </p>
+        </div>
+
+        <div class="dbd-mode-grid">
+          <!-- SOLO VS AI -->
+          <div class="dbd-card is-highlight">
+            <span class="mono-label text-gold">MODO 1 JUGADOR</span>
+            <h3 style="margin:0; font-family:'Barlow Condensed',sans-serif; font-size:1.7rem;">SOLO CONTRA PATO I.A.</h3>
+            <p style="margin:0; font-size:0.9rem; color:var(--stage-muted);">
+              Juega como Superviviente. Pato I.A. patrulla generadores, te persigue, embiste y lanza patos explosivos con música dinámica de 3 capas.
+            </p>
+            <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-solo">JUGAR SOLO (VS I.A.)</button>
+          </div>
+
+          <!-- MULTIPLAYER 2-3 PLAYERS -->
+          <div class="dbd-card">
+            <span class="mono-label text-gold">MODO MULTIJUGADOR (2–3 JUGADORES)</span>
+            <h3 style="margin:0; font-family:'Barlow Condensed',sans-serif; font-size:1.7rem;">SALA CON AMIGOS</h3>
+            <p style="margin:0; font-size:0.9rem; color:var(--stage-muted);">
+              Crea o únete a una sala por código. Pueden jugar todos contra la I.A. o elegir que un jugador sea <strong>EL CAZADOR</strong>.
+            </p>
+            <div class="dbd-room-row">
+              <button type="button" class="arcade-btn arcade-btn-gold" id="btn-create-room">CREAR SALA</button>
+              <input type="text" id="input-room-code" class="dbd-input" maxlength="6" placeholder="CÓDIGO" />
+              <button type="button" class="arcade-btn arcade-btn-outline" id="btn-join-room">UNIRSE</button>
+            </div>
+
+            <div id="room-waiting-box" hidden>
+              <div class="mono-label text-gold" style="margin-bottom:6px;">
+                SALA: <strong id="room-code-display">----</strong> · JUGADORES (<span id="room-count">1</span>/3)
+              </div>
+              <div class="dbd-roster" id="room-roster"></div>
+              <div class="dbd-room-row" style="margin-top:10px;">
+                <button type="button" class="dbd-action-btn is-pine" id="btn-role-surv">SER SUPERVIVIENTE</button>
+                <button type="button" class="dbd-action-btn is-red" id="btn-role-hunter">SER CAZADOR</button>
+              </div>
+              <div class="mono-label" id="room-hunter-info" style="margin-top:8px; color:var(--stage-muted); font-size:0.72rem;">
+                Si nadie elige Cazador, Pato será controlado por la I.A.
+              </div>
+              <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-room" style="width:100%; margin-top:10px;">
+                INICIAR PARTIDA DE SALA
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dbd-subhud" style="justify-content:center; gap:18px;">
+          <span><strong>WASD</strong> CAMINAR</span>
+          <span><strong>SHIFT</strong> CORRER</span>
+          <span><strong>E</strong> REPARAR / ABRIR SALIDA</span>
+          <span><strong>ESPACIO</strong> SKILL CHECK / ATACAR</span>
+          <span><strong>Q</strong> LANZAR (CAZADOR)</span>
+        </div>
+      </div>
+
+      <!-- LIVE GAME VIEW -->
+      <div class="dbd-game-wrap" id="dbd-game-view" hidden>
+        <div class="dbd-canvas-box">
+          <canvas id="dbd-canvas" width="640" height="400"></canvas>
+        </div>
+
+        <div class="dbd-subhud">
+          <span>SALUD / ROL: <strong id="dbd-role-hud">SUPERVIVIENTE · ❤️❤️</strong></span>
+          <span>RADIO DE TERROR: <span class="dbd-terror-badge" id="dbd-terror-badge">SEGURO</span></span>
+          <span>ESTAMINA: <strong id="dbd-stamina-hud">100%</strong></span>
+          <span id="dbd-room-tag">MODO: SOLO</span>
+        </div>
+
+        <div class="dbd-touch-bar">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="dbd-action-btn is-pine" id="btn-act-interact">REPARAR / PUERTA [E]</button>
+            <button type="button" class="dbd-action-btn" id="btn-act-primary">SKILL CHECK / CAZAR [ESPACIO]</button>
+            <button type="button" class="dbd-action-btn is-red" id="btn-act-throw" hidden>LANZAR PATO [Q]</button>
+          </div>
+          <button type="button" class="dbd-action-btn" id="btn-back-lobby">SALIR AL LOBBY</button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="../supabase-config.js?v=9"></script>
-  <script src="./game-shell.js?v=11"></script>
-  <script>
-    (() => {
-      const stage = document.getElementById('arcade-stage');
-      const scoreEl = document.getElementById('mg-live-score');
-      const statusEl = document.getElementById('mg-live-status');
-      const timerEl = document.getElementById('mg-live-timer');
-      let cleanup = null;
-
-      function startGame() {
-        if (cleanup) { cleanup(); cleanup = null; }
-        let px = 45, score = 0, timeLeft = 16;
-        scoreEl.textContent = '0';
-        timerEl.textContent = `${timeLeft}s`;
-        statusEl.textContent = 'USA ← → O LOS BOTONES';
-
-        stage.innerHTML = `
-          <div class="mg-arena" id="dodge-arena" style="height:340px;">
-            <div class="dodge-player" id="dodge-player" style="left:45%;">🎅</div>
-          </div>
-          <div class="dodge-controls">
-            <button type="button" class="arcade-btn arcade-btn-obsidian" id="dodge-left">← IZQUIERDA</button>
-            <button type="button" class="arcade-btn arcade-btn-obsidian" id="dodge-right">DERECHA →</button>
-          </div>
-        `;
-
-        const arena = document.getElementById('dodge-arena');
-        const player = document.getElementById('dodge-player');
-        const move = (dx) => { px = Math.max(4, Math.min(86, px + dx)); player.style.left = `${px}%`; };
-        const keyHandler = (e) => { if (e.key === 'ArrowLeft') move(-10); if (e.key === 'ArrowRight') move(10); };
-        window.addEventListener('keydown', keyHandler);
-        document.getElementById('dodge-left').addEventListener('click', () => move(-12));
-        document.getElementById('dodge-right').addEventListener('click', () => move(12));
-
-        const balls = [];
-        const spawner = setInterval(() => {
-          const b = document.createElement('div');
-          b.className = 'falling-item';
-          b.textContent = Math.random() < 0.4 ? '🦆' : '❄️';
-          const bx = 6 + Math.random() * 84;
-          b.style.left = `${bx}%`;
-          b.style.top = '-30px';
-          arena.appendChild(b);
-          balls.push({ el: b, x: bx, y: -30, speed: 4.8 + Math.random() * 2.6 });
-        }, 460);
-
-        const loop = setInterval(() => {
-          for (let i = balls.length - 1; i >= 0; i--) {
-            const b = balls[i];
-            b.y += b.speed;
-            b.el.style.top = `${b.y}px`;
-            if (b.y > 250 && b.y < 310 && Math.abs(b.x - px) < 11) {
-              b.el.remove();
-              balls.splice(i, 1);
-              score = Math.max(0, score - 25);
-              window.HQTGameShell.playTone(180, 0.14, 'sawtooth', 0.14);
-              scoreEl.textContent = score;
-              continue;
-            }
-            if (b.y > 340) {
-              b.el.remove();
-              balls.splice(i, 1);
-              score += 15;
-              scoreEl.textContent = score;
-            }
-          }
-        }, 30);
-
-        const clock = setInterval(() => {
-          timeLeft -= 1;
-          timerEl.textContent = `${timeLeft}s`;
-          if (timeLeft <= 0) {
-            cleanup();
-            window.HQTGameShell.renderFinishScreen({
-              stage,
-              statusEl,
-              gameKey: 'esquiva',
-              score,
-              message: '¡Sobreviviste a los obstáculos de Pato!',
-              onReplay: startGame
-            });
-          }
-        }, 1000);
-
-        cleanup = () => {
-          window.removeEventListener('keydown', keyHandler);
-          clearInterval(spawner);
-          clearInterval(loop);
-          clearInterval(clock);
-        };
-      }
-
-      document.addEventListener('DOMContentLoaded', async () => {
-        await window.HQTGameShell.initSession();
-        startGame();
-      });
-    })();
-  </script>
+  <script src="../supabase-config.js?v=18"></script>
+  <script src="./game-shell.js?v=18"></script>
+  <script src="./esquiva-dbd.js?v=18"></script>
 </body>
 </html>
