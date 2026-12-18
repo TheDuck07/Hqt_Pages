@@ -3,303 +3,407 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HQT — 04 · ESQUIVA A PATO (64-BIT SURVIVAL)</title>
+  <title>ESQUIVA A PATO — 64-BIT ARCADE SURVIVAL</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon-tree.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css?v=20" />
-  <link rel="stylesheet" href="./game-shell.css?v=20" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=Bungee+Shade&family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./game-shell.css?v=21" />
   <style>
-    .dbd-lobby {
+    /* Pure 100% Full-Screen Dark Retro Arcade — NO navbar, NO festive shell chrome */
+    #arcade-bg-decor,
+    .arcade-stage-holly-tl,
+    .arcade-stage-holly-br {
+      display: none !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
       width: 100%;
+      height: 100%;
+      background: #05060a !important;
+      color: #f4f6fa;
+      overflow: hidden;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+    }
+
+    .esquiva-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      align-items: center;
       background:
-        repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 4px),
-        radial-gradient(circle at top, #240b0e 0%, #090a0d 80%);
-      border: 4px solid #EA5252;
-      border-radius: 8px;
-      padding: 20px;
-      box-shadow: inset 0 0 40px rgba(234, 82, 82, 0.25);
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 4px),
+        radial-gradient(circle at 50% 18%, #1a0c1e 0%, #07080e 65%, #030306 100%);
     }
 
-    .dbd-title-banner {
-      text-align: center;
-      padding: 20px;
-      width: 100%;
-      background: #0b0c10;
-      border: 3px double var(--brand-gold);
-      border-radius: 4px;
-      box-shadow: 6px 6px 0 #000;
+    /* Minimal Corner Utility Controls (Exit + Audio) */
+    .corner-tools {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      z-index: 80;
+      display: flex;
+      gap: 8px;
+      align-items: center;
     }
-
-    .dbd-title-banner h2 {
+    .corner-pill {
       font-family: 'Press Start 2P', monospace;
-      font-size: clamp(1.15rem, 3vw, 2rem);
-      line-height: 1.4;
-      color: var(--brand-gold);
-      text-shadow: 3px 3px 0 #EA5252;
-      margin: 0 0 10px;
+      font-size: 0.56rem;
+      padding: 8px 11px;
+      background: rgba(8, 10, 16, 0.86);
+      color: #FFD65A;
+      border: 2px solid #FFD65A;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .corner-pill:hover { background: #FFD65A; color: #05060a; }
+    .corner-pill.is-exit { border-color: #EA5252; color: #ff8a8a; }
+    .corner-pill.is-exit:hover { background: #EA5252; color: #fff; }
+
+    /* STREET FIGHTER / PAC-MAN ARCADE START SCREEN */
+    .dbd-lobby {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 24px;
+      gap: 20px;
+    }
+
+    .sf-title-wrap {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sf-insert-coin {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      color: #5CE1E6;
+      animation: coinBlink 1s steps(2, start) infinite;
+    }
+    @keyframes coinBlink { 50% { opacity: 0.15; } }
+
+    .sf-arcade-logo {
+      font-family: 'Barlow Condensed', Impact, sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(3.4rem, 9vw, 6.8rem);
+      line-height: 0.88;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #FFF7AE 0%, #FFD65A 36%, #FF7A1A 68%, #D91E18 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 5px 0 #140507) drop-shadow(0 0 26px rgba(255, 122, 26, 0.55));
+      transform: skewX(-7deg);
+      margin: 0;
+    }
+
+    .sf-arcade-sub {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(0.62rem, 1.4vw, 0.82rem);
+      color: #FFD65A;
+      background: #140812;
+      border: 2px solid #EA5252;
+      padding: 7px 16px;
+      letter-spacing: 0.08em;
     }
 
     .dbd-mode-grid {
       width: 100%;
+      max-width: 960px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
     }
 
     .dbd-card {
-      background: #0d0f14;
-      border: 3px solid #3f4552;
-      border-radius: 4px;
-      padding: 18px;
+      background: rgba(11, 13, 22, 0.92);
+      border: 3px solid #2b3248;
+      padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      box-shadow: 5px 5px 0 #000;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.7), inset 0 0 18px rgba(92, 225, 230, 0.06);
     }
-
     .dbd-card.is-highlight {
-      border-color: var(--brand-gold);
+      border-color: #FFD65A;
+      box-shadow: 0 0 28px rgba(255, 214, 90, 0.2), inset 0 0 18px rgba(255, 122, 26, 0.1);
     }
-
-    .dbd-room-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .dbd-input {
-      flex: 1 1 120px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 2px solid var(--stage-hairline);
-      background: #0c0d0c;
+    .dbd-card h3 {
+      margin: 0;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.92rem;
+      line-height: 1.5;
       color: #fff;
-      font-family: var(--font-mono);
+    }
+
+    .arcade-start-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.75rem;
+      padding: 14px 18px;
+      border: 3px solid #FFD65A;
+      background: linear-gradient(180deg, #EA5252 0%, #991b1b 100%);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #3f0909;
+      transition: transform 0.12s ease;
+    }
+    .arcade-start-btn:hover { transform: translateY(-2px); filter: brightness(1.12); }
+    .arcade-start-btn.is-gold {
+      background: linear-gradient(180deg, #FFD65A 0%, #d97706 100%);
+      color: #090a0d;
+      border-color: #fff;
+      box-shadow: 0 4px 0 #78350f;
+    }
+
+    .dbd-room-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .dbd-input {
+      flex: 1 1 110px;
+      padding: 10px 12px;
+      border: 2px solid #5CE1E6;
+      background: #06070c;
+      color: #5CE1E6;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.72rem;
       text-transform: uppercase;
-      letter-spacing: 0.12em;
     }
 
     .dbd-roster {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      background: #0c0d0c;
-      border: 1.5px solid var(--stage-hairline);
-      border-radius: 10px;
-      padding: 12px;
+      gap: 6px;
+      background: #06070c;
+      border: 2px solid #2b3248;
+      padding: 10px;
     }
-
     .dbd-player-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      padding: 6px 10px;
-      background: #181b18;
-      border-radius: 6px;
-      font-family: var(--font-mono);
+      font-family: 'DM Mono', monospace;
       font-size: 0.78rem;
+      padding: 5px 8px;
+      background: #121521;
     }
+    .dbd-role-pill { padding: 3px 8px; font-size: 0.68rem; font-weight: 700; }
+    .dbd-role-pill.is-hunter { background: #EA5252; color: #fff; }
+    .dbd-role-pill.is-surv { background: #16a34a; color: #fff; }
 
-    .dbd-role-pill {
-      padding: 3px 8px;
-      border-radius: 4px;
-      font-size: 0.7rem;
-      font-weight: 700;
-    }
-    .dbd-role-pill.is-hunter { background: var(--brand-red); color: #fff; }
-    .dbd-role-pill.is-surv { background: var(--brand-pine); color: #fff; }
-
-    /* Live 64-Bit Viewport */
-    .dbd-game-wrap {
-      width: 100%;
+    .controls-strip {
       display: flex;
-      flex-direction: column;
-      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      background: rgba(8, 10, 16, 0.85);
+      border: 1px solid #2b3248;
+      padding: 9px 18px;
     }
+    .controls-strip strong { color: #FFD65A; }
 
-    .dbd-canvas-box {
-      position: relative;
-      width: 100%;
-      border: 4px solid #0C0D0C;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #0a0c10;
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+    /* 100% FULL-SCREEN GAMEPLAY VIEWPORT */
+    .dbd-game-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #05060a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
+    .dbd-game-wrap[hidden] { display: none !important; }
 
     #dbd-canvas {
-      width: 100%;
-      height: auto;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
       display: block;
       image-rendering: pixelated;
     }
 
-    .dbd-subhud {
-      width: 100%;
+    .hud-overlay-top {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      right: 210px;
+      z-index: 60;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      background: #141614;
-      border: 2px solid var(--stage-hairline);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
+      gap: 8px;
+      align-items: center;
+      pointer-events: none;
     }
+    .hud-chip {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.74rem;
+      background: rgba(6, 8, 14, 0.84);
+      border: 2px solid #2b3248;
+      padding: 6px 12px;
+      color: #f4f6fa;
+    }
+    .hud-chip strong { color: #FFD65A; }
+    .hud-chip.is-status { border-color: #FFD65A; color: #FFD65A; }
 
     .dbd-terror-badge {
-      padding: 4px 10px;
-      border-radius: 6px;
+      padding: 3px 8px;
       font-weight: 700;
-      background: #1f2428;
-      color: #a4b0be;
+      background: #1e2433;
+      color: #94a3b8;
     }
-    .dbd-terror-badge.layer-1 { background: #3b2d10; color: #FFD65A; }
-    .dbd-terror-badge.layer-2 { background: #5c2414; color: #FF9D23; }
-    .dbd-terror-badge.layer-3 { background: #8E1E1E; color: #FFFFFF; animation: pulseDanger 0.55s infinite alternate; }
-
+    .dbd-terror-badge.layer-1 { background: #422006; color: #FFD65A; }
+    .dbd-terror-badge.layer-2 { background: #7c2d12; color: #FF9D23; }
+    .dbd-terror-badge.layer-3 { background: #991b1b; color: #fff; animation: pulseDanger 0.5s infinite alternate; }
     @keyframes pulseDanger {
-      from { box-shadow: 0 0 0 rgba(234, 82, 82, 0.3); }
-      to { box-shadow: 0 0 14px rgba(234, 82, 82, 0.85); }
+      from { box-shadow: 0 0 0 rgba(234,82,82,0.3); }
+      to { box-shadow: 0 0 14px rgba(234,82,82,0.9); }
     }
 
-    .dbd-touch-bar {
-      width: 100%;
+    .hud-overlay-bottom {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 60;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
+      pointer-events: none;
     }
+    .hud-overlay-bottom button { pointer-events: auto; }
 
     .dbd-action-btn {
-      font-family: 'Press Start 2P', var(--font-mono);
-      font-size: 0.65rem;
-      padding: 10px 14px;
-      border: 3px solid #0C0D0C;
-      background: var(--brand-gold);
-      color: #0C0D0C;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.6rem;
+      padding: 10px 13px;
+      border: 2px solid #FFD65A;
+      background: rgba(10, 12, 18, 0.9);
+      color: #FFD65A;
       cursor: pointer;
-      box-shadow: 3px 3px 0 #0C0D0C;
     }
-    .dbd-action-btn.is-red { background: var(--brand-red); color: #fff; }
-    .dbd-action-btn.is-pine { background: var(--brand-pine); color: #fff; }
-    .dbd-action-btn:active { transform: translate(2px, 2px); }
+    .dbd-action-btn.is-red { border-color: #EA5252; color: #ff8a8a; }
+    .dbd-action-btn.is-pine { border-color: #4DFF88; color: #4DFF88; }
+    .dbd-action-btn:active { transform: scale(0.96); }
+
+    /* Center Finish Overlay */
+    #arcade-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
   </style>
 </head>
-<body class="theme-amber">
-  <header class="arcade-topbar">
-    <a href="../index.html#minijuegos" class="arcade-back-btn">← VOLVER A NAVIDAD</a>
-    <div class="arcade-brand-title">04 · ESQUIVA A PATO</div>
-    <span class="arcade-user-pill" id="arcade-user-pill">INVITADO</span>
-  </header>
+<body>
+  <div class="corner-tools">
+    <button type="button" class="corner-pill" id="btn-esquiva-mute">AUDIO: ON</button>
+    <a href="../index.html#minijuegos" class="corner-pill is-exit">← SALIR</a>
+  </div>
 
-  <main class="arcade-main">
-    <div class="arcade-hud-bar mono-label">
-      <span>GENERADORES: <strong id="mg-live-score">0 / 5</strong></span>
-      <span id="mg-live-status">ELIGE MODO DE JUEGO (1–3 JUGADORES)</span>
-      <span>TIEMPO: <strong id="mg-live-timer">00:00</strong></span>
-    </div>
+  <div class="esquiva-fullscreen" id="arcade-stage">
+    <!-- LOBBY VIEW (STREET FIGHTER / PAC-MAN RETRO ARCADE) -->
+    <div class="dbd-lobby" id="dbd-lobby-view">
+      <div class="sf-title-wrap">
+        <div class="sf-insert-coin">★ INSERT COIN · 1–3 PLAYERS · 64-BIT EDITION ★</div>
+        <h1 class="sf-arcade-logo">ESQUIVA A PATO</h1>
+        <div class="sf-arcade-sub">REPARA 5 GENERADORES · ESCAPA POR LA SALIDA ACTIVA</div>
+      </div>
 
-    <div class="arcade-stage-card" id="arcade-stage" style="justify-content:flex-start;">
-      <!-- LOBBY VIEW -->
-      <div class="dbd-lobby" id="dbd-lobby-view">
-        <div class="dbd-title-banner">
-          <h2>ESQUIVA A PATO · 64-BIT SURVIVAL</h2>
-          <p class="mono-label" style="color:#e2e7e0;">
-            REPARA 5 GENERADORES EN EL MAPA (ARCADE · CUMPLEAÑOS · GARAJE · ALMACÉN · CUARTO NAVIDEÑO · BIBLIOTECA) Y ESCAPA POR LA SALIDA ACTIVA.
+      <div class="dbd-mode-grid">
+        <div class="dbd-card is-highlight">
+          <span class="mono-label" style="color:#FFD65A;">1P ARCADE MODE</span>
+          <h3>SOLO CONTRA PATO I.A.</h3>
+          <p style="margin:0; font-size:0.88rem; color:#94a3b8;">
+            Explora Arcade, Cumpleaños, Garaje, Almacén, Cuarto Navideño y Biblioteca. Sobrevive a Pato Cazador I.A. con música dinámica de 3 capas.
           </p>
+          <button type="button" class="arcade-start-btn is-gold" id="btn-start-solo">▶ START 1 PLAYER</button>
         </div>
 
-        <div class="dbd-mode-grid">
-          <!-- SOLO VS AI -->
-          <div class="dbd-card is-highlight">
-            <span class="mono-label text-gold">MODO 1 JUGADOR</span>
-            <h3 style="margin:0; font-family:'Barlow Condensed',sans-serif; font-size:1.7rem;">SOLO CONTRA PATO I.A.</h3>
-            <p style="margin:0; font-size:0.9rem; color:var(--stage-muted);">
-              Juega como Superviviente. Pato I.A. patrulla generadores, te persigue, embiste y lanza patos explosivos con música dinámica de 3 capas.
-            </p>
-            <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-solo">JUGAR SOLO (VS I.A.)</button>
+        <div class="dbd-card">
+          <span class="mono-label" style="color:#5CE1E6;">2–3P VERSUS / CO-OP</span>
+          <h3>SALA MULTIJUGADOR</h3>
+          <p style="margin:0; font-size:0.88rem; color:#94a3b8;">
+            Juega con amigos por código. Pueden cooperar contra la I.A. o elegir que un jugador sea <strong>EL CAZADOR</strong>.
+          </p>
+          <div class="dbd-room-row">
+            <button type="button" class="arcade-start-btn" id="btn-create-room">CREAR SALA</button>
+            <input type="text" id="input-room-code" class="dbd-input" maxlength="6" placeholder="CÓDIGO" />
+            <button type="button" class="dbd-action-btn" id="btn-join-room">UNIRSE</button>
           </div>
 
-          <!-- MULTIPLAYER 2-3 PLAYERS -->
-          <div class="dbd-card">
-            <span class="mono-label text-gold">MODO MULTIJUGADOR (2–3 JUGADORES)</span>
-            <h3 style="margin:0; font-family:'Barlow Condensed',sans-serif; font-size:1.7rem;">SALA CON AMIGOS</h3>
-            <p style="margin:0; font-size:0.9rem; color:var(--stage-muted);">
-              Crea o únete a una sala por código. Pueden jugar todos contra la I.A. o elegir que un jugador sea <strong>EL CAZADOR</strong>.
-            </p>
-            <div class="dbd-room-row">
-              <button type="button" class="arcade-btn arcade-btn-gold" id="btn-create-room">CREAR SALA</button>
-              <input type="text" id="input-room-code" class="dbd-input" maxlength="6" placeholder="CÓDIGO" />
-              <button type="button" class="arcade-btn arcade-btn-outline" id="btn-join-room">UNIRSE</button>
+          <div id="room-waiting-box" hidden>
+            <div class="mono-label" style="color:#FFD65A; margin-bottom:6px;">
+              SALA: <strong id="room-code-display">----</strong> · JUGADORES (<span id="room-count">1</span>/3)
             </div>
-
-            <div id="room-waiting-box" hidden>
-              <div class="mono-label text-gold" style="margin-bottom:6px;">
-                SALA: <strong id="room-code-display">----</strong> · JUGADORES (<span id="room-count">1</span>/3)
-              </div>
-              <div class="dbd-roster" id="room-roster"></div>
-              <div class="dbd-room-row" style="margin-top:10px;">
-                <button type="button" class="dbd-action-btn is-pine" id="btn-role-surv">SER SUPERVIVIENTE</button>
-                <button type="button" class="dbd-action-btn is-red" id="btn-role-hunter">SER CAZADOR</button>
-              </div>
-              <div class="mono-label" id="room-hunter-info" style="margin-top:8px; color:var(--stage-muted); font-size:0.72rem;">
-                Si nadie elige Cazador, Pato será controlado por la I.A.
-              </div>
-              <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-room" style="width:100%; margin-top:10px;">
-                INICIAR PARTIDA DE SALA
-              </button>
+            <div class="dbd-roster" id="room-roster"></div>
+            <div class="dbd-room-row" style="margin-top:8px;">
+              <button type="button" class="dbd-action-btn is-pine" id="btn-role-surv">SUPERVIVIENTE</button>
+              <button type="button" class="dbd-action-btn is-red" id="btn-role-hunter">SER CAZADOR</button>
             </div>
+            <div class="mono-label" id="room-hunter-info" style="margin-top:6px; color:#94a3b8; font-size:0.7rem;">
+              Si nadie elige Cazador, Pato será I.A.
+            </div>
+            <button type="button" class="arcade-start-btn is-gold" id="btn-start-room" style="width:100%; margin-top:8px;">
+              ▶ INICIAR PARTIDA
+            </button>
           </div>
-        </div>
-
-        <div class="dbd-subhud" style="justify-content:center; gap:18px;">
-          <span><strong>WASD</strong> CAMINAR</span>
-          <span><strong>SHIFT</strong> CORRER</span>
-          <span><strong>E</strong> REPARAR / ABRIR SALIDA</span>
-          <span><strong>ESPACIO</strong> SKILL CHECK / ATACAR</span>
-          <span><strong>Q</strong> LANZAR (CAZADOR)</span>
         </div>
       </div>
 
-      <!-- LIVE GAME VIEW -->
-      <div class="dbd-game-wrap" id="dbd-game-view" hidden>
-        <div class="dbd-canvas-box">
-          <canvas id="dbd-canvas" width="640" height="400"></canvas>
-        </div>
-
-        <div class="dbd-subhud">
-          <span>SALUD / ROL: <strong id="dbd-role-hud">SUPERVIVIENTE · ❤️❤️</strong></span>
-          <span>RADIO DE TERROR: <span class="dbd-terror-badge" id="dbd-terror-badge">SEGURO</span></span>
-          <span>ESTAMINA: <strong id="dbd-stamina-hud">100%</strong></span>
-          <span id="dbd-room-tag">MODO: SOLO</span>
-        </div>
-
-        <div class="dbd-touch-bar">
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="dbd-action-btn is-pine" id="btn-act-interact">REPARAR / PUERTA [E]</button>
-            <button type="button" class="dbd-action-btn" id="btn-act-primary">SKILL CHECK / CAZAR [ESPACIO]</button>
-            <button type="button" class="dbd-action-btn is-red" id="btn-act-throw" hidden>LANZAR PATO [Q]</button>
-          </div>
-          <button type="button" class="dbd-action-btn" id="btn-back-lobby">SALIR AL LOBBY</button>
-        </div>
+      <div class="controls-strip">
+        <span><strong>WASD</strong> CAMINAR</span>
+        <span><strong>SHIFT</strong> CORRER</span>
+        <span><strong>E</strong> REPARAR / SALIDA</span>
+        <span><strong>ESPACIO</strong> SKILL CHECK / ATACAR</span>
+        <span><strong>Q</strong> LANZAR (CAZADOR)</span>
       </div>
     </div>
-  </main>
+
+    <!-- 100% FULL-SCREEN GAMEPLAY VIEWPORT -->
+    <div class="dbd-game-wrap" id="dbd-game-view" hidden>
+      <canvas id="dbd-canvas" width="800" height="450"></canvas>
+
+      <div class="hud-overlay-top">
+        <span class="hud-chip">GENS: <strong id="mg-live-score">0 / 5</strong></span>
+        <span class="hud-chip is-status" id="mg-live-status">REPARA 5 GENERADORES [E]</span>
+        <span class="hud-chip">TIEMPO: <strong id="mg-live-timer">00:00</strong></span>
+        <span class="hud-chip" id="dbd-role-hud">SUPERVIVIENTE · ❤️❤️</span>
+        <span class="hud-chip">TERROR: <span class="dbd-terror-badge" id="dbd-terror-badge">SEGURO</span></span>
+        <span class="hud-chip">ESTAMINA: <strong id="dbd-stamina-hud">100%</strong></span>
+        <span class="hud-chip" id="dbd-room-tag" hidden>SOLO</span>
+      </div>
+
+      <div class="hud-overlay-bottom">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="dbd-action-btn is-pine" id="btn-act-interact">REPARAR / PUERTA [E]</button>
+          <button type="button" class="dbd-action-btn" id="btn-act-primary">SKILL CHECK / CAZAR [ESPACIO]</button>
+          <button type="button" class="dbd-action-btn is-red" id="btn-act-throw" hidden>LANZAR PATO [Q]</button>
+        </div>
+        <button type="button" class="dbd-action-btn is-red" id="btn-back-lobby">MENÚ</button>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="../supabase-config.js?v=20"></script>
-  <script src="./game-shell.js?v=20"></script>
-  <script src="./esquiva-dbd.js?v=20"></script>
+  <script src="../supabase-config.js?v=21"></script>
+  <script src="./game-shell.js?v=21"></script>
+  <script src="./esquiva-dbd.js?v=21"></script>
 </body>
 </html>

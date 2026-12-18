@@ -8,8 +8,64 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css?v=20" />
-  <link rel="stylesheet" href="./game-shell.css?v=20" />
+  <link rel="stylesheet" href="../styles.css?v=21" />
+  <link rel="stylesheet" href="./game-shell.css?v=21" />
+  <style>
+    /* Full-Screen WarioWare Stage Expansion */
+    #arcade-stage {
+      padding: 14px;
+    }
+    .wario-frame {
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: calc(100vh - 205px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 26px 28px;
+      gap: 20px;
+    }
+    .wario-command-banner {
+      font-size: clamp(1.8rem, 4.2vw, 3.1rem) !important;
+      padding: 16px 24px !important;
+    }
+    .wario-micro-body {
+      flex: 1 1 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+    }
+    .wario-trivia-q {
+      font-size: clamp(1.5rem, 3.2vw, 2.35rem) !important;
+      max-width: 980px;
+      line-height: 1.2;
+    }
+    .wario-opts-grid {
+      width: 100%;
+      max-width: 1040px;
+      gap: 16px !important;
+    }
+    .wario-opt-btn {
+      font-size: clamp(1.15rem, 2vw, 1.55rem) !important;
+      padding: 22px 20px !important;
+      min-height: 76px;
+    }
+    .wario-intro-screen {
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: calc(100vh - 205px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .wario-count-num { font-size: clamp(6rem, 18vw, 12rem) !important; }
+    .wario-shout-banner { font-size: clamp(3rem, 9vw, 6.2rem) !important; }
+    .wario-fuse-bar { height: 20px !important; }
+  </style>
 </head>
 <body class="theme-red">
   <header class="arcade-topbar">

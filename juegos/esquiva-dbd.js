@@ -15,8 +15,8 @@
 (() => {
   const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
 
-  const VIEW_W = 640;
-  const VIEW_H = 400;
+  const VIEW_W = 800;
+  const VIEW_H = 450;
   const WORLD_W = 2400;
   const WORLD_H = 1440;
   const GENS_NEEDED = 5;
@@ -491,7 +491,7 @@
     hunter.attackTimer = 18;
     hunter.attackCd = 42;
     hunter.anim = 'hunt';
-    window.HQTGameShell.playSfx('Acercamiento.mp3', 0.45);
+    window.HQTGameShell.playSfx('Explosion.mp3', 0.48);
 
     // Forward lunge burst
     const lungeX = hunter.facing * 22;
@@ -533,8 +533,8 @@
     if (s.hurtTimer > 0 || s.hp <= 0 || s.escaped) return;
     s.hp = Math.max(0, s.hp - 1);
     s.hurtTimer = 95; // 1.5s invulnerability + speed burst
-    spawnParticles(s.x, s.y, '#EA5252', 14);
-    window.HQTGameShell.playSfx(s.hp === 0 ? 'dead.mp3' : 'atrapado.mp3', 0.55);
+    spawnParticles(s.x, s.y, '#EA5252', 16);
+    window.HQTGameShell.playSfx('Explosion.mp3', 0.55);
 
     if (state.mode === 'room' && state.roomChannel) {
       state.roomChannel.send({ type: 'broadcast', event: 'hit', payload: { targetId: s.id, hp: s.hp } });
@@ -703,11 +703,92 @@
   }
 
   /* =========================================================
-     AI HUNTER (PATROL + CHASE + LUNGE + THROW DUCK)
+     AI HUNTER (WAYPOINT BFS PATHFINDING + CHASE + LUNGE + THROW)
   ========================================================= */
+  const NAV_NODES = [
+    // Central Hallway Spine (0..6)
+    { x: 1200, y: 175, adj: [1] },
+    { x: 1200, y: 310, adj: [0, 2, 7, 17] },
+    { x: 1200, y: 515, adj: [1, 3] },
+    { x: 1200, y: 725, adj: [2, 4, 11, 21] },
+    { x: 1200, y: 930, adj: [3, 5] },
+    { x: 1200, y: 1140, adj: [4, 6, 15, 25] },
+    { x: 1200, y: 1280, adj: [5] },
+    // Left Rooms & Doorways (7..16)
+    { x: 860, y: 310, adj: [1, 8, 11] },
+    { x: 740, y: 310, adj: [7, 9] },
+    { x: 440, y: 455, adj: [8, 10] },
+    { x: 440, y: 560, adj: [9, 12] },
+    { x: 860, y: 725, adj: [3, 7, 12, 15] },
+    { x: 740, y: 725, adj: [11, 10, 13] },
+    { x: 440, y: 880, adj: [12, 14] },
+    { x: 440, y: 980, adj: [13, 16] },
+    { x: 860, y: 1140, adj: [5, 11, 16] },
+    { x: 740, y: 1140, adj: [15, 14] },
+    // Right Rooms & Doorways (17..26)
+    { x: 1540, y: 310, adj: [1, 18, 21] },
+    { x: 1660, y: 310, adj: [17, 19] },
+    { x: 1960, y: 455, adj: [18, 20] },
+    { x: 1960, y: 560, adj: [19, 22] },
+    { x: 1540, y: 725, adj: [3, 17, 22, 25] },
+    { x: 1660, y: 725, adj: [21, 20, 23] },
+    { x: 1960, y: 880, adj: [22, 24] },
+    { x: 1960, y: 980, adj: [23, 26] },
+    { x: 1540, y: 1140, adj: [5, 21, 26] },
+    { x: 1660, y: 1140, adj: [25, 24] }
+  ];
+
+  function hasClearLine(x1, y1, x2, y2) {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.max(1, Math.ceil(dist / 18));
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const px = x1 + (x2 - x1) * t;
+      const py = y1 + (y2 - y1) * t;
+      for (const o of OBSTACLES) {
+        if (circleHitsRect(px, py, 14, o)) return false;
+      }
+    }
+    return true;
+  }
+
+  function nearestNavNode(x, y) {
+    let best = 0;
+    let bestD = Infinity;
+    for (let i = 0; i < NAV_NODES.length; i++) {
+      const d = Math.hypot(NAV_NODES[i].x - x, NAV_NODES[i].y - y);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+
+  function getNextPathPoint(fromX, fromY, toX, toY) {
+    if (hasClearLine(fromX, fromY, toX, toY)) return { x: toX, y: toY };
+    const startIdx = nearestNavNode(fromX, fromY);
+    const goalIdx = nearestNavNode(toX, toY);
+    if (startIdx === goalIdx) return { x: toX, y: toY };
+
+    const visited = new Set([startIdx]);
+    const queue = [[startIdx]];
+    while (queue.length) {
+      const path = queue.shift();
+      const cur = path[path.length - 1];
+      if (cur === goalIdx) {
+        const nextIdx = path.length > 1 ? path[1] : path[0];
+        return { x: NAV_NODES[nextIdx].x, y: NAV_NODES[nextIdx].y };
+      }
+      for (const nxt of NAV_NODES[cur].adj) {
+        if (!visited.has(nxt)) {
+          visited.add(nxt);
+          queue.push([...path, nxt]);
+        }
+      }
+    }
+    return { x: NAV_NODES[startIdx].x, y: NAV_NODES[startIdx].y };
+  }
+
   function updateAIHunter() {
     if (!state.useAIHunter || !state.aiHunter) return;
-    // In multiplayer room, only host runs AI hunter and broadcasts its position
     if (state.mode === 'room' && !state.isHost) return;
 
     const h = state.aiHunter;
@@ -724,45 +805,63 @@
       if (d < bestDist) { bestDist = d; closest = s; }
     });
 
-    let tx = h.aiTargetX;
-    let ty = h.aiTargetY;
+    let goalX = 1200;
+    let goalY = 725;
     let chasing = false;
 
-    if (closest && bestDist < 460) {
+    if (closest && bestDist < 520) {
       chasing = true;
-      tx = closest.x;
-      ty = closest.y;
+      goalX = closest.x;
+      goalY = closest.y;
     } else if (state.noiseAlert && state.noiseAlert.timer > 0) {
       chasing = true;
-      tx = state.noiseAlert.x;
-      ty = state.noiseAlert.y;
+      goalX = state.noiseAlert.x;
+      goalY = state.noiseAlert.y;
     } else {
-      // Patrol uncompleted generators
-      const pending = state.generators.filter((g) => !g.done);
-      const patrolList = pending.length ? pending : EXIT_GATES.map((e) => ({ x: e.switchX, y: e.switchY }));
-      const pt = patrolList[h.aiPatrolIdx % patrolList.length];
-      tx = pt.x;
-      ty = pt.y;
-      if (Math.hypot(tx - h.x, ty - h.y) < 55) {
-        h.aiPatrolIdx = (h.aiPatrolIdx + 1) % patrolList.length;
+      // Patrol across all rooms & uncompleted generators
+      const patrolPts = [
+        { x: 740, y: 310 },  // Arcade
+        { x: 1660, y: 310 }, // Almacén
+        { x: 1660, y: 725 }, // Cuarto Navideño
+        { x: 740, y: 725 },  // Cumpleaños
+        { x: 740, y: 1140 }, // Garaje
+        { x: 1660, y: 1140 } // Biblioteca
+      ];
+      const pt = patrolPts[h.aiPatrolIdx % patrolPts.length];
+      goalX = pt.x;
+      goalY = pt.y;
+      if (Math.hypot(goalX - h.x, goalY - h.y) < 60) {
+        h.aiPatrolIdx = (h.aiPatrolIdx + 1) % patrolPts.length;
       }
     }
 
-    const dx = tx - h.x;
-    const dy = ty - h.y;
+    const wp = getNextPathPoint(h.x, h.y, goalX, goalY);
+    const dx = wp.x - h.x;
+    const dy = wp.y - h.y;
     const dist = Math.hypot(dx, dy) || 1;
-    const spd = chasing ? 2.65 : 1.95;
+    const spd = chasing ? 2.65 : 2.1;
 
-    // Smart obstacle steering
     const prevX = h.x;
     const prevY = h.y;
-    moveWithSlide(h, (dx / dist) * spd, (dy / dist) * spd, 16);
-    if (Math.hypot(h.x - prevX, h.y - prevY) < 0.4) {
-      // Nudge perpendicular around corner
-      moveWithSlide(h, (-dy / dist) * spd * 1.2, (dx / dist) * spd * 1.2, 16);
+    moveWithSlide(h, (dx / dist) * spd, (dy / dist) * spd, 15);
+    const moved = Math.hypot(h.x - prevX, h.y - prevY);
+
+    // Anti-stuck safeguard: if cornered, step toward nearest hallway node
+    if (moved < 0.35) {
+      h.stuckTicks = (h.stuckTicks || 0) + 1;
+      moveWithSlide(h, (-dy / dist) * spd * 1.4, (dx / dist) * spd * 1.4, 15);
+      if (h.stuckTicks > 24) {
+        const safe = NAV_NODES[nearestNavNode(h.x, h.y)];
+        h.x += (safe.x - h.x) * 0.25;
+        h.y += (safe.y - h.y) * 0.25;
+        h.stuckTicks = 0;
+        h.aiPatrolIdx = (h.aiPatrolIdx + 1) % 6;
+      }
+    } else {
+      h.stuckTicks = 0;
     }
 
-    if (Math.abs(dx) > 2) h.facing = dx >= 0 ? 1 : -1;
+    if (Math.abs(dx) > 1.5) h.facing = dx >= 0 ? 1 : -1;
     if (h.attackTimer <= 0 && h.throwTimer <= 0) {
       h.anim = chasing ? 'run' : 'walk';
     }
@@ -770,7 +869,7 @@
     // Attack or Throw!
     if (closest && bestDist < 54 && h.attackCd <= 0) {
       performHunterAttack(h);
-    } else if (closest && bestDist > 120 && bestDist < 340 && h.throwCd <= 0 && Math.random() < 0.025) {
+    } else if (closest && bestDist > 120 && bestDist < 340 && h.throwCd <= 0 && hasClearLine(h.x, h.y, closest.x, closest.y) && Math.random() < 0.03) {
       performHunterThrow(h, Math.atan2(closest.y - h.y, closest.x - h.x));
     }
   }
@@ -1650,6 +1749,15 @@
   document.addEventListener('DOMContentLoaded', async () => {
     const sess = await window.HQTGameShell.initSession();
     state.myName = (sess && sess.userProfile && sess.userProfile.username) || 'JUGADOR';
+
+    const muteBtn = document.getElementById('btn-esquiva-mute');
+    if (muteBtn) {
+      muteBtn.addEventListener('click', () => {
+        const nextMuted = !window.HQTGameShell.isMuted();
+        window.HQTGameShell.setMuted(nextMuted);
+        muteBtn.textContent = nextMuted ? 'AUDIO: OFF' : 'AUDIO: ON';
+      });
+    }
 
     document.getElementById('btn-start-solo').addEventListener('click', () => {
       startMatch({
