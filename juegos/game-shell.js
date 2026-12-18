@@ -9,8 +9,91 @@ window.HQTGameShell = (() => {
   let authUser = null;
   let userProfile = null;
   let audioCtx = null;
+  let bgmAudio = null;
+  let currentBgmName = '';
+  let pendingBgm = null;
+  let audioMuted = false;
+
+  function isMuted() {
+    return audioMuted;
+  }
+
+  function updateAudioButton() {
+    const btn = document.getElementById('arcade-audio-toggle');
+    if (!btn) return;
+    btn.textContent = audioMuted ? 'AUDIO: OFF' : 'AUDIO: ON';
+    btn.style.opacity = audioMuted ? '0.65' : '1';
+  }
+
+  function setMuted(flag) {
+    audioMuted = !!flag;
+    if (bgmAudio) {
+      bgmAudio.muted = audioMuted;
+      if (!audioMuted && bgmAudio.paused && currentBgmName) {
+        bgmAudio.play().catch(() => {});
+      }
+    }
+    updateAudioButton();
+  }
+
+  function playSfx(filename, vol = 0.55) {
+    if (audioMuted || !filename) return null;
+    try {
+      const a = new Audio(`../assets/effects/${encodeURIComponent(filename)}`);
+      a.volume = Math.max(0, Math.min(1, vol));
+      a.play().catch(() => {});
+      return a;
+    } catch {
+      return null;
+    }
+  }
+
+  function playBgm(filename, vol = 0.34, loop = true) {
+    if (!filename) return;
+    if (bgmAudio && currentBgmName === filename) {
+      bgmAudio.volume = Math.max(0, Math.min(1, vol));
+      bgmAudio.muted = audioMuted;
+      if (bgmAudio.paused && !audioMuted) {
+        bgmAudio.play().catch(() => { pendingBgm = { filename, vol, loop }; });
+      }
+      return;
+    }
+    stopBgm();
+    currentBgmName = filename;
+    bgmAudio = new Audio(`../assets/sound_musics/${encodeURIComponent(filename)}`);
+    bgmAudio.loop = loop;
+    bgmAudio.volume = Math.max(0, Math.min(1, vol));
+    bgmAudio.muted = audioMuted;
+    bgmAudio.play().catch(() => {
+      pendingBgm = { filename, vol, loop };
+    });
+  }
+
+  function stopBgm() {
+    pendingBgm = null;
+    currentBgmName = '';
+    if (bgmAudio) {
+      try {
+        bgmAudio.pause();
+        bgmAudio.currentTime = 0;
+      } catch { /* ignore */ }
+      bgmAudio = null;
+    }
+  }
+
+  function unlockPendingBgm() {
+    if (!pendingBgm || audioMuted) return;
+    const p = pendingBgm;
+    pendingBgm = null;
+    if (bgmAudio && currentBgmName === p.filename && bgmAudio.paused) {
+      bgmAudio.play().catch(() => {});
+    }
+  }
+  window.addEventListener('pointerdown', unlockPendingBgm, { passive: true });
+  window.addEventListener('keydown', unlockPendingBgm, { passive: true });
 
   function playTone(freq, duration = 0.14, type = 'triangle', vol = 0.15) {
+    if (audioMuted) return;
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx || !freq) return;
     if (!audioCtx) audioCtx = new Ctx();
@@ -28,10 +111,8 @@ window.HQTGameShell = (() => {
   }
 
   function playWinFanfare() {
-    playTone(523.25, 0.12, 'triangle', 0.16);
-    setTimeout(() => playTone(659.25, 0.12, 'triangle', 0.16), 90);
-    setTimeout(() => playTone(783.99, 0.14, 'triangle', 0.18), 180);
-    setTimeout(() => playTone(1046.5, 0.28, 'sine', 0.2), 270);
+    if (audioMuted) return;
+    playSfx('Win_2.mp3', 0.55);
   }
 
   function loadLocalPrefs() {
@@ -61,6 +142,18 @@ window.HQTGameShell = (() => {
       </div>
     `;
     document.body.prepend(decor);
+
+    const topbar = document.querySelector('.arcade-topbar');
+    if (topbar && !document.getElementById('arcade-audio-toggle')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'arcade-audio-toggle';
+      btn.className = 'arcade-back-btn';
+      btn.style.cursor = 'pointer';
+      btn.textContent = 'AUDIO: ON';
+      btn.addEventListener('click', () => setMuted(!audioMuted));
+      topbar.appendChild(btn);
+    }
 
     const card = document.getElementById('arcade-stage');
     if (card && !card.querySelector('.arcade-stage-holly-tl')) {
@@ -173,6 +266,11 @@ window.HQTGameShell = (() => {
   return {
     initSession,
     playTone,
+    playSfx,
+    playBgm,
+    stopBgm,
+    setMuted,
+    isMuted,
     playWinFanfare,
     getBestScore,
     getIslandItems,

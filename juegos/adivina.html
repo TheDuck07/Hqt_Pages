@@ -247,7 +247,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js?v=12"></script>
-  <script src="./game-shell.js?v=12"></script>
+  <script src="./game-shell.js?v=17"></script>
   <script>
     (() => {
       'use strict';
@@ -474,10 +474,10 @@
             totalScore += pts;
             scoreEl.textContent = totalScore;
             attemptsLog[attemptIdx] = { type: 'is-correct', text: `✓ ${guess}` };
-            window.HQTGameShell.playWinFanfare();
+            window.HQTGameShell.playSfx('Win_2.mp3', 0.55);
             renderReveal(true, pts);
           } else {
-            window.HQTGameShell.playTone(210, 0.14, 'sawtooth', 0.14);
+            window.HQTGameShell.playSfx('Error.mp3', 0.55);
             attemptsLog[attemptIdx] = { type: 'is-wrong', text: `✕ ${guess}` };
             attemptIdx += 1;
             if (attemptIdx >= STEPS_SEC.length) renderReveal(false, 0);
@@ -487,6 +487,7 @@
 
         document.getElementById('btn-heardle-skip').addEventListener('click', () => {
           stopClip();
+          window.HQTGameShell.playSfx('seleccion.mp3', 0.45);
           attemptsLog[attemptIdx] = { type: 'is-skip', text: '⏭ SALTADO' };
           attemptIdx += 1;
           if (attemptIdx >= STEPS_SEC.length) renderReveal(false, 0);

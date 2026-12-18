@@ -46,22 +46,23 @@ window.launchRapidosPeroTonotos = function launchRapidosPeroTonotos({
     activeTimers = [];
   }
 
-  function playAlarmRing() {
-    for (let i = 0; i < 6; i++) {
-      setTimeoutSafe(() => {
-        playTone(i % 2 === 0 ? 1180 : 940, 0.07, 'square', 0.13);
-      }, i * 85);
+  function playSfx(name, vol = 0.55) {
+    if (window.HQTGameShell && window.HQTGameShell.playSfx) {
+      window.HQTGameShell.playSfx(name, vol);
     }
   }
 
+  function playAlarmRing() {
+    playSfx('Alert.mp3', 0.65);
+    setTimeoutSafe(() => playSfx('aviso.mp3', 0.6), 240);
+  }
+
   function playWinSfx() {
-    playTone(587.33, 0.08, 'triangle', 0.16);
-    setTimeoutSafe(() => playTone(880, 0.15, 'triangle', 0.18), 75);
+    playSfx('Confirmado.mp3', 0.65);
   }
 
   function playFailSfx() {
-    playTone(230, 0.13, 'sawtooth', 0.16);
-    setTimeoutSafe(() => playTone(155, 0.22, 'sawtooth', 0.18), 110);
+    playSfx('Error.mp3', 0.65);
   }
 
   function renderLives() {
@@ -320,7 +321,7 @@ window.launchRapidosPeroTonotos = function launchRapidosPeroTonotos({
 
     function showNum() {
       const n = steps[idx];
-      playTone(440 + idx * 120, 0.14, 'square', 0.14);
+      playSfx('seleccion.mp3', 0.55);
       stage.innerHTML = `
         <div class="wario-intro-screen">
           <div class="wario-count-num">${n}</div>
@@ -341,6 +342,9 @@ window.launchRapidosPeroTonotos = function launchRapidosPeroTonotos({
     statusEl.textContent = '¡SONÓ EL RELOJ!';
     timerEl.textContent = '⏰';
     playAlarmRing();
+    if (window.HQTGameShell && window.HQTGameShell.playBgm) {
+      window.HQTGameShell.playBgm('SonicMania_MirageSaloon.m4a', 0.34);
+    }
     stage.innerHTML = `
       <div class="wario-intro-screen wario-alarm-flash">
         <div class="wario-alarm-clock">⏰</div>
@@ -351,9 +355,7 @@ window.launchRapidosPeroTonotos = function launchRapidosPeroTonotos({
   }
 
   function showSpeedUpBanner(cb) {
-    playTone(523, 0.08, 'square', 0.14);
-    setTimeoutSafe(() => playTone(659, 0.08, 'square', 0.14), 80);
-    setTimeoutSafe(() => playTone(784, 0.12, 'square', 0.16), 160);
+    playSfx('up.mp3', 0.65);
     stage.innerHTML = `
       <div class="wario-intro-screen wario-speedup-flash">
         <div class="wario-shout-banner">⚡ ¡MÁS RÁPIDO! ⚡</div>
@@ -366,6 +368,10 @@ window.launchRapidosPeroTonotos = function launchRapidosPeroTonotos({
   function nextRound() {
     clearRoundTimers();
     if (lives <= 0 || round >= TOTAL_ROUNDS) {
+      if (window.HQTGameShell && window.HQTGameShell.stopBgm) {
+        window.HQTGameShell.stopBgm();
+      }
+      playSfx(lives > 0 ? 'orchestral-win.mp3' : 'lose.mp3', 0.6);
       finishMinigame(
         'rapidos',
         score,

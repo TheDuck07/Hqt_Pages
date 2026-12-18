@@ -174,7 +174,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js?v=10"></script>
-  <script src="./game-shell.js?v=11"></script>
+  <script src="./game-shell.js?v=17"></script>
   <script>
     (() => {
       'use strict';
@@ -246,12 +246,11 @@
       }
 
       function playSwapWhoosh() {
-        window.HQTGameShell.playTone(300 + Math.random() * 140, 0.06, 'sine', 0.07);
+        window.HQTGameShell.playSfx('seleccion.mp3', 0.34);
       }
 
       function playQuack() {
-        window.HQTGameShell.playTone(680, 0.07, 'triangle', 0.14);
-        setTimeout(() => window.HQTGameShell.playTone(860, 0.09, 'triangle', 0.14), 65);
+        window.HQTGameShell.playSfx('Encontrar.mp3', 0.62);
       }
 
       async function runRound() {
@@ -260,6 +259,10 @@
 
         // Progressive cups: Round 1 = 2, Round 2 = 3, Round 3 = 4, Round 4 = 5, Round 5+ = 6!
         const numCups = Math.min(6, round + 1);
+        if (round === 4) {
+          window.HQTGameShell.playSfx('up.mp3', 0.55);
+          window.HQTGameShell.playBgm('Pou (REMIX).m4a', 0.36);
+        }
         const swapsCount = 3 + round * 2;
         const swapMs = Math.max(155, 470 - round * 34);
         const dims = getCupDimensions(numCups);
@@ -367,8 +370,8 @@
           runRound();
         } else {
           // Wrong! Reveal real Pato cup and end game
-          window.HQTGameShell.playTone(210, 0.16, 'sawtooth', 0.16);
-          setTimeout(() => window.HQTGameShell.playTone(150, 0.24, 'sawtooth', 0.18), 130);
+          window.HQTGameShell.stopBgm();
+          window.HQTGameShell.playSfx('lose.mp3', 0.65);
           statusEl.textContent = '✕ ¡FALLASTE! PATO ESTABA EN EL OTRO VASO';
           await wait(300);
           cupElements[duckCupIndex].classList.add('is-lifted');
@@ -394,6 +397,7 @@
 
       function startGame() {
         clearInterval(survivalClock);
+        window.HQTGameShell.playBgm('Find_Pou.aac', 0.36);
         round = 1;
         score = 0;
         elapsedSeconds = 0;

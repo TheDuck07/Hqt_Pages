@@ -1186,6 +1186,7 @@
       clearInterval(state.danceBeatTimer);
       state.danceBeatTimer = null;
     }
+    window.HQTGameShell.playBgm('Friday Theme.m4a', 0.26);
     const btn = document.getElementById('btn-dance');
     if (btn) {
       btn.classList.remove('is-active');
@@ -1206,15 +1207,8 @@
       btn.classList.add('is-active');
       btn.textContent = 'BAILANDO...';
     }
-    // Fun 8-bit Club Penguin dance synth loop
-    const groove = [330, 392, 440, 523, 440, 392, 330, 294];
-    state.danceStepIdx = 0;
-    window.HQTGameShell.playTone(groove[0], 0.09, 'triangle', 0.09);
-    state.danceBeatTimer = setInterval(() => {
-      if (!state.player.dancing) return;
-      state.danceStepIdx = (state.danceStepIdx + 1) % groove.length;
-      window.HQTGameShell.playTone(groove[state.danceStepIdx], 0.08, 'triangle', 0.07);
-    }, 240);
+    // Party dance music!
+    window.HQTGameShell.playBgm('NyanCatTheme.m4a', 0.3);
   }
 
   function sayInIsland(text) {
@@ -1222,7 +1216,7 @@
     if (!clean) return;
     state.player.chatText = clean;
     state.player.chatUntil = Date.now() + 5500;
-    window.HQTGameShell.playTone(680, 0.06, 'sine', 0.1);
+    window.HQTGameShell.playSfx('seleccion.mp3', 0.4);
     if (state.liveChannel) {
       state.liveChannel.send({
         type: 'broadcast',
@@ -1327,7 +1321,7 @@
       }
       for (const h of getPlazaHouses()) {
         if (Math.abs(cx - h.x) < 26 && Math.abs(cy - h.y) < 24) {
-          window.HQTGameShell.playTone(660, 0.08, 'triangle', 0.12);
+          window.HQTGameShell.playSfx('unlock.mp3', 0.5);
           enterHouse(h.owner);
           return;
         }
@@ -1339,7 +1333,7 @@
 
     // Exit Mat
     if (cx > 172 && cx < 228 && cy > H - 22) {
-      window.HQTGameShell.playTone(520, 0.08, 'triangle', 0.12);
+      window.HQTGameShell.playSfx('unlock.mp3', 0.45);
       goToPlaza();
       return;
     }
@@ -1349,12 +1343,12 @@
       const gx = snapCoord(cx);
       const gy = snapCoord(cy);
       if (hasCollision(state.placingItemId, gx, gy, state.placingRot)) {
-        window.HQTGameShell.playTone(180, 0.12, 'sawtooth', 0.12);
+        window.HQTGameShell.playSfx('Error.mp3', 0.55);
         document.getElementById('mg-live-status').textContent = 'NO PUEDES PONER UN OBJETO ENCIMA DE OTRO';
         return;
       }
       state.myItems.push({ id: state.placingItemId, x: gx, y: gy, rot: state.placingRot });
-      window.HQTGameShell.playTone(780, 0.09, 'triangle', 0.14);
+      window.HQTGameShell.playSfx('Confirmado.mp3', 0.55);
       await saveMyIslandPayload();
       updateHud();
       return;
@@ -1367,7 +1361,7 @@
         const b = getItemBox(it.id, it.x, it.y, it.rot || 0);
         if (cx >= b.left - 3 && cx <= b.right + 3 && cy >= b.top - 3 && cy <= b.bottom + 3) {
           state.selectedPlacedIdx = i;
-          window.HQTGameShell.playTone(620, 0.07, 'triangle', 0.12);
+          window.HQTGameShell.playSfx('seleccion.mp3', 0.45);
           updateHud();
           return;
         }
@@ -1531,7 +1525,7 @@
       col.querySelectorAll('[data-ckey]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.draftCharacter[btn.dataset.ckey] = btn.dataset.cval;
-          window.HQTGameShell.playTone(620, 0.06, 'triangle', 0.1);
+          window.HQTGameShell.playSfx('seleccion.mp3', 0.42);
           renderOpts();
           renderCharacterPreview();
         });
@@ -1597,6 +1591,7 @@
   document.addEventListener('DOMContentLoaded', async () => {
     await window.HQTGameShell.initSession();
     await loadWorldData();
+    window.HQTGameShell.playBgm('Friday Theme.m4a', 0.26);
 
     const canvas = document.getElementById('pixel-world-canvas');
     canvas.addEventListener('click', handleCanvasClick);
@@ -1616,7 +1611,7 @@
       if ((e.key === 'r' || e.key === 'R') && isInMyOwnHouse()) {
         if (state.placingItemId) {
           state.placingRot = (state.placingRot + 1) % 4;
-          window.HQTGameShell.playTone(540, 0.06, 'triangle', 0.1);
+          window.HQTGameShell.playSfx('up.mp3', 0.45);
         } else if (state.selectedPlacedIdx >= 0) {
           rotateSelectedPlacedItem();
         }
@@ -1649,7 +1644,7 @@
       state.myCharacter = { ...state.draftCharacter };
       await saveMyIslandPayload();
       document.getElementById('customizer-modal').hidden = true;
-      window.HQTGameShell.playWinFanfare();
+      window.HQTGameShell.playSfx('recolectado.mp3', 0.55);
     });
 
     document.getElementById('btn-open-mailbox').addEventListener('click', openMailboxModal);
@@ -1669,7 +1664,7 @@
     document.getElementById('btn-rotate-preview').addEventListener('click', () => {
       if (state.placingItemId) {
         state.placingRot = (state.placingRot + 1) % 4;
-        window.HQTGameShell.playTone(540, 0.06, 'triangle', 0.1);
+        window.HQTGameShell.playSfx('up.mp3', 0.45);
       } else if (state.selectedPlacedIdx >= 0) {
         rotateSelectedPlacedItem();
       }
@@ -1688,12 +1683,12 @@
       const it = state.myItems[idx];
       const nextRot = ((it.rot || 0) + 1) % 4;
       if (hasCollision(it.id, it.x, it.y, nextRot, idx)) {
-        window.HQTGameShell.playTone(180, 0.12, 'sawtooth', 0.12);
+        window.HQTGameShell.playSfx('Error.mp3', 0.5);
         document.getElementById('mg-live-status').textContent = 'SIN ESPACIO PARA ROTAR AQUÍ · MUÉVELO PRIMERO';
         return;
       }
       it.rot = nextRot;
-      window.HQTGameShell.playTone(600, 0.07, 'triangle', 0.12);
+      window.HQTGameShell.playSfx('up.mp3', 0.48);
       await saveMyIslandPayload();
       updateHud();
     }
@@ -1717,7 +1712,7 @@
       if (idx < 0 || !state.myItems[idx]) return;
       state.myItems.splice(idx, 1);
       state.selectedPlacedIdx = -1;
-      window.HQTGameShell.playTone(250, 0.1, 'square', 0.12);
+      window.HQTGameShell.playSfx('Error.mp3', 0.38);
       await saveMyIslandPayload();
       updateHud();
     });
@@ -1743,7 +1738,7 @@
         feedback.textContent = 'Error enviando carta: ' + error.message;
         return;
       }
-      window.HQTGameShell.playWinFanfare();
+      window.HQTGameShell.playSfx('recolectado.mp3', 0.6);
       feedback.textContent = 'Carta enviada al buzón de tu vecino.';
       document.getElementById('letter-message').value = '';
     });
