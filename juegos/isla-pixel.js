@@ -1238,7 +1238,6 @@
       clearInterval(state.danceBeatTimer);
       state.danceBeatTimer = null;
     }
-    window.HQTGameShell.playBgm('Friday Theme.m4a', 0.26);
     const btn = document.getElementById('btn-dance');
     if (btn) {
       btn.classList.remove('is-active');
@@ -1259,8 +1258,6 @@
       btn.classList.add('is-active');
       btn.textContent = 'BAILANDO...';
     }
-    // Party dance music!
-    window.HQTGameShell.playBgm('NyanCatTheme.m4a', 0.3);
   }
 
   function sayInIsland(text) {
@@ -1688,6 +1685,19 @@
     document.getElementById('btn-go-myhouse').addEventListener('click', () => {
       enterHouse(state.myProfile || { id: 'guest', username: getMyName(), island_items: { items: state.myItems, character: state.myCharacter } });
     });
+    const nbBtn = document.getElementById('btn-toggle-neighbors');
+    const nbPop = document.getElementById('neighbors-popover');
+    if (nbBtn && nbPop) {
+      nbBtn.addEventListener('click', () => { nbPop.hidden = !nbPop.hidden; });
+    }
+    const muteBtn = document.getElementById('btn-local-mute');
+    if (muteBtn) {
+      muteBtn.addEventListener('click', () => {
+        const next = !window.HQTGameShell.isMuted();
+        window.HQTGameShell.setMuted(next);
+        muteBtn.textContent = next ? 'AUDIO: OFF' : 'AUDIO: ON';
+      });
+    }
     document.getElementById('btn-open-customizer').addEventListener('click', openCustomizerModal);
     document.getElementById('btn-close-customizer').addEventListener('click', () => {
       document.getElementById('customizer-modal').hidden = true;

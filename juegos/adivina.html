@@ -8,12 +8,111 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css?v=22" />
-  <link rel="stylesheet" href="./game-shell.css?v=22" />
+  <link rel="stylesheet" href="../styles.css?v=23" />
+  <link rel="stylesheet" href="./game-shell.css?v=23" />
   <style>
+    #arcade-bg-decor, .arcade-stage-holly-tl, .arcade-stage-holly-br { display: none !important; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #06070f !important;
+      color: #fff;
+    }
+
+    /* Full-Screen DJ / Discoteca Club Stage */
+    .dj-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 0%, rgba(255, 79, 216, 0.34) 0%, transparent 45%),
+        radial-gradient(circle at 82% 0%, rgba(92, 225, 230, 0.32) 0%, transparent 45%),
+        radial-gradient(circle at 50% 100%, rgba(124, 58, 237, 0.28) 0%, transparent 55%),
+        #070812;
+    }
+    .dj-fullscreen::before {
+      content: '';
+      position: absolute;
+      inset: -30%;
+      background: repeating-conic-gradient(
+        from 0deg at 50% 0%,
+        rgba(92, 225, 230, 0.06) 0deg 12deg,
+        transparent 12deg 24deg,
+        rgba(255, 79, 216, 0.06) 24deg 36deg,
+        transparent 36deg 48deg
+      );
+      animation: clubLights 14s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+    @keyframes clubLights { to { transform: rotate(360deg); } }
+
+    .dj-topbar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 18px;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(6, 7, 15, 0.72);
+      border-bottom: 2px solid rgba(92, 225, 230, 0.45);
+    }
+    .dj-hud-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .dj-pill {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 18, 34, 0.9);
+      border: 2px solid #5CE1E6;
+      color: #5CE1E6;
+    }
+    .dj-pill.is-pink { border-color: #FF4FD8; color: #FF4FD8; }
+    .dj-pill.is-gold { border-color: #FFD65A; color: #FFD65A; }
+    .dj-ctrl-btn {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 2px solid #5CE1E6;
+      background: rgba(10, 12, 24, 0.9);
+      color: #5CE1E6;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .dj-ctrl-btn:hover { background: #5CE1E6; color: #06070f; }
+    .dj-ctrl-btn.is-exit { border-color: #FF4FD8; color: #ff99ea; }
+    .dj-ctrl-btn.is-exit:hover { background: #FF4FD8; color: #06070f; }
+
+    #arcade-stage {
+      position: relative;
+      z-index: 10;
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 24px 28px;
+    }
+
     .heardle-wrap {
       width: 100%;
-      max-width: 960px;
+      max-width: 980px;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -286,32 +385,32 @@
     }
   </style>
 </head>
-<body class="theme-pine">
-  <header class="arcade-topbar">
-    <a href="../index.html#minijuegos" class="arcade-back-btn">← VOLVER A NAVIDAD</a>
-    <div class="arcade-brand-title">03 · ADIVINA EL TEMA</div>
-    <span class="arcade-user-pill" id="arcade-user-pill">INVITADO</span>
-  </header>
-
-  <main class="arcade-main">
-    <div class="arcade-hud-bar mono-label">
-      <span>PUNTOS: <strong id="mg-live-score">0</strong></span>
-      <span id="mg-live-status">ADIVINA EN 1s A 12s</span>
-      <span>CANCIÓN: <strong id="mg-live-timer">1/5</strong></span>
+<body>
+  <div class="dj-fullscreen">
+    <div class="dj-topbar">
+      <div class="dj-hud-group">
+        <span class="dj-pill is-gold">PUNTOS: <strong id="mg-live-score">0</strong></span>
+        <span class="dj-pill" id="mg-live-status">DJ BOOTH · 1s A 12s</span>
+        <span class="dj-pill is-pink">TRACK: <strong id="mg-live-timer">1/5</strong></span>
+      </div>
+      <div class="dj-hud-group">
+        <button type="button" class="dj-ctrl-btn" id="btn-local-mute">AUDIO: ON</button>
+        <a href="../index.html#minijuegos" class="dj-ctrl-btn is-exit">← SALIR</a>
+      </div>
     </div>
 
-    <div class="arcade-stage-card" id="arcade-stage">
-      <div class="arcade-cabinet-menu menu-adivina">
-        <div class="arcade-coin-blink">★ LIVE DJ BOOTH · 32 TRACKS ★</div>
+    <div id="arcade-stage">
+      <div class="arcade-cabinet-menu menu-adivina" style="max-width:960px; min-height:auto; padding:42px 28px;">
+        <div class="arcade-coin-blink">★ LIVE DJ CLUB · 32 TEMAS REALES ★</div>
         <h1 class="arcade-skew-logo">ADIVINA EL TEMA</h1>
         <div class="arcade-sub-pill">NAVIDAD · VIDEOJUEGOS · DJ CLUB · ANIME · 1s A 12s</div>
         <p class="arcade-menu-desc">
           Sube a la cabina de DJ y escucha desde <strong>1 segundo</strong> de temas reales. Adivina por título o artista/juego: ¡menos segundos = más puntos!
         </p>
-        <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-game">▶ INICIAR SET DJ</button>
+        <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-game" style="font-size:1.4rem; padding:15px 38px;">▶ INICIAR SET DJ</button>
       </div>
     </div>
-  </main>
+  </div>
 
   <audio id="heardle-audio" preload="auto"></audio>
 
@@ -665,6 +764,14 @@
 
       document.addEventListener('DOMContentLoaded', async () => {
         await window.HQTGameShell.initSession();
+        const muteBtn = document.getElementById('btn-local-mute');
+        if (muteBtn) {
+          muteBtn.addEventListener('click', () => {
+            const next = !window.HQTGameShell.isMuted();
+            window.HQTGameShell.setMuted(next);
+            muteBtn.textContent = next ? 'AUDIO: OFF' : 'AUDIO: ON';
+          });
+        }
         document.getElementById('btn-start-game').addEventListener('click', startGame);
       });
     })();

@@ -3,389 +3,375 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HQT — 02 · ISLA NAVIDEÑA (PIXEL WORLD)</title>
+  <title>ISLA NAVIDEÑA — PIXEL WORLD</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon-tree.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css?v=20" />
-  <link rel="stylesheet" href="./game-shell.css?v=20" />
+  <link rel="stylesheet" href="./game-shell.css?v=23" />
   <style>
-    .isla-toolbar {
+    /* 100% Full-Screen Integrated Club Penguin Pixel World — NO outer shell */
+    #arcade-bg-decor, .arcade-stage-holly-tl, .arcade-stage-holly-br { display: none !important; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
       width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .isla-nav-group {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .px-btn {
-      font-family: 'Press Start 2P', var(--font-mono);
-      font-size: 0.66rem;
-      padding: 10px 14px;
-      border: 3px solid #0C0D0C;
-      background: var(--brand-gold);
-      color: #0C0D0C;
-      cursor: pointer;
-      box-shadow: 4px 4px 0 #0C0D0C;
-      transition: transform 0.1s ease, background 0.12s ease;
-    }
-    .px-btn:hover { transform: translate(-1px, -1px); background: #ffe488; }
-    .px-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #0C0D0C; }
-    .px-btn-red { background: var(--brand-red); color: #fff; }
-    .px-btn-red:hover { background: #f26868; }
-    .px-btn-pine { background: var(--brand-pine); color: #fff; }
-    .px-btn-pine:hover { background: #6b9547; }
-    .px-btn-dark { background: #1c1f1c; color: #fff; border-color: var(--brand-gold); }
-    .px-btn-dark.is-active { background: var(--brand-red); color: #fff; border-color: #fff; }
-
-    .pixel-canvas-frame {
-      width: 100%;
-      border: 6px solid #EA5252;
-      outline: 3px solid #FFD65A;
-      border-radius: 14px;
+      height: 100%;
       overflow: hidden;
-      background: #1B3358;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      background: #132418 !important;
+      color: #fff;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+    }
+
+    .isla-world-viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #132418;
     }
 
     #pixel-world-canvas {
-      width: 100%;
-      height: auto;
+      width: 100vw;
+      height: 100vh;
       display: block;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
       cursor: pointer;
     }
 
-    /* Decorator Panel (MI CASA — Festive Christmas Theme) */
-    .decorator-panel {
-      width: 100%;
-      margin-top: 14px;
-      background: linear-gradient(180deg, #162611 0%, #1c1212 100%);
-      border: 3px solid var(--brand-gold);
-      border-radius: 14px;
-      padding: 16px;
-      box-shadow: inset 0 0 24px rgba(234, 82, 82, 0.16);
+    .px-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.56rem;
+      padding: 8px 11px;
+      border: 3px solid #0C0D0C;
+      background: #FFD65A;
+      color: #0C0D0C;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 #0C0D0C;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .px-btn:hover { transform: translate(-1px, -1px); background: #ffe488; }
+    .px-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #0C0D0C; }
+    .px-btn-red { background: #EA5252; color: #fff; }
+    .px-btn-red:hover { background: #f26868; }
+    .px-btn-pine { background: #5B7E3C; color: #fff; }
+    .px-btn-pine:hover { background: #6b9547; }
+    .px-btn-dark { background: #162611; color: #FFD65A; border-color: #FFD65A; }
+    .px-btn-dark.is-active { background: #EA5252; color: #fff; border-color: #fff; }
+
+    /* Integrated Top Floating HUD */
+    .isla-hud-top {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 50;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .isla-hud-top > * { pointer-events: auto; }
+
+    .isla-status-badge {
+      background: rgba(22, 38, 17, 0.9);
+      border: 3px solid #FFD65A;
+      border-radius: 10px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.65);
     }
 
+    .isla-nav-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    /* Visiting & Selected Item Floating Bars */
+    .isla-mid-bar {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 55;
+      max-width: calc(100vw - 24px);
+    }
+    .visiting-bar, .selected-item-bar {
+      background: rgba(22, 38, 17, 0.94);
+      border: 3px solid #FFD65A;
+      border-radius: 10px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      box-shadow: 4px 4px 0 #0C0D0C;
+    }
+
+    /* Integrated Bottom Club Penguin Dock (Chat + Dance + Catalog Drawer) */
+    .isla-bottom-dock {
+      position: fixed;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 55;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .isla-bottom-dock > * { pointer-events: auto; }
+
+    .decorator-panel {
+      width: 100%;
+      max-height: 36vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(22, 38, 17, 0.96) 0%, rgba(28, 16, 18, 0.96) 100%);
+      border: 3px solid #FFD65A;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.6);
+    }
     .decorator-tabs {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
+      gap: 6px;
+      margin-bottom: 10px;
     }
-
-    .cat-tab-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .cat-tab-group { display: flex; gap: 5px; flex-wrap: wrap; }
     .cat-tab {
-      font-family: 'Press Start 2P', var(--font-mono);
-      font-size: 0.6rem;
-      padding: 8px 11px;
-      border: 2px solid var(--stage-hairline);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.54rem;
+      padding: 7px 10px;
+      border: 2px solid #2e332d;
       background: #0c0d0c;
-      color: var(--stage-muted);
+      color: #b7c2b3;
       cursor: pointer;
     }
-    .cat-tab.is-active {
-      background: var(--brand-gold);
-      color: #0c0d0c;
-      border-color: var(--brand-gold);
-    }
+    .cat-tab.is-active { background: #FFD65A; color: #0c0d0c; border-color: #FFD65A; }
 
     .pixel-catalog-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 8px;
     }
-
     .px-cat-item {
-      background: #0c0d0c;
-      border: 2px solid var(--stage-hairline);
-      border-radius: 10px;
-      padding: 10px 8px;
+      background: rgba(12, 13, 12, 0.9);
+      border: 2px solid #2e332d;
+      border-radius: 8px;
+      padding: 7px 6px;
       color: #fff;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.12s ease;
     }
-    .px-cat-item:hover:not(:disabled) { border-color: var(--brand-gold); transform: translateY(-2px); }
-    .px-cat-item.is-selected { border-color: #7ee064; background: rgba(91, 126, 60, 0.3); }
+    .px-cat-item:hover:not(:disabled) { border-color: #FFD65A; }
+    .px-cat-item.is-selected { border-color: #4DFF88; background: rgba(91, 126, 60, 0.35); }
     .px-cat-item.is-locked { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.7); }
-    .px-mini-sprite { width: 48px; height: 48px; image-rendering: pixelated; }
+    .px-mini-sprite { width: 44px; height: 44px; image-rendering: pixelated; }
     .px-req-tag {
-      font-family: var(--font-mono);
-      font-size: 0.66rem;
-      padding: 2px 7px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.62rem;
+      padding: 2px 6px;
       border-radius: 4px;
-      background: var(--brand-pine);
+      background: #5B7E3C;
       color: #fff;
     }
     .px-cat-item.is-locked .px-req-tag { background: #3b1c1c; color: #ff9c9c; }
 
-    /* Visiting Bar */
-    .visiting-bar {
+    .isla-chatbar {
       width: 100%;
-      margin-top: 14px;
-      background: var(--brand-pine);
-      border: 3px solid #0C0D0C;
+      background: linear-gradient(90deg, rgba(22, 38, 17, 0.94) 0%, rgba(43, 19, 21, 0.94) 100%);
+      border: 3px solid #FFD65A;
       border-radius: 12px;
-      padding: 14px 18px;
+      padding: 8px 10px;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
     }
-
-    /* Neighbors Bar */
-    .neighbors-section {
-      width: 100%;
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid var(--stage-hairline);
+    .isla-chat-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .isla-chat-input {
+      flex: 1 1 180px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 2px solid #2e332d;
+      background: #0c0d0c;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.9rem;
     }
-    .neighbors-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .neighbor-chip {
-      background: #1c1f1c;
-      border: 1.5px solid var(--brand-gold);
-      color: var(--brand-gold);
-      padding: 6px 12px;
+    .isla-chat-input:focus { outline: none; border-color: #FFD65A; }
+    .isla-quick-chats { display: flex; flex-wrap: wrap; gap: 5px; }
+    .quick-chat-chip {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.62rem;
+      padding: 3px 8px;
+      border: 1.5px solid #3c453a;
+      background: rgba(12, 13, 12, 0.85);
+      color: #d6dfd3;
       border-radius: 6px;
       cursor: pointer;
     }
-    .neighbor-chip:hover { background: var(--brand-gold); color: #0c0d0c; }
+    .quick-chat-chip:hover { border-color: #FFD65A; color: #FFD65A; }
 
-    /* Mailbox Modal */
+    /* Neighbors Floating Popover */
+    .neighbors-popover {
+      position: fixed;
+      top: 58px;
+      right: 12px;
+      z-index: 70;
+      width: 300px;
+      max-width: calc(100vw - 24px);
+      background: rgba(22, 38, 17, 0.96);
+      border: 3px solid #FFD65A;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 6px 6px 0 #0c0d0c;
+    }
+    .neighbors-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .neighbor-chip {
+      background: #141614;
+      border: 1.5px solid #FFD65A;
+      color: #FFD65A;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .neighbor-chip:hover { background: #FFD65A; color: #0c0d0c; }
+
+    /* Modals (Customizer & Mailbox) */
     .mailbox-backdrop {
       position: fixed;
       inset: 0;
       z-index: 200;
-      background: rgba(5, 5, 6, 0.84);
+      background: rgba(5, 5, 6, 0.82);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
     .mailbox-card {
       width: 100%;
       max-width: 660px;
       max-height: 90vh;
       overflow-y: auto;
-      background: #141614;
-      border: 4px solid var(--brand-gold);
-      border-radius: 16px;
-      padding: 22px;
+      background: linear-gradient(180deg, #162611 0%, #171212 100%);
+      border: 4px solid #FFD65A;
+      border-radius: 14px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
     .mailbox-header { display: flex; justify-content: space-between; align-items: center; }
-    .mailbox-title { font-family: 'Press Start 2P', monospace; font-size: 0.95rem; color: var(--brand-gold); }
+    .mailbox-title { font-family: 'Press Start 2P', monospace; font-size: 0.85rem; color: #FFD65A; margin: 0; }
     .letter-form { display: flex; flex-direction: column; gap: 10px; }
     .letter-form select, .letter-form textarea {
       width: 100%;
-      padding: 11px 13px;
+      padding: 10px 12px;
       border-radius: 8px;
-      border: 2px solid var(--stage-hairline);
+      border: 2px solid #2e332d;
       background: #0c0d0c;
       color: #fff;
       font-family: inherit;
     }
-    .mailbox-inbox { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
-    .letter-card { background: #0c0d0c; border: 1.5px solid var(--stage-hairline); border-radius: 8px; padding: 10px 12px; }
-    .letter-card.is-unread { border-color: var(--brand-gold); }
+    .mailbox-inbox { display: flex; flex-direction: column; gap: 8px; max-height: 210px; overflow-y: auto; }
+    .letter-card { background: #0c0d0c; border: 1.5px solid #2e332d; border-radius: 8px; padding: 10px 12px; }
+    .letter-card.is-unread { border-color: #FFD65A; }
     .letter-card p { margin-top: 4px; font-size: 0.9rem; color: #e2e7e0; }
 
-    /* Selected Placed Item Action Bar */
-    .selected-item-bar {
-      width: 100%;
-      margin-top: 12px;
-      background: #1c1f1c;
-      border: 2px solid var(--brand-gold);
-      border-radius: 10px;
-      padding: 10px 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    /* Character Customizer Modal */
-    .char-custom-grid {
-      display: grid;
-      grid-template-columns: 150px 1fr;
-      gap: 18px;
-      align-items: start;
-    }
+    .char-custom-grid { display: grid; grid-template-columns: 144px 1fr; gap: 16px; align-items: start; }
     .char-preview-box {
       background: #0c0d0c;
-      border: 3px solid var(--brand-gold);
-      border-radius: 12px;
-      padding: 14px;
+      border: 3px solid #FFD65A;
+      border-radius: 10px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 8px;
     }
-    #char-preview-canvas {
-      width: 112px;
-      height: 112px;
-      image-rendering: pixelated;
-    }
-    .char-options-col { display: flex; flex-direction: column; gap: 12px; }
-    .char-opt-group { display: flex; flex-direction: column; gap: 6px; }
-    .char-opt-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    #char-preview-canvas { width: 108px; height: 108px; image-rendering: pixelated; }
+    .char-options-col { display: flex; flex-direction: column; gap: 10px; }
+    .char-opt-group { display: flex; flex-direction: column; gap: 5px; }
+    .char-opt-row { display: flex; flex-wrap: wrap; gap: 5px; }
     .char-chip {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      padding: 6px 10px;
-      border: 1.5px solid var(--stage-hairline);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.66rem;
+      padding: 5px 9px;
+      border: 1.5px solid #3c453a;
       background: #0c0d0c;
       color: #fff;
       border-radius: 6px;
       cursor: pointer;
     }
-    .char-chip.is-active {
-      background: var(--brand-gold);
-      color: #0c0d0c;
-      border-color: var(--brand-gold);
-      font-weight: 700;
-    }
-
-    /* Club Penguin Chat & Dance Bar (Christmas Edition) */
-    .isla-chatbar {
-      width: 100%;
-      margin-top: 10px;
-      background: linear-gradient(90deg, #1b2e15 0%, #2b1315 100%);
-      border: 3px solid var(--brand-gold);
-      border-radius: 12px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .isla-chat-form {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .isla-chat-input {
-      flex: 1 1 220px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 2px solid var(--stage-hairline);
-      background: #0c0d0c;
-      color: #fff;
-      font-family: var(--font-body);
-      font-size: 0.92rem;
-    }
-    .isla-chat-input:focus { outline: none; border-color: var(--brand-gold); }
-    .isla-quick-chats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .quick-chat-chip {
-      font-family: var(--font-mono);
-      font-size: 0.65rem;
-      padding: 4px 9px;
-      border: 1.5px solid var(--stage-hairline);
-      background: #0c0d0c;
-      color: var(--stage-muted);
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .quick-chat-chip:hover { border-color: var(--brand-gold); color: var(--brand-gold); }
+    .char-chip.is-active { background: #FFD65A; color: #0c0d0c; border-color: #FFD65A; font-weight: 700; }
 
     @media (max-width: 560px) {
       .char-custom-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
-<body class="theme-gold">
-  <header class="arcade-topbar">
-    <a href="../index.html#minijuegos" class="arcade-back-btn">← VOLVER A NAVIDAD</a>
-    <div class="arcade-brand-title">02 · ISLA NAVIDEÑA</div>
-    <span class="arcade-user-pill" id="arcade-user-pill">INVITADO</span>
-  </header>
+<body>
+  <div class="isla-world-viewport">
+    <!-- 100% Full-Screen Pixel World Canvas -->
+    <canvas id="pixel-world-canvas" width="400" height="240"></canvas>
 
-  <main class="arcade-main">
-    <div class="arcade-hud-bar mono-label">
-      <span>TUS PUNTOS: <strong id="mg-live-score">0</strong></span>
-      <span id="mg-live-status">LA PLAZA NAVIDEÑA</span>
-      <span>EN CASA: <strong id="mg-live-timer">0 ITEMS</strong></span>
+    <!-- Integrated Top Floating HUD -->
+    <div class="isla-hud-top">
+      <div class="isla-status-badge mono-label">
+        <span>PTS: <strong id="mg-live-score" style="color:#FFD65A;">0</strong></span>
+        <span id="mg-live-status" style="color:#fff;">LA PLAZA NAVIDEÑA</span>
+        <span>CASA: <strong id="mg-live-timer" style="color:#4DFF88;">0</strong></span>
+      </div>
+
+      <div class="isla-nav-group">
+        <button type="button" class="px-btn px-btn-pine" id="btn-go-plaza">PLAZA</button>
+        <button type="button" class="px-btn" id="btn-go-myhouse">MI CASA</button>
+        <button type="button" class="px-btn px-btn-dark" id="btn-open-customizer">PERSONAJE</button>
+        <button type="button" class="px-btn px-btn-red" id="btn-open-mailbox">BUZÓN (0)</button>
+        <button type="button" class="px-btn px-btn-dark" id="btn-toggle-neighbors">VECINOS</button>
+        <button type="button" class="px-btn px-btn-dark" id="btn-local-mute">AUDIO: ON</button>
+        <a href="../index.html#minijuegos" class="px-btn px-btn-red">SALIR</a>
+      </div>
     </div>
 
-    <div class="arcade-stage-card" id="arcade-stage" style="justify-content:flex-start;">
-      <!-- Top Pixel Navigation -->
-      <div class="isla-toolbar">
-        <div class="isla-nav-group">
-          <button type="button" class="px-btn px-btn-pine" id="btn-go-plaza">LA PLAZA</button>
-          <button type="button" class="px-btn" id="btn-go-myhouse">MI CASA</button>
-          <button type="button" class="px-btn px-btn-dark" id="btn-open-customizer">PERSONAJE</button>
-          <button type="button" class="px-btn px-btn-red" id="btn-open-mailbox">BUZÓN (0)</button>
-        </div>
-        <span class="mono-label" style="color:var(--stage-muted); font-size:0.68rem;">CLIC O WASD · B BAILAR · R ROTAR</span>
-      </div>
+    <!-- Neighbors Popover -->
+    <div class="neighbors-popover" id="neighbors-popover" hidden>
+      <div class="mono-label" style="color:#FFD65A;">CASAS COMPAÑERAS (VISITAR)</div>
+      <div class="neighbors-list" id="neighbors-list"></div>
+    </div>
 
-      <!-- Crisp 16-bit Pixel Art Canvas -->
-      <div class="pixel-canvas-frame">
-        <canvas id="pixel-world-canvas" width="400" height="240"></canvas>
-      </div>
-
-      <!-- Club Penguin Chat & Dance Bar -->
-      <div class="isla-chatbar">
-        <form class="isla-chat-form" id="isla-chat-form">
-          <button type="button" class="px-btn px-btn-dark" id="btn-dance">BAILAR [B]</button>
-          <input type="text" id="isla-chat-input" class="isla-chat-input" maxlength="72" placeholder="Habla en la isla (Enter para enviar)..." autocomplete="off" />
-          <button type="submit" class="px-btn">DECIR</button>
-        </form>
-        <div class="isla-quick-chats">
-          <button type="button" class="quick-chat-chip" data-quick-chat="¡FELIZ NAVIDAD!">¡FELIZ NAVIDAD!</button>
-          <button type="button" class="quick-chat-chip" data-quick-chat="¡A BAILAR TODOS!">¡A BAILAR TODOS!</button>
-          <button type="button" class="quick-chat-chip" data-quick-chat="CUACK CUACK!">CUACK CUACK!</button>
-          <button type="button" class="quick-chat-chip" data-quick-chat="¡VISITA MI CASA!">¡VISITA MI CASA!</button>
-          <button type="button" class="quick-chat-chip" data-quick-chat="HOLA QUE TAL">HOLA QUE TAL</button>
-        </div>
-      </div>
-
-      <!-- Visiting Friend's House Bar -->
+    <!-- Visiting / Selected Item Floating Bars -->
+    <div class="isla-mid-bar">
       <div class="visiting-bar" id="visiting-bar" hidden>
         <span class="mono-label">CASA DE <strong id="visiting-owner-name">VECINO</strong></span>
-        <button type="button" class="px-btn" id="btn-visit-send-letter">ENVIAR CARTA A ESTA CASA</button>
+        <button type="button" class="px-btn" id="btn-visit-send-letter">ENVIAR CARTA</button>
       </div>
-
-      <!-- Selected Placed Item Edit Bar (Rotate / Move / Delete) -->
       <div class="selected-item-bar" id="selected-item-bar" hidden>
-        <span class="mono-label text-gold">SELECCIONADO: <strong id="selected-item-name">OBJETO</strong></span>
-        <div class="isla-nav-group">
-          <button type="button" class="px-btn" id="btn-placed-rotate">ROTAR</button>
-          <button type="button" class="px-btn px-btn-pine" id="btn-placed-move">MOVER</button>
-          <button type="button" class="px-btn px-btn-red" id="btn-placed-delete">ELIMINAR</button>
-        </div>
+        <span class="mono-label" style="color:#FFD65A;">SELECCIONADO: <strong id="selected-item-name">OBJETO</strong></span>
+        <button type="button" class="px-btn" id="btn-placed-rotate">ROTAR</button>
+        <button type="button" class="px-btn px-btn-pine" id="btn-placed-move">MOVER</button>
+        <button type="button" class="px-btn px-btn-red" id="btn-placed-delete">ELIMINAR</button>
       </div>
+    </div>
 
-      <!-- House Decorator Panel (Visible inside MI CASA) -->
+    <!-- Integrated Bottom Club Penguin Dock -->
+    <div class="isla-bottom-dock">
+      <!-- House Decorator Drawer (Visible inside MI CASA) -->
       <div class="decorator-panel" id="house-decorator-panel" hidden>
         <div class="decorator-tabs">
           <div class="cat-tab-group">
@@ -403,13 +389,23 @@
         <div class="pixel-catalog-grid" id="pixel-catalog-grid"></div>
       </div>
 
-      <!-- Real Supabase Neighbors Quick Visit -->
-      <div class="neighbors-section">
-        <div class="mono-label text-gold">CASAS COMPAÑERAS EN LA ISLA (VISITAR)</div>
-        <div class="neighbors-list" id="neighbors-list"></div>
+      <!-- Club Penguin Chat & Dance Bar -->
+      <div class="isla-chatbar">
+        <form class="isla-chat-form" id="isla-chat-form">
+          <button type="button" class="px-btn px-btn-dark" id="btn-dance">BAILAR [B]</button>
+          <input type="text" id="isla-chat-input" class="isla-chat-input" maxlength="72" placeholder="Habla en la isla (Enter para enviar)..." autocomplete="off" />
+          <button type="submit" class="px-btn">DECIR</button>
+        </form>
+        <div class="isla-quick-chats">
+          <button type="button" class="quick-chat-chip" data-quick-chat="¡FELIZ NAVIDAD!">¡FELIZ NAVIDAD!</button>
+          <button type="button" class="quick-chat-chip" data-quick-chat="¡A BAILAR TODOS!">¡A BAILAR TODOS!</button>
+          <button type="button" class="quick-chat-chip" data-quick-chat="CUACK CUACK!">CUACK CUACK!</button>
+          <button type="button" class="quick-chat-chip" data-quick-chat="¡VISITA MI CASA!">¡VISITA MI CASA!</button>
+          <button type="button" class="quick-chat-chip" data-quick-chat="HOLA QUE TAL">HOLA QUE TAL</button>
+        </div>
       </div>
     </div>
-  </main>
+  </div>
 
   <!-- Character Customizer Modal -->
   <div id="customizer-modal" class="mailbox-backdrop" hidden>
@@ -418,15 +414,13 @@
         <h2 class="mailbox-title">PERSONALIZAR PERSONAJE</h2>
         <button type="button" class="px-btn px-btn-red" id="btn-close-customizer">X</button>
       </div>
-
       <div class="char-custom-grid">
         <div class="char-preview-box">
           <canvas id="char-preview-canvas" width="56" height="56"></canvas>
-          <span class="mono-label text-gold">VISTA PIXEL</span>
+          <span class="mono-label" style="color:#FFD65A;">VISTA PIXEL</span>
         </div>
         <div class="char-options-col" id="char-options-col"></div>
       </div>
-
       <button type="button" class="px-btn px-btn-pine" id="btn-save-character">GUARDAR PERSONAJE</button>
     </div>
   </div>
@@ -438,25 +432,23 @@
         <h2 class="mailbox-title">CORREO DE LA ISLA</h2>
         <button type="button" class="px-btn px-btn-red" id="btn-close-mailbox">X</button>
       </div>
-
       <form id="send-letter-form" class="letter-form">
-        <label class="mono-label text-gold" for="letter-recipient">ENVIAR CARTA A UNA CASA COMPAÑERA</label>
+        <label class="mono-label" style="color:#FFD65A;" for="letter-recipient">ENVIAR CARTA A UNA CASA COMPAÑERA</label>
         <select id="letter-recipient" required></select>
         <textarea id="letter-message" rows="3" maxlength="240" placeholder="Escribe una carta navideña para la casa de tu amigo..." required></textarea>
         <button type="submit" class="px-btn">ENVIAR CARTA</button>
-        <div id="letter-feedback" class="mono-label text-gold"></div>
+        <div id="letter-feedback" class="mono-label" style="color:#FFD65A;"></div>
       </form>
-
-      <div style="border-top:1px solid var(--stage-hairline); padding-top:14px;">
-        <div class="mono-label text-gold" style="margin-bottom:8px;">CARTAS RECIBIDAS EN TU CASA</div>
+      <div style="border-top:1px solid #2e332d; padding-top:12px;">
+        <div class="mono-label" style="color:#FFD65A; margin-bottom:8px;">CARTAS RECIBIDAS EN TU CASA</div>
         <div class="mailbox-inbox" id="mailbox-inbox-list"></div>
       </div>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="../supabase-config.js?v=20"></script>
-  <script src="./game-shell.js?v=20"></script>
-  <script src="./isla-pixel.js?v=20"></script>
+  <script src="../supabase-config.js?v=23"></script>
+  <script src="./game-shell.js?v=23"></script>
+  <script src="./isla-pixel.js?v=23"></script>
 </body>
 </html>

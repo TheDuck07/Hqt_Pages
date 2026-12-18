@@ -3,31 +3,184 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HQT — 01 · RÁPIDOS PERO TONOTOS</title>
+  <title>RÁPIDOS PERO TONOTOS — QUIZ SHOW</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon-tree.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css?v=22" />
-  <link rel="stylesheet" href="./game-shell.css?v=22" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css?v=23" />
+  <link rel="stylesheet" href="./game-shell.css?v=23" />
   <style>
-    /* Full-Screen WarioWare Stage Expansion */
-    #arcade-stage {
-      padding: 14px;
+    #arcade-bg-decor, .arcade-stage-holly-tl, .arcade-stage-holly-br { display: none !important; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #14082b !important;
+      color: #fff;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
     }
+
+    /* Full-Screen TV Quiz Show Studio */
+    .quiz-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(168, 85, 247, 0.35) 0%, transparent 48%),
+        radial-gradient(circle at 80% 0%, rgba(56, 189, 248, 0.28) 0%, transparent 48%),
+        radial-gradient(circle at 50% 100%, rgba(250, 204, 21, 0.16) 0%, transparent 55%),
+        linear-gradient(180deg, #1b0b3b 0%, #100626 65%, #090317 100%);
+    }
+
+    /* Top Integrated Quiz Show Bar */
+    .quiz-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 18px;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(9, 3, 23, 0.65);
+      border-bottom: 2px solid rgba(255, 214, 90, 0.35);
+      z-index: 20;
+    }
+
+    .quiz-hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .quiz-pill {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(34, 15, 74, 0.9);
+      border: 2px solid #a855f7;
+      color: #fff;
+      letter-spacing: 0.06em;
+    }
+    .quiz-pill.is-score { border-color: #FFD65A; color: #FFD65A; }
+    .quiz-pill.is-timer { border-color: #38bdf8; color: #38bdf8; }
+    .quiz-pill.is-status {
+      background: #FFD65A;
+      color: #14082b;
+      border-color: #fff;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.05em;
+    }
+
+    .quiz-ctrl-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.56rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 2px solid #FFD65A;
+      background: rgba(15, 6, 36, 0.9);
+      color: #FFD65A;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .quiz-ctrl-btn:hover { background: #FFD65A; color: #14082b; }
+    .quiz-ctrl-btn.is-exit { border-color: #fb7185; color: #fda4af; }
+    .quiz-ctrl-btn.is-exit:hover { background: #fb7185; color: #fff; }
+
+    /* Full-Screen Quiz Stage */
+    #arcade-stage {
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 24px 24px;
+      overflow-y: auto;
+    }
+
+    /* Quiz Start Menu */
+    .quiz-start-screen {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 18px;
+    }
+    .quiz-live-badge {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.68rem;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+      border: 2px solid #38bdf8;
+      padding: 7px 16px;
+      border-radius: 999px;
+      letter-spacing: 0.1em;
+    }
+    .quiz-big-logo {
+      font-family: 'Barlow Condensed', Impact, sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(3.4rem, 9vw, 6.6rem);
+      line-height: 0.88;
+      text-transform: uppercase;
+      margin: 0;
+      transform: skewX(-6deg);
+      background: linear-gradient(180deg, #fff 0%, #FFD65A 48%, #f97316 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 0 #2e1065) drop-shadow(0 0 28px rgba(168, 85, 247, 0.65));
+    }
+    .quiz-topics-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .quiz-topic-chip {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(255, 214, 90, 0.45);
+      color: #fde68a;
+    }
+
+    /* Full-Screen WarioWare / Kahoot Quiz Board Overrides */
     .wario-frame {
       width: 100%;
+      max-width: 1200px;
       flex: 1 1 auto;
-      min-height: calc(100vh - 205px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       padding: 26px 28px;
       gap: 20px;
+      background: rgba(20, 9, 48, 0.92) !important;
+      border: 4px solid #FFD65A !important;
+      border-radius: 22px !important;
+      box-shadow: 0 0 42px rgba(168, 85, 247, 0.35);
     }
     .wario-command-banner {
-      font-size: clamp(1.8rem, 4.2vw, 3.1rem) !important;
+      font-size: clamp(1.9rem, 4.2vw, 3.2rem) !important;
       padding: 16px 24px !important;
+      background: linear-gradient(90deg, #FFD65A, #f59e0b) !important;
+      color: #14082b !important;
+      border-radius: 14px !important;
     }
     .wario-micro-body {
       flex: 1 1 auto;
@@ -39,65 +192,93 @@
       gap: 22px;
     }
     .wario-trivia-q {
-      font-size: clamp(1.5rem, 3.2vw, 2.35rem) !important;
+      font-size: clamp(1.6rem, 3.4vw, 2.5rem) !important;
       max-width: 980px;
-      line-height: 1.2;
+      text-align: center;
+      line-height: 1.18;
+      color: #fff;
+      text-shadow: 0 3px 12px rgba(0,0,0,0.5);
     }
     .wario-opts-grid {
       width: 100%;
-      max-width: 1040px;
+      max-width: 1080px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       gap: 16px !important;
     }
     .wario-opt-btn {
-      font-size: clamp(1.15rem, 2vw, 1.55rem) !important;
-      padding: 22px 20px !important;
-      min-height: 76px;
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem) !important;
+      font-weight: 800 !important;
+      padding: 24px 20px !important;
+      min-height: 84px;
+      border-radius: 14px !important;
+      border: 3px solid rgba(255,255,255,0.28) !important;
+      color: #fff !important;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.45);
+      transition: transform 0.12s ease, filter 0.12s ease;
     }
+    .wario-opts-grid .wario-opt-btn:nth-child(4n+1) { background: #e11d48 !important; }
+    .wario-opts-grid .wario-opt-btn:nth-child(4n+2) { background: #2563eb !important; }
+    .wario-opts-grid .wario-opt-btn:nth-child(4n+3) { background: #d97706 !important; }
+    .wario-opts-grid .wario-opt-btn:nth-child(4n+4) { background: #16a34a !important; }
+    .wario-opt-btn:hover { transform: translateY(-3px); filter: brightness(1.12); }
+
     .wario-intro-screen {
       width: 100%;
       flex: 1 1 auto;
-      min-height: calc(100vh - 205px);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
     }
-    .wario-count-num { font-size: clamp(6rem, 18vw, 12rem) !important; }
+    .wario-count-num { font-size: clamp(6.5rem, 18vw, 13rem) !important; color: #FFD65A; }
     .wario-shout-banner { font-size: clamp(3rem, 9vw, 6.2rem) !important; }
     .wario-fuse-bar { height: 20px !important; }
+
+    @media (max-width: 640px) {
+      .wario-opts-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
-<body class="theme-red">
-  <header class="arcade-topbar">
-    <a href="../index.html#minijuegos" class="arcade-back-btn">← VOLVER A NAVIDAD</a>
-    <div class="arcade-brand-title">01 · RÁPIDOS PERO TONOTOS</div>
-    <span class="arcade-user-pill" id="arcade-user-pill">INVITADO</span>
-  </header>
-
-  <main class="arcade-main">
-    <div class="arcade-hud-bar mono-label">
-      <span>PUNTOS: <strong id="mg-live-score">0</strong></span>
-      <span id="mg-live-status">LISTO PARA JUGAR</span>
-      <span>TIEMPO: <strong id="mg-live-timer">--</strong></span>
-    </div>
-
-    <div class="arcade-stage-card" id="arcade-stage">
-      <div class="arcade-cabinet-menu menu-rapidos">
-        <div class="arcade-coin-blink">★ INSERT COIN · WARIOWARE EDITION ★</div>
-        <h1 class="arcade-skew-logo">RÁPIDOS PERO TONOTOS</h1>
-        <div class="arcade-sub-pill">TRIVIA · DISCORD · PEAK · R.E.P.O. · VELOCIDAD EXTREMA</div>
-        <p class="arcade-menu-desc">
-          Supera preguntas rápidas y microjuegos frenéticos antes de que explote la bomba. ¡Cada 3 rondas la velocidad sube al máximo!
-        </p>
-        <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-game">▶ PRESS START</button>
+<body>
+  <div class="quiz-fullscreen">
+    <div class="quiz-topbar">
+      <div class="quiz-hud-group">
+        <span class="quiz-pill is-score">PUNTOS: <strong id="mg-live-score">0</strong></span>
+        <span class="quiz-pill is-status" id="mg-live-status">QUIZ SHOW · LISTO</span>
+        <span class="quiz-pill is-timer">TIEMPO: <strong id="mg-live-timer">--</strong></span>
+      </div>
+      <div class="quiz-hud-group">
+        <button type="button" class="quiz-ctrl-btn" id="btn-local-mute">AUDIO: ON</button>
+        <a href="../index.html#minijuegos" class="quiz-ctrl-btn is-exit">← SALIR</a>
       </div>
     </div>
-  </main>
+
+    <div id="arcade-stage">
+      <div class="quiz-start-screen">
+        <span class="quiz-live-badge">★ QUIZ SHOW EN VIVO · WARIOWARE EDITION ★</span>
+        <h1 class="quiz-big-logo">RÁPIDOS PERO TONOTOS</h1>
+        <div class="quiz-topics-row">
+          <span class="quiz-topic-chip">🎄 NAVIDAD</span>
+          <span class="quiz-topic-chip">⛰️ PEAK</span>
+          <span class="quiz-topic-chip">🧟 LEFT 4 DEAD</span>
+          <span class="quiz-topic-chip">⛏️ MINECRAFT</span>
+          <span class="quiz-topic-chip">🤖 R.E.P.O.</span>
+          <span class="quiz-topic-chip">🚀 AMONG US</span>
+          <span class="quiz-topic-chip">💬 DISCORD</span>
+        </div>
+        <p style="max-width:620px; color:#ddd6fe; font-size:1.05rem; margin:0;">
+          Responde preguntas tipo Quiz Show y supera microjuegos locos antes de que explote la bomba. ¡Cada 3 rondas sube la velocidad!
+        </p>
+        <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-game" style="font-size:1.45rem; padding:16px 40px;">▶ COMENZAR QUIZ</button>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="../supabase-config.js?v=9"></script>
-  <script src="./game-shell.js?v=20"></script>
-  <script src="../minigame-rapidos.js?v=20"></script>
+  <script src="../supabase-config.js?v=23"></script>
+  <script src="./game-shell.js?v=23"></script>
+  <script src="../minigame-rapidos.js?v=23"></script>
   <script>
     (() => {
       const stage = document.getElementById('arcade-stage');
@@ -132,6 +313,14 @@
 
       document.addEventListener('DOMContentLoaded', async () => {
         await window.HQTGameShell.initSession();
+        const muteBtn = document.getElementById('btn-local-mute');
+        if (muteBtn) {
+          muteBtn.addEventListener('click', () => {
+            const next = !window.HQTGameShell.isMuted();
+            window.HQTGameShell.setMuted(next);
+            muteBtn.textContent = next ? 'AUDIO: OFF' : 'AUDIO: ON';
+          });
+        }
         document.getElementById('btn-start-game').addEventListener('click', startGame);
       });
     })();
