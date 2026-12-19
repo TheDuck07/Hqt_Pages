@@ -920,9 +920,10 @@
           <form id="admin-event-form" class="admin-event-form">
             <input type="hidden" id="admin-event-id" />
             <input type="text" id="admin-event-title" placeholder="Título del evento *" required />
+            <input type="date" id="admin-event-date-picker" title="Fecha del evento" aria-label="Fecha del evento" />
             <input type="text" id="admin-event-time" placeholder="Hora (ej: 19:00 HRS) *" required />
-            <input type="text" id="admin-event-day" placeholder="Día (ej: DÍA 12)" />
-            <input type="text" id="admin-event-date" placeholder="Fecha (ej: SÁBADO 12 DIC)" />
+            <input type="text" id="admin-event-day" placeholder="Día (auto o ej: DÍA 24)" />
+            <input type="text" id="admin-event-date" placeholder="Texto de fecha (auto o ej: ★ 24 DIC ★)" class="span-2" />
             <input type="url" id="admin-event-url" placeholder="URL del evento (ej: https://discord.gg/...)"
               class="span-2" />
             <input type="url" id="admin-event-img-url" placeholder="URL de imagen (opcional)" />
@@ -997,7 +998,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="./supabase-config.js?v=9"></script>
-  <script src="./app.js?v=11"></script>
+  <script src="./app.js?v=12"></script>
 </body>
 
 </html>

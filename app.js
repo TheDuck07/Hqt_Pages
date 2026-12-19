@@ -1462,7 +1462,7 @@
           <img src="${escapeHtml(ev.image_url || './assets/reindeer.png')}" alt="" class="admin-thumb" />
           <div>
             <div class="admin-row-title">${escapeHtml(ev.day)} · ${escapeHtml(ev.title)}</div>
-            <div class="admin-row-sub">${escapeHtml(ev.time_label)}${ev.event_url ? ` · <a href="${escapeHtml(ev.event_url)}" target="_blank" style="color:var(--brand-gold);text-decoration:underline;">URL ↗</a>` : ''}</div>
+            <div class="admin-row-sub">${escapeHtml(ev.date_label || '')} · ${escapeHtml(ev.time_label)}${ev.event_url ? ` · <a href="${escapeHtml(ev.event_url)}" target="_blank" style="color:var(--brand-gold);text-decoration:underline;">URL ↗</a>` : ''}</div>
           </div>
         </div>
         <div class="admin-row-actions">
@@ -1744,9 +1744,36 @@
       showToast('Sesión ADMIN cerrada', 'El panel quedó bloqueado.', '🔒');
     });
 
-    // Event Form (Title, Image file/URL, Description, URL, Time) -> Supabase Storage + DB
+    // Event Form (Title, Date Picker, Image file/URL, Description, URL, Time) -> Supabase Storage + DB
     const evImgFile = document.getElementById('admin-event-img-file');
     const evImgLabel = document.getElementById('admin-event-img-label');
+    const evDatePicker = document.getElementById('admin-event-date-picker');
+    const evDayInput = document.getElementById('admin-event-day');
+    const evDateInput = document.getElementById('admin-event-date');
+
+    function formatSpanishEventDate(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const days = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'];
+      const months = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+      const dd = String(d).padStart(2, '0');
+      return {
+        day: `DÍA ${dd}`,
+        num: dd,
+        dateLabel: `★ ${days[dt.getDay()]} ${dd} DE ${months[m - 1]} ★`
+      };
+    }
+
+    if (evDatePicker) {
+      evDatePicker.addEventListener('change', () => {
+        const parsed = formatSpanishEventDate(evDatePicker.value);
+        if (!parsed) return;
+        if (evDayInput) evDayInput.value = parsed.day;
+        if (evDateInput) evDateInput.value = parsed.dateLabel;
+      });
+    }
+
     evImgFile.addEventListener('change', () => {
       const f = evImgFile.files[0];
       evImgLabel.textContent = f ? `✓ ${f.name.slice(0, 22)}` : 'SUBIR IMAGEN (PNG/JPG)';
@@ -1774,14 +1801,15 @@
           imageUrl = sb.storage.from('estaciones-media').getPublicUrl(path).data.publicUrl;
         }
 
-        const dayRaw = document.getElementById('admin-event-day').value.trim().toUpperCase() || `DÍA ${state.events.length + 1}`;
+        const pickedDate = formatSpanishEventDate(evDatePicker ? evDatePicker.value : '');
+        const dayRaw = document.getElementById('admin-event-day').value.trim().toUpperCase() || (pickedDate ? pickedDate.day : `DÍA ${state.events.length + 1}`);
         const payload = {
           theme_slug: THEME_SLUG,
           title: document.getElementById('admin-event-title').value.trim().toUpperCase(),
           time_label: document.getElementById('admin-event-time').value.trim().toUpperCase(),
           day: dayRaw,
-          num: dayRaw.replace(/\D/g, '') || String(state.events.length + 1),
-          date_label: document.getElementById('admin-event-date').value.trim().toUpperCase() || `★ ${dayRaw} · DICIEMBRE ★`,
+          num: (pickedDate && pickedDate.num) || dayRaw.replace(/\D/g, '') || String(state.events.length + 1),
+          date_label: document.getElementById('admin-event-date').value.trim().toUpperCase() || (pickedDate ? pickedDate.dateLabel : `★ ${dayRaw} · DICIEMBRE ★`),
           event_url: document.getElementById('admin-event-url').value.trim() || null,
           image_url: imageUrl || null,
           description: document.getElementById('admin-event-desc').value.trim()
