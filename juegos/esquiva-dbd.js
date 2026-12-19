@@ -590,14 +590,14 @@
     if (me.throwCd > 0) me.throwCd -= 1;
 
     let kx = 0, ky = 0;
-    if (state.keys.ArrowLeft || state.keys.a || state.keys.A) kx -= 1;
-    if (state.keys.ArrowRight || state.keys.d || state.keys.D) kx += 1;
-    if (state.keys.ArrowUp || state.keys.w || state.keys.W) ky -= 1;
-    if (state.keys.ArrowDown || state.keys.s || state.keys.S) ky += 1;
+    if (state.keys.ArrowLeft || state.keys.KeyA) kx -= 1;
+    if (state.keys.ArrowRight || state.keys.KeyD) kx += 1;
+    if (state.keys.ArrowUp || state.keys.KeyW) ky -= 1;
+    if (state.keys.ArrowDown || state.keys.KeyS) ky += 1;
 
     const moving = kx !== 0 || ky !== 0;
-    const wantRun = !!(state.keys.Shift) && moving && me.stamina > 6;
-    const interacting = !!(state.keys.e || state.keys.E || state.touchInteract);
+    const wantRun = !!(state.keys.ShiftLeft || state.keys.ShiftRight || state.keys.Shift) && moving && me.stamina > 6;
+    const interacting = !!(state.keys.KeyE || state.touchInteract);
 
     // Survivor repairing generator or opening active exit gate
     if (state.repairLockTimer > 0) state.repairLockTimer -= 1;
@@ -1832,23 +1832,32 @@
       if (me && me.role === 'hunter') performHunterThrow(me);
     });
 
+    // Use physical e.code so holding/releasing Shift NEVER leaves lowercase/uppercase keys stuck!
     window.addEventListener('keydown', (e) => {
       if (state.screen !== 'playing') return;
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
-      state.keys[e.key] = true;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+      state.keys[e.code] = true;
 
+      if (e.repeat) return;
       const me = getMyEntity();
       if (!me) return;
-      if (e.key === ' ') {
+      if (e.code === 'Space') {
         if (me.role === 'hunter') performHunterAttack(me);
         else triggerSkillCheckPress();
       }
-      if ((e.key === 'q' || e.key === 'Q') && me.role === 'hunter') {
+      if (e.code === 'KeyQ' && me.role === 'hunter') {
         performHunterThrow(me);
       }
     });
 
-    window.addEventListener('keyup', (e) => { state.keys[e.key] = false; });
+    window.addEventListener('keyup', (e) => {
+      state.keys[e.code] = false;
+    });
+
+    window.addEventListener('blur', () => {
+      state.keys = {};
+      state.touchInteract = false;
+    });
 
     requestAnimationFrame(gameLoop);
   });

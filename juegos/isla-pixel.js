@@ -828,6 +828,10 @@
     hoverPos: { x: 200, y: 140, inside: false },
     tick: 0,
     player: { x: 200, y: 148, tx: 200, ty: 148, facing: 1, dancing: false, chatText: '', chatUntil: 0 },
+    myClientId: 'u_' + Math.random().toString(36).slice(2, 9),
+    remotePlayers: {}, // { clientId: { clientId, name, room, x, y, facing, walking, dancing, character, chatText, chatUntil } }
+    catalogOpen: false,
+    lastNetSync: 0,
     danceBeatTimer: null,
     danceStepIdx: 0,
     liveChannel: null,
@@ -1260,6 +1264,37 @@
     }
   }
 
+  function getCurrentRoomKey() {
+    if (state.mode === 'plaza') return 'plaza';
+    const ownerId = (state.visitingOwner && state.visitingOwner.id) || 'guest';
+    return 'house:' + ownerId;
+  }
+
+  function broadcastMyPresence(force = false) {
+    if (!state.liveChannel) return;
+    const now = Date.now();
+    if (!force && now - state.lastNetSync < 65) return;
+    state.lastNetSync = now;
+
+    const p = state.player;
+    const walking = Math.hypot(p.tx - p.x, p.ty - p.y) > 1.4;
+    const payload = {
+      clientId: state.myClientId,
+      name: getMyName(),
+      room: getCurrentRoomKey(),
+      x: Math.round(p.x),
+      y: Math.round(p.y),
+      facing: p.facing,
+      walking,
+      dancing: p.dancing,
+      character: state.myCharacter
+    };
+    state.liveChannel.send({ type: 'broadcast', event: 'player_sync', payload });
+    if (force) {
+      state.liveChannel.track(payload).catch(() => {});
+    }
+  }
+
   function sayInIsland(text) {
     const clean = (text || '').trim().slice(0, 72);
     if (!clean) return;
@@ -1270,7 +1305,7 @@
       state.liveChannel.send({
         type: 'broadcast',
         event: 'island_chat',
-        payload: { sender: getMyName(), text: clean }
+        payload: { clientId: state.myClientId, sender: getMyName(), room: getCurrentRoomKey(), text: clean }
       });
     }
   }
@@ -1284,39 +1319,53 @@
     state.tick += 1;
     const walking = updatePlayer();
     const activeChat = Date.now() < state.player.chatUntil ? state.player.chatText : '';
+    const roomKey = getCurrentRoomKey();
 
-    if (state.mode === 'plaza') {
-      drawPlaza(ctx);
-      drawPixelAvatar(
-        ctx,
-        state.player.x,
-        state.player.y,
-        state.player.facing,
-        walking,
-        state.tick,
-        getMyName(),
-        state.myCharacter,
-        true,
-        state.player.dancing,
-        activeChat
-      );
-      drawSnowParticles(ctx);
-    } else {
-      drawHouseInterior(ctx);
-      drawPixelAvatar(
-        ctx,
-        state.player.x,
-        state.player.y,
-        state.player.facing,
-        walking,
-        state.tick,
-        getMyName(),
-        state.myCharacter,
-        true,
-        state.player.dancing,
-        activeChat
-      );
+    if (walking || state.player.dancing || state.tick % 45 === 0) {
+      broadcastMyPresence(false);
     }
+
+    if (state.mode === 'plaza') drawPlaza(ctx);
+    else drawHouseInterior(ctx);
+
+    // Collect local player + all remote players in the SAME room (Plaza or same House), sorted by Y
+    const avatars = [
+      {
+        x: state.player.x,
+        y: state.player.y,
+        facing: state.player.facing,
+        walking,
+        name: getMyName(),
+        character: state.myCharacter,
+        dancing: state.player.dancing,
+        chatText: activeChat
+      }
+    ];
+
+    const now = Date.now();
+    Object.values(state.remotePlayers).forEach((rp) => {
+      if (!rp || rp.room !== roomKey) return;
+      // Smoothly interpolate remote position for silky movement
+      rp.rx = typeof rp.rx === 'number' ? rp.rx + (rp.x - rp.rx) * 0.28 : rp.x;
+      rp.ry = typeof rp.ry === 'number' ? rp.ry + (rp.y - rp.ry) * 0.28 : rp.y;
+      avatars.push({
+        x: rp.rx,
+        y: rp.ry,
+        facing: rp.facing || 1,
+        walking: !!rp.walking,
+        name: rp.name || 'VECINO',
+        character: rp.character || DEFAULT_CHARACTER,
+        dancing: !!rp.dancing,
+        chatText: rp.chatUntil && now < rp.chatUntil ? rp.chatText : ''
+      });
+    });
+
+    avatars.sort((a, b) => a.y - b.y);
+    avatars.forEach((av) => {
+      drawPixelAvatar(ctx, av.x, av.y, av.facing, av.walking, state.tick, av.name, av.character, true, av.dancing, av.chatText);
+    });
+
+    if (state.mode === 'plaza') drawSnowParticles(ctx);
 
     requestAnimationFrame(renderLoop);
   }
@@ -1334,8 +1383,10 @@
     state.placingItemId = null;
     state.placingRot = 0;
     state.selectedPlacedIdx = -1;
+    state.catalogOpen = false;
     updateHud();
     renderCatalog();
+    broadcastMyPresence(true);
   }
 
   function goToPlaza() {
@@ -1343,12 +1394,14 @@
     state.visitingOwner = null;
     state.placingItemId = null;
     state.selectedPlacedIdx = -1;
+    state.catalogOpen = false;
     state.player.x = 200;
     state.player.y = 160;
     state.player.tx = 200;
     state.player.ty = 160;
     updateHud();
     renderCatalog();
+    broadcastMyPresence(true);
   }
 
   function getCanvasCoords(e) {
@@ -1430,20 +1483,27 @@
   function updateHud() {
     const pts = getMyTotalPoints();
     document.getElementById('mg-live-score').textContent = pts;
-    document.getElementById('mg-live-timer').textContent = `${state.myItems.length} ITEMS`;
+    document.getElementById('mg-live-timer').textContent = `${state.myItems.length}`;
 
     const statusEl = document.getElementById('mg-live-status');
     const decoratorPanel = document.getElementById('house-decorator-panel');
+    const toggleCatBtn = document.getElementById('btn-toggle-catalog');
     const visitBar = document.getElementById('visiting-bar');
     const selBar = document.getElementById('selected-item-bar');
 
     if (state.mode === 'plaza') {
       statusEl.textContent = 'LA PLAZA · CLIC PARA CAMINAR O ENTRAR A UNA CASA';
+      state.catalogOpen = false;
       decoratorPanel.hidden = true;
+      if (toggleCatBtn) toggleCatBtn.hidden = true;
       visitBar.hidden = true;
       selBar.hidden = true;
     } else if (isInMyOwnHouse()) {
-      decoratorPanel.hidden = false;
+      if (toggleCatBtn) {
+        toggleCatBtn.hidden = false;
+        toggleCatBtn.textContent = state.catalogOpen ? 'CERRAR CATÁLOGO' : 'DECORAR';
+      }
+      decoratorPanel.hidden = !state.catalogOpen;
       visitBar.hidden = true;
       if (state.placingItemId) {
         statusEl.textContent = `COLOCANDO ${getCatalogItem(state.placingItemId).name.toUpperCase()} · [R] ROTAR · CLIC PARA PONER`;
@@ -1455,12 +1515,14 @@
         statusEl.textContent = 'OBJETO SELECCIONADO · ROTA, MUEVE O ELIMINA';
       } else {
         selBar.hidden = true;
-        statusEl.textContent = 'MI CASA · ELIGE UN OBJETO O TOCA UNO YA PUESTO';
+        statusEl.textContent = 'MI CASA · TOCA "DECORAR" PARA PONER MUEBLES';
       }
     } else {
       const ownerName = (state.visitingOwner && state.visitingOwner.username) || 'VECINO';
       statusEl.textContent = `VISITANDO CASA DE ${ownerName.toUpperCase()}`;
+      state.catalogOpen = false;
       decoratorPanel.hidden = true;
+      if (toggleCatBtn) toggleCatBtn.hidden = true;
       visitBar.hidden = false;
       selBar.hidden = true;
       document.getElementById('visiting-owner-name').textContent = ownerName.toUpperCase();
@@ -1510,6 +1572,8 @@
         state.selectedPlacedIdx = -1;
         state.placingRot = 0;
         state.placingItemId = state.placingItemId === item.id ? null : item.id;
+        // Auto-collapse catalog once an item is picked so the house floor is completely clear!
+        if (state.placingItemId) state.catalogOpen = false;
         renderCatalog();
         updateHud();
       });
@@ -1805,16 +1869,61 @@
       document.getElementById('letter-message').value = '';
     });
 
+    const toggleCatBtn = document.getElementById('btn-toggle-catalog');
+    if (toggleCatBtn) {
+      toggleCatBtn.addEventListener('click', () => {
+        state.catalogOpen = !state.catalogOpen;
+        updateHud();
+      });
+    }
+    const closeCatBtn = document.getElementById('btn-close-catalog');
+    if (closeCatBtn) {
+      closeCatBtn.addEventListener('click', () => {
+        state.catalogOpen = false;
+        updateHud();
+      });
+    }
+
     if (sb) {
-      state.liveChannel = sb.channel('isla-live')
+      state.liveChannel = sb.channel('isla-live', {
+        config: { presence: { key: state.myClientId } }
+      })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'island_letters' }, loadLetters)
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, loadWorldData)
-        .on('broadcast', { event: 'island_chat' }, ({ payload }) => {
-          if (!payload || !payload.text || payload.sender === getMyName()) return;
-          const statusEl = document.getElementById('mg-live-status');
-          if (statusEl) statusEl.textContent = `${payload.sender.toUpperCase()} DICE: "${payload.text.slice(0, 48)}"`;
+        .on('presence', { event: 'sync' }, () => {
+          const pres = state.liveChannel.presenceState();
+          const activeIds = new Set();
+          Object.entries(pres).forEach(([cid, arr]) => {
+            if (cid === state.myClientId || !arr || !arr[0]) return;
+            activeIds.add(cid);
+            const p = arr[0];
+            state.remotePlayers[cid] = { ...(state.remotePlayers[cid] || {}), ...p };
+          });
+          Object.keys(state.remotePlayers).forEach((cid) => {
+            if (!activeIds.has(cid)) delete state.remotePlayers[cid];
+          });
         })
-        .subscribe();
+        .on('broadcast', { event: 'player_sync' }, ({ payload }) => {
+          if (!payload || payload.clientId === state.myClientId) return;
+          state.remotePlayers[payload.clientId] = {
+            ...(state.remotePlayers[payload.clientId] || {}),
+            ...payload
+          };
+        })
+        .on('broadcast', { event: 'island_chat' }, ({ payload }) => {
+          if (!payload || !payload.text || payload.clientId === state.myClientId) return;
+          if (payload.clientId && state.remotePlayers[payload.clientId]) {
+            state.remotePlayers[payload.clientId].chatText = payload.text;
+            state.remotePlayers[payload.clientId].chatUntil = Date.now() + 5500;
+          }
+          const statusEl = document.getElementById('mg-live-status');
+          if (statusEl && payload.room === getCurrentRoomKey()) {
+            statusEl.textContent = `${payload.sender.toUpperCase()} DICE: "${payload.text.slice(0, 48)}"`;
+          }
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') broadcastMyPresence(true);
+        });
     }
 
     requestAnimationFrame(renderLoop);

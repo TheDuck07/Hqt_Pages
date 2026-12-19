@@ -632,8 +632,8 @@
       ? `${approvedReal.length} DESEO${approvedReal.length === 1 ? '' : 'S'} EN VIVO`
       : 'PLANTILLA DE MURO · ¡SÉ EL PRIMERO!';
 
-    const extra = approvedReal.slice(2);
-    document.getElementById('wishes-grid').innerHTML = extra
+    // Show ALL approved community wishes in the live grid so everyone sees every wish immediately!
+    document.getElementById('wishes-grid').innerHTML = approvedReal
       .map(
         (w) => `
       <div class="community-wish-mini ${w.pinned ? 'is-pinned' : ''}">
@@ -650,9 +650,11 @@
     renderWishes();
     document.getElementById('wish-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const author = document.getElementById('wish-author').value.trim();
-      const message = document.getElementById('wish-message').value.trim();
-      if (!author || !message || !sb) return;
+      const authorEl = document.getElementById('wish-author');
+      const messageEl = document.getElementById('wish-message');
+      const author = (authorEl.value.trim() || (state.profile && state.profile.username) || 'INVITADO').slice(0, 40);
+      const message = messageEl.value.trim().slice(0, 220);
+      if (!message || !sb) return;
 
       const { error } = await sb.from('wishes').insert({
         theme_slug: THEME_SLUG,
