@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./game-shell.css?v=24" />
+  <link rel="stylesheet" href="./game-shell.css?v=25" />
   <style>
     /* 100% Full-Screen Integrated Club Penguin Pixel World — NO outer shell */
     [hidden] { display: none !important; }
@@ -18,9 +18,9 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
+      min-height: 100dvh;
       overflow: hidden;
-      background: #132418 !important;
+      background: #0e1c12 !important;
       color: #fff;
       font-family: 'Space Grotesk', system-ui, sans-serif;
     }
@@ -29,18 +29,23 @@
       position: fixed;
       inset: 0;
       width: 100vw;
-      height: 100vh;
+      height: 100dvh;
       overflow: hidden;
-      background: #132418;
+      background: radial-gradient(circle at center, #18301e 0%, #0b160e 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     #pixel-world-canvas {
-      width: 100vw;
-      height: 100vh;
+      width: min(100vw, calc(100dvh * 5 / 3));
+      height: min(100dvh, calc(100vw * 3 / 5));
+      aspect-ratio: 5 / 3;
       display: block;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
       cursor: pointer;
+      box-shadow: 0 0 36px rgba(0, 0, 0, 0.7);
     }
 
     .px-btn {
@@ -321,7 +326,49 @@
     }
     .char-chip.is-active { background: #FFD65A; color: #0c0d0c; border-color: #FFD65A; font-weight: 700; }
 
-    @media (max-width: 560px) {
+    @media (max-width: 768px) {
+      html, body { overflow-y: auto; height: auto; }
+      .isla-world-viewport {
+        position: relative;
+        inset: auto;
+        width: 100%;
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+        flex-direction: column;
+        justify-content: flex-start;
+        padding: 8px;
+        gap: 8px;
+      }
+      .isla-hud-top {
+        position: static;
+        order: 1;
+        width: 100%;
+        pointer-events: auto;
+      }
+      #pixel-world-canvas {
+        order: 2;
+        width: 100%;
+        height: auto;
+        max-height: none;
+        border: 3px solid #FFD65A;
+        border-radius: 10px;
+      }
+      .isla-mid-bar {
+        position: static;
+        transform: none;
+        order: 3;
+        width: 100%;
+        max-width: 100%;
+      }
+      .isla-bottom-dock {
+        position: static;
+        order: 4;
+        width: 100%;
+        pointer-events: auto;
+      }
+      .decorator-panel { max-height: 44vh; }
+      .px-btn { font-size: 0.5rem; padding: 7px 8px; }
       .char-custom-grid { grid-template-columns: 1fr; }
     }
   </style>
@@ -448,8 +495,8 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="../supabase-config.js?v=24"></script>
-  <script src="./game-shell.js?v=24"></script>
-  <script src="./isla-pixel.js?v=24"></script>
+  <script src="../supabase-config.js?v=25"></script>
+  <script src="./game-shell.js?v=25"></script>
+  <script src="./isla-pixel.js?v=25"></script>
 </body>
 </html>

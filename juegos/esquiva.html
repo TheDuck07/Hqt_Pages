@@ -220,7 +220,7 @@
       position: fixed;
       inset: 0;
       width: 100vw;
-      height: 100vh;
+      height: 100dvh;
       background: #05060a;
       display: flex;
       align-items: center;
@@ -229,11 +229,74 @@
     .dbd-game-wrap[hidden] { display: none !important; }
 
     #dbd-canvas {
-      width: 100vw;
-      height: 100vh;
-      object-fit: cover;
+      width: min(100vw, calc(100dvh * 16 / 9));
+      height: min(100dvh, calc(100vw * 9 / 16));
+      aspect-ratio: 16 / 9;
       display: block;
       image-rendering: pixelated;
+    }
+
+    /* Mobile Touch D-Pad (shown on small/touch screens) */
+    .mobile-dpad {
+      display: none;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 6px;
+      user-select: none;
+      touch-action: none;
+    }
+    .dpad-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.72rem;
+      background: rgba(14, 18, 28, 0.92);
+      color: #FFD65A;
+      border: 2px solid #FFD65A;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .dpad-btn:active { background: #FFD65A; color: #05060a; }
+
+    @media (max-width: 768px) {
+      html, body { overflow-y: auto; height: auto; }
+      .esquiva-fullscreen { position: relative; inset: auto; width: 100%; height: auto; min-height: 100dvh; }
+      .dbd-lobby { padding: 56px 12px 24px; justify-content: flex-start; }
+      .dbd-mode-grid { grid-template-columns: 1fr; }
+      .dbd-game-wrap {
+        position: relative;
+        inset: auto;
+        width: 100%;
+        height: auto;
+        min-height: 100dvh;
+        flex-direction: column;
+        justify-content: flex-start;
+        padding: 48px 8px 16px;
+        gap: 10px;
+      }
+      .hud-overlay-top {
+        position: static;
+        width: 100%;
+        right: auto;
+        pointer-events: auto;
+      }
+      #dbd-canvas {
+        width: 100%;
+        height: auto;
+        border: 2px solid #EA5252;
+      }
+      .hud-overlay-bottom {
+        position: static;
+        width: 100%;
+        pointer-events: auto;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+      .mobile-dpad { display: grid; }
+      .hud-chip { font-size: 0.65rem; padding: 4px 8px; }
+      .dbd-action-btn { font-size: 0.52rem; padding: 9px 10px; }
     }
 
     .hud-overlay-top {
@@ -391,7 +454,15 @@
       </div>
 
       <div class="hud-overlay-bottom">
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div class="mobile-dpad" aria-label="Controles táctiles">
+          <button type="button" class="dpad-btn" data-dpad="Shift" style="font-size:0.5rem;">RUN</button>
+          <button type="button" class="dpad-btn" data-dpad="ArrowUp">▲</button>
+          <div></div>
+          <button type="button" class="dpad-btn" data-dpad="ArrowLeft">◄</button>
+          <button type="button" class="dpad-btn" data-dpad="ArrowDown">▼</button>
+          <button type="button" class="dpad-btn" data-dpad="ArrowRight">►</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
           <button type="button" class="dbd-action-btn is-pine" id="btn-act-interact">REPARAR / PUERTA [E]</button>
           <button type="button" class="dbd-action-btn" id="btn-act-primary">SKILL CHECK / CAZAR [ESPACIO]</button>
           <button type="button" class="dbd-action-btn is-red" id="btn-act-throw" hidden>LANZAR PATO [Q]</button>
@@ -402,8 +473,8 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="../supabase-config.js?v=21"></script>
-  <script src="./game-shell.js?v=21"></script>
-  <script src="./esquiva-dbd.js?v=22"></script>
+  <script src="../supabase-config.js?v=25"></script>
+  <script src="./game-shell.js?v=25"></script>
+  <script src="./esquiva-dbd.js?v=25"></script>
 </body>
 </html>

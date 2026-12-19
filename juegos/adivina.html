@@ -183,7 +183,12 @@
     }
 
     @media (max-width: 680px) {
-      .dj-deck-console { grid-template-columns: 1fr; }
+      html, body { overflow-y: auto; height: auto; }
+      .dj-fullscreen { position: relative; inset: auto; width: 100%; height: auto; min-height: 100dvh; }
+      .dj-topbar { padding: 8px 10px; gap: 6px; }
+      .dj-pill { font-size: 0.65rem; padding: 5px 9px; }
+      #arcade-stage { padding: 12px 10px 24px; height: auto; }
+      .dj-deck-console { grid-template-columns: 1fr; padding: 12px; }
       .dj-platter { display: none; }
     }
 

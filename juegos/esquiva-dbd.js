@@ -1804,7 +1804,17 @@
 
     document.getElementById('btn-back-lobby').addEventListener('click', returnToLobby);
 
-    // Action buttons for touch / mouse users
+    // Action buttons & Mobile Touch D-Pad
+    document.querySelectorAll('[data-dpad]').forEach((btn) => {
+      const k = btn.dataset.dpad;
+      const setDown = (e) => { e.preventDefault(); state.keys[k] = true; };
+      const setUp = (e) => { e.preventDefault(); state.keys[k] = false; };
+      btn.addEventListener('pointerdown', setDown);
+      btn.addEventListener('pointerup', setUp);
+      btn.addEventListener('pointerleave', setUp);
+      btn.addEventListener('pointercancel', setUp);
+    });
+
     const btnInt = document.getElementById('btn-act-interact');
     btnInt.addEventListener('pointerdown', () => { state.touchInteract = true; });
     btnInt.addEventListener('pointerup', () => { state.touchInteract = false; });
