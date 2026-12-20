@@ -311,6 +311,11 @@
     const { data } = await sb.from('songs').select('*').eq('theme_slug', THEME_SLUG).order('created_at', { ascending: true });
     state.songs = data || [];
     renderPlaylist();
+    if (!isMusicPlaying) {
+      const songs = getActiveSongs();
+      const firstUnlocked = songs.findIndex((s) => isSongUnlocked(s));
+      if (firstUnlocked >= 0) selectTrack(firstUnlocked, false);
+    }
     if (state.isAdmin) renderAdminSongs();
   }
 
@@ -1021,26 +1026,27 @@
   function renderPlaylist() {
     const songs = getActiveSongs();
     const list = document.getElementById('playlist-list');
+    const unlockedEntries = songs
+      .map((s, idx) => ({ s, idx }))
+      .filter(({ s }) => isSongUnlocked(s));
+    const lockedCount = songs.length - unlockedEntries.length;
 
-    list.innerHTML = songs
-      .map((s, idx) => {
-        const unlocked = isSongUnlocked(s);
+    const rowsHtml = unlockedEntries
+      .map(({ s, idx }, visibleIdx) => {
         const isActive = idx === currentTrackIdx;
-        const statusText = !unlocked
-          ? 'BLOQUEADO · TEXTO'
-          : isActive && isMusicPlaying
+        const statusText = isActive && isMusicPlaying
           ? '● SONANDO'
           : s.isTemplate
           ? 'PLANTILLA'
           : 'DESBLOQUEADO';
         return `
-        <button type="button" class="track-item ${isActive ? 'is-active' : ''} ${!unlocked ? 'is-locked' : ''}" data-track-idx="${idx}">
+        <button type="button" class="track-item ${isActive ? 'is-active' : ''}" data-track-idx="${idx}">
           <div class="track-left-group">
-            <span class="track-num">${String(idx + 1).padStart(2, '0')}</span>
+            <span class="track-num">${String(visibleIdx + 1).padStart(2, '0')}</span>
             <span class="track-item-title">${escapeHtml(s.title)}</span>
           </div>
           <div class="track-right-group">
-            <span class="track-dur">${unlocked ? (s.duration_label || `${s.bpm || 120} BPM`) : '??:??'}</span>
+            <span class="track-dur">${s.duration_label || `${s.bpm || 120} BPM`}</span>
             <span class="track-status-pill">${statusText}</span>
           </div>
         </button>
@@ -1048,14 +1054,17 @@
       })
       .join('');
 
+    const mysteryHtml = lockedCount > 0
+      ? `<div class="track-item is-locked" style="cursor:default; justify-content:center; opacity:0.78;">
+           <span class="mono-label">🔒 +${lockedCount} TEMA${lockedCount === 1 ? '' : 'S'} SECRETO${lockedCount === 1 ? '' : 'S'} OCULTO${lockedCount === 1 ? '' : 'S'} · TOCA "?" PARA RECIBIR PISTAS</span>
+         </div>`
+      : '';
+
+    list.innerHTML = rowsHtml + mysteryHtml;
+
     list.querySelectorAll('[data-track-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.trackIdx);
-        const target = getActiveSongs()[idx];
-        if (!isSongUnlocked(target)) {
-          showToast('Tema bloqueado', 'Escribe la palabra secreta correspondiente para desbloquearlo.', '🔒');
-          return;
-        }
         selectTrack(idx, true);
       });
     });
