@@ -21,6 +21,14 @@
     { "id": "norte", "name": "SALIDA NORTE", "x": 910, "y": 32, "w": 180, "h": 56, "switchX": 1000, "switchY": 122 },
     { "id": "sur", "name": "SALIDA SUR", "x": 910, "y": 1038, "w": 180, "h": 56, "switchX": 1000, "switchY": 1000 }
   ],
+  "lockableDoors": [
+    { "id": "door_arcade", "room": "ARCADE", "x": 630, "y": 195, "w": 24, "h": 110 },
+    { "id": "door_comedor", "room": "COMEDOR", "x": 630, "y": 515, "w": 24, "h": 110 },
+    { "id": "door_garaje", "room": "GARAJE", "x": 630, "y": 820, "w": 24, "h": 110 },
+    { "id": "door_almacen", "room": "ALMACÉN", "x": 1346, "y": 195, "w": 24, "h": 110 },
+    { "id": "door_navidad", "room": "SALA NAVIDEÑA", "x": 1346, "y": 515, "w": 24, "h": 110 },
+    { "id": "door_biblio", "room": "BIBLIOTECA", "x": 1346, "y": 820, "w": 24, "h": 110 }
+  ],
   "generatorSpots": [
     { "room": "ARCADE OESTE", "x": 165, "y": 160 },
     { "room": "ARCADE SUR", "x": 240, "y": 345 },

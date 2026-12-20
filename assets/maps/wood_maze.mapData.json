@@ -7,7 +7,8 @@
   "gensNeeded": 5,
   "generatorCount": 6,
   "fog": true,
-  "ambientDarkness": 0.74,
+  "ambientDarkness": 0.94,
+  "flashlightOnly": true,
   "bounds": { "left": 80, "top": 80, "right": 1920, "bottom": 1045 },
   "rooms": [],
   "exits": [
@@ -32,17 +33,7 @@
     { "room": "PASILLO SUR-C", "x": 1000, "y": 965 },
     { "room": "SUR ESTE", "x": 1680, "y": 965 }
   ],
-  "lights": [
-    { "x": 165, "y": 562, "radius": 175, "color": "#FFB86C", "flicker": 0.12 },
-    { "x": 1835, "y": 562, "radius": 175, "color": "#FFB86C", "flicker": 0.12 },
-    { "x": 380, "y": 265, "radius": 160, "color": "#FFA64D", "flicker": 0.16 },
-    { "x": 1620, "y": 265, "radius": 160, "color": "#FFA64D", "flicker": 0.16 },
-    { "x": 380, "y": 860, "radius": 160, "color": "#FFA64D", "flicker": 0.16 },
-    { "x": 1620, "y": 860, "radius": 160, "color": "#FFA64D", "flicker": 0.16 },
-    { "x": 1000, "y": 562, "radius": 195, "color": "#FFD17A", "flicker": 0.14 },
-    { "x": 680, "y": 562, "radius": 155, "color": "#FF9E5E", "flicker": 0.15 },
-    { "x": 1320, "y": 562, "radius": 155, "color": "#FF9E5E", "flicker": 0.15 }
-  ],
+  "lights": [],
   "sparkNodes": [
     { "x": 380, "y": 465 },
     { "x": 1620, "y": 465 },

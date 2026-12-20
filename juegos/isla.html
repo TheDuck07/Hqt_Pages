@@ -452,6 +452,24 @@
     </div>
   </div>
 
+  <!-- Controls Welcome Tutorial Modal (Before Playing Isla Navideña) -->
+  <div id="isla-tutorial-modal" class="mailbox-backdrop">
+    <div class="mailbox-card" style="max-width:520px; text-align:center;">
+      <div class="mailbox-header" style="justify-content:center;">
+        <h2 class="mailbox-title">🎄 BIENVENIDO A LA ISLA NAVIDEÑA</h2>
+      </div>
+      <div class="mono-label" style="color:#FFD65A; font-size:0.76rem;">🎮 TUTORIAL DE CONTROLES ANTES DE ENTRAR</div>
+      <div style="display:grid; gap:8px; text-align:left; font-family:'DM Mono',monospace; font-size:0.78rem; color:#e5e7eb; background:rgba(12,13,12,0.75); border:2px solid #2e332d; border-radius:10px; padding:12px 14px;">
+        <div><strong style="color:#FFD65A;">CLIC EN EL SUELO / WASD / FLECHAS:</strong> Caminar por la Plaza y las Casas.</div>
+        <div><strong style="color:#FFD65A;">[B] o BOTÓN BAILAR:</strong> Bailar al estilo Club Penguin.</div>
+        <div><strong style="color:#FFD65A;">CHAT (ENTER):</strong> Hablar con otros jugadores en tiempo real.</div>
+        <div><strong style="color:#FFD65A;">MI CASA → DECORAR + [R]:</strong> Comprar, rotar, mover o quitar muebles.</div>
+        <div><strong style="color:#FFD65A;">VECINOS / BUZÓN:</strong> Visitar casas de amigos y enviar cartas.</div>
+      </div>
+      <button type="button" class="px-btn px-btn-pine" id="btn-close-isla-tutorial" style="width:100%; padding:12px; font-size:0.74rem;">▶ ENTRAR A LA ISLA</button>
+    </div>
+  </div>
+
   <!-- Character Customizer Modal -->
   <div id="customizer-modal" class="mailbox-backdrop" hidden>
     <div class="mailbox-card">
@@ -495,5 +513,11 @@
   <script src="../supabase-config.js?v=26"></script>
   <script src="./game-shell.js?v=26"></script>
   <script src="./isla-pixel.js?v=26"></script>
+  <script>
+    document.getElementById('btn-close-isla-tutorial')?.addEventListener('click', () => {
+      const m = document.getElementById('isla-tutorial-modal');
+      if (m) m.hidden = true;
+    });
+  </script>
 </body>
 </html>

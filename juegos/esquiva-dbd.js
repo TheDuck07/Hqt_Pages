@@ -309,7 +309,7 @@
 
   async function loadMapBundle(mapId) {
     if (mapCache.has(mapId)) return mapCache.get(mapId);
-    const res = await fetch(`../assets/maps/${mapId}.mapData.json?v=30`);
+    const res = await fetch(`../assets/maps/${mapId}.mapData.json?v=34`);
     if (!res.ok) throw new Error(`No se pudo cargar ${mapId}.mapData.json`);
     const data = await res.json();
     const image = bakeMapCanvas(data);
@@ -353,7 +353,7 @@
 
     tick: 0,
     introTimer: 0,
-    introMax: 250,
+    introMax: 300,
     startTime: 0,
     elapsedSec: 0,
     matchOver: false,
@@ -361,6 +361,10 @@
     players: {},
     aiHunter: null,
     generators: [],
+    doors: [],
+    wirePuzzleDoor: null,
+    staticTimer: 0,
+    staticCooldown: 560,
     activeExitId: null,
     chosenExitSeed: null,
     exitProgress: 0,
@@ -453,6 +457,9 @@
     if (x < b.left + r || x > b.right - r || y < b.top + r || y > b.bottom - r) return true;
     for (const o of getObstacles()) {
       if (circleHitsObstacle(x, y, r, o)) return true;
+    }
+    for (const d of state.doors) {
+      if (d.locked && circleHitsRect(x, y, r, d)) return true;
     }
     for (const g of state.generators) {
       if (circleHitsRect(x, y, r, { x: g.x - 20, y: g.y - 16, w: 40, h: 28 })) return true;
@@ -611,7 +618,129 @@
     return chosen;
   }
 
-  async function startMatch({ mode, roomPlayersList, forcedMapId, forcedExitId, forcedAssignments, forcedAiHunterCharId, forcedGenerators }) {
+  function pickLockedDoors(mapData, forcedLockedIds) {
+    const list = mapData.lockableDoors || [];
+    if (!list.length) return [];
+    let lockedSet;
+    if (Array.isArray(forcedLockedIds)) {
+      lockedSet = new Set(forcedLockedIds);
+    } else {
+      const shuffled = [...list].sort(() => Math.random() - 0.5);
+      lockedSet = new Set(shuffled.slice(0, Math.min(3, shuffled.length)).map((d) => d.id));
+    }
+    return list.map((d) => ({ ...d, locked: lockedSet.has(d.id) }));
+  }
+
+  /* =========================================================
+     AMONG US STYLE WIRE PUZZLE (FACILITY LOCKED DOORS)
+  ========================================================= */
+  const WIRE_COLORS = [
+    { id: 'red', label: 'ROJO', hex: '#EA5252' },
+    { id: 'blue', label: 'AZUL', hex: '#38BDF8' },
+    { id: 'yellow', label: 'AMAR', hex: '#FFD65A' },
+    { id: 'green', label: 'VERDE', hex: '#4DFF88' }
+  ];
+  let wirePuzzleState = null;
+
+  function closeWirePuzzle() {
+    state.wirePuzzleDoor = null;
+    wirePuzzleState = null;
+    const modal = document.getElementById('wire-puzzle-modal');
+    if (modal) modal.hidden = true;
+  }
+
+  function renderWirePuzzle() {
+    if (!wirePuzzleState) return;
+    const colL = document.getElementById('wire-col-left');
+    const colR = document.getElementById('wire-col-right');
+    const svg = document.getElementById('wire-svg');
+    if (!colL || !colR || !svg) return;
+
+    colL.innerHTML = wirePuzzleState.left.map((w, i) => {
+      const done = wirePuzzleState.connected[w.id];
+      const sel = wirePuzzleState.selectedLeft === w.id;
+      return `<button type="button" class="wire-node ${sel ? 'is-selected' : ''} ${done ? 'is-done' : ''}" data-wire-l="${w.id}" data-idx="${i}" style="background:${w.hex};">${w.label}</button>`;
+    }).join('');
+
+    colR.innerHTML = wirePuzzleState.right.map((w, i) => {
+      const done = wirePuzzleState.connected[w.id];
+      return `<button type="button" class="wire-node ${done ? 'is-done' : ''}" data-wire-r="${w.id}" data-idx="${i}" style="background:${w.hex};">${w.label}</button>`;
+    }).join('');
+
+    const yPositions = [32, 84, 136, 188];
+    const lines = [];
+    Object.keys(wirePuzzleState.connected).forEach((colorId) => {
+      const li = wirePuzzleState.left.findIndex((w) => w.id === colorId);
+      const ri = wirePuzzleState.right.findIndex((w) => w.id === colorId);
+      const col = WIRE_COLORS.find((w) => w.id === colorId);
+      if (li >= 0 && ri >= 0 && col) {
+        lines.push(`<line x1="76" y1="${yPositions[li]}" x2="324" y2="${yPositions[ri]}" stroke="${col.hex}" stroke-width="8" stroke-linecap="round" />`);
+      }
+    });
+    svg.innerHTML = lines.join('');
+
+    colL.querySelectorAll('[data-wire-l]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.wireL;
+        if (wirePuzzleState.connected[cid]) return;
+        wirePuzzleState.selectedLeft = cid;
+        window.HQTGameShell.playSfx('seleccion.mp3', 0.35);
+        renderWirePuzzle();
+      });
+    });
+
+    colR.querySelectorAll('[data-wire-r]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.wireR;
+        if (!wirePuzzleState.selectedLeft || wirePuzzleState.connected[cid]) return;
+        if (wirePuzzleState.selectedLeft === cid) {
+          wirePuzzleState.connected[cid] = true;
+          wirePuzzleState.selectedLeft = null;
+          window.HQTGameShell.playSfx('Confirmado.mp3', 0.45);
+          renderWirePuzzle();
+
+          if (Object.keys(wirePuzzleState.connected).length === WIRE_COLORS.length) {
+            const door = state.wirePuzzleDoor;
+            if (door) {
+              door.locked = false;
+              spawnParticles(door.x + door.w / 2, door.y + door.h / 2, '#4DFF88', 22);
+              addFloatingText(door.x + door.w / 2, door.y + door.h / 2 - 20, `¡${door.room} ABIERTA!`, '#4DFF88');
+              window.HQTGameShell.playSfx('unlock.mp3', 0.6);
+              if (state.mode === 'room' && state.roomChannel) {
+                state.roomChannel.send({ type: 'broadcast', event: 'door_open', payload: { id: door.id } });
+              }
+            }
+            setTimeout(closeWirePuzzle, 260);
+          }
+        } else {
+          wirePuzzleState.selectedLeft = null;
+          window.HQTGameShell.playSfx('Error.mp3', 0.42);
+          renderWirePuzzle();
+        }
+      });
+    });
+  }
+
+  function openWirePuzzle(door) {
+    if (!door || !door.locked || state.wirePuzzleDoor) return;
+    state.wirePuzzleDoor = door;
+    state.keys = {};
+    state.touchInteract = false;
+    const rightShuffled = [...WIRE_COLORS].sort(() => Math.random() - 0.5);
+    wirePuzzleState = {
+      left: [...WIRE_COLORS],
+      right: rightShuffled,
+      selectedLeft: null,
+      connected: {}
+    };
+    const titleEl = document.getElementById('wire-puzzle-title');
+    if (titleEl) titleEl.textContent = `⚡ CONECTAR CABLES · ${door.room}`;
+    const modal = document.getElementById('wire-puzzle-modal');
+    if (modal) modal.hidden = false;
+    renderWirePuzzle();
+  }
+
+  async function startMatch({ mode, roomPlayersList, forcedMapId, forcedExitId, forcedAssignments, forcedAiHunterCharId, forcedGenerators, forcedLockedDoors }) {
     const pick = forcedMapId || (state.selectedMapPick === 'random'
       ? MAP_IDS[Math.floor(Math.random() * MAP_IDS.length)]
       : state.selectedMapPick);
@@ -624,13 +753,17 @@
     state.mapData = bundle.data;
     state.mapImage = bundle.image;
 
+    closeWirePuzzle();
     state.screen = 'playing';
     state.mode = mode;
     state.tick = 0;
     state.introTimer = state.introMax;
+    state.staticTimer = 0;
+    state.staticCooldown = 540 + Math.floor(Math.random() * 240);
     state.startTime = Date.now();
     state.elapsedSec = 0;
     state.matchOver = false;
+    state.doors = pickLockedDoors(bundle.data, forcedLockedDoors);
     state.generators = pickMatchGenerators(bundle.data, forcedGenerators);
 
     const exits = getExits();
@@ -696,6 +829,7 @@
   }
 
   function returnToLobby() {
+    closeWirePuzzle();
     chaseAudio.stop();
     state.screen = 'lobby';
     state.matchOver = true;
@@ -804,6 +938,7 @@
     const me = getMyEntity();
     if (!me || me.hp <= 0 || me.escaped) return;
     if (state.introTimer > 0) return;
+    if (state.wirePuzzleDoor) return;
 
     if (me.hurtTimer > 0) me.hurtTimer -= 1;
     if (me.attackTimer > 0) me.attackTimer -= 1;
@@ -828,6 +963,11 @@
     let isRepairing = false;
 
     if (me.role === 'survivor' && interacting && !moving && state.repairLockTimer <= 0) {
+      const nearLockedDoor = state.doors.find((d) => d.locked && Math.hypot((d.x + d.w / 2) - me.x, (d.y + d.h / 2) - me.y) < 74);
+      if (nearLockedDoor) {
+        openWirePuzzle(nearLockedDoor);
+        return;
+      }
       const nearGen = state.generators.find((g) => !g.done && Math.hypot(g.x - me.x, g.y - me.y) < 62);
       if (nearGen) {
         isRepairing = true;
@@ -1223,6 +1363,20 @@
       if (unfin.length) {
         const g = unfin[Math.floor(Math.random() * unfin.length)];
         spawnParticles(g.x + (Math.random() - 0.5) * 20, g.y - 12, '#7CE8FF', 4);
+      }
+    }
+
+    // Haunted Forest periodic full-screen VHS static interference
+    if (state.activeMapId === 'haunted_forest' && state.introTimer <= 0) {
+      if (state.staticTimer > 0) {
+        state.staticTimer -= 1;
+      } else {
+        state.staticCooldown -= 1;
+        if (state.staticCooldown <= 0) {
+          state.staticTimer = 75 + Math.floor(Math.random() * 40); // ~1.25 - 1.9 sec
+          state.staticCooldown = 620 + Math.floor(Math.random() * 320); // ~10 - 15.5 sec
+          window.HQTGameShell.playSfx('Error.mp3', 0.22);
+        }
       }
     }
 
@@ -1686,8 +1840,9 @@
       if (d < nearestDist) nearestDist = d;
     });
     const lightProx = Math.max(0, Math.min(1, 1 - nearestDist / 340));
+    const isFlashlightMaze = !!(state.mapData && state.mapData.flashlightOnly);
     const baseDark = state.mapData.ambientDarkness || 0.72;
-    const dynamicDark = Math.max(0.36, baseDark - lightProx * 0.24);
+    const dynamicDark = isFlashlightMaze ? baseDark : Math.max(0.36, baseDark - lightProx * 0.24);
 
     // 1. Fill offscreen darkness mask
     lightCtx.globalCompositeOperation = 'source-over';
@@ -1698,18 +1853,46 @@
     // 2. Carve smooth light holes using destination-out
     lightCtx.globalCompositeOperation = 'destination-out';
 
-    // Player personal vision halo (expands when near a light, tightens in darkness)
+    // Player personal vision halo (or dim directional flashlight in wood_maze!)
     const pSx = Math.round(me.x - state.camX);
     const pSy = Math.round(me.y - state.camY - 12);
-    const pRad = Math.round(145 + lightProx * 105);
-    const pGrad = lightCtx.createRadialGradient(pSx, pSy, 20, pSx, pSy, pRad);
-    pGrad.addColorStop(0, 'rgba(0,0,0,0.96)');
-    pGrad.addColorStop(0.55, 'rgba(0,0,0,0.58)');
-    pGrad.addColorStop(1, 'rgba(0,0,0,0)');
-    lightCtx.fillStyle = pGrad;
-    lightCtx.beginPath();
-    lightCtx.arc(pSx, pSy, pRad, 0, Math.PI * 2);
-    lightCtx.fill();
+    if (isFlashlightMaze) {
+      // Tiny feet halo so player can barely see themselves
+      const feetGrad = lightCtx.createRadialGradient(pSx, pSy, 8, pSx, pSy, 62);
+      feetGrad.addColorStop(0, 'rgba(0,0,0,0.82)');
+      feetGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      lightCtx.fillStyle = feetGrad;
+      lightCtx.beginPath();
+      lightCtx.arc(pSx, pSy, 62, 0, Math.PI * 2);
+      lightCtx.fill();
+
+      // Dim directional flashlight beam along player's facing angle
+      const fang = me.lookAngle || 0;
+      const beamLen = 230;
+      const spread = 0.36; // ~21 deg each side
+      lightCtx.save();
+      lightCtx.beginPath();
+      lightCtx.moveTo(pSx, pSy);
+      lightCtx.arc(pSx, pSy, beamLen, fang - spread, fang + spread);
+      lightCtx.closePath();
+      const beamGrad = lightCtx.createRadialGradient(pSx, pSy, 12, pSx, pSy, beamLen);
+      beamGrad.addColorStop(0, 'rgba(0,0,0,0.85)');
+      beamGrad.addColorStop(0.55, 'rgba(0,0,0,0.48)');
+      beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      lightCtx.fillStyle = beamGrad;
+      lightCtx.fill();
+      lightCtx.restore();
+    } else {
+      const pRad = Math.round(145 + lightProx * 105);
+      const pGrad = lightCtx.createRadialGradient(pSx, pSy, 20, pSx, pSy, pRad);
+      pGrad.addColorStop(0, 'rgba(0,0,0,0.96)');
+      pGrad.addColorStop(0.55, 'rgba(0,0,0,0.58)');
+      pGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      lightCtx.fillStyle = pGrad;
+      lightCtx.beginPath();
+      lightCtx.arc(pSx, pSy, pRad, 0, Math.PI * 2);
+      lightCtx.fill();
+    }
 
     // Carve all world light sources
     activeLights.forEach((l) => {
@@ -1878,11 +2061,36 @@
       drawHunterVisionAndAura(ctx, hunter, state.tick);
     }
 
-    // 5. TRUE Y-SORTED RENDERING (Obstacles + Generators + Living & Dying Characters!)
+    // 5. TRUE Y-SORTED RENDERING (Obstacles + Locked Doors + Generators + Characters!)
     const drawables = [];
     getObstacles().forEach((o) => {
       const sortY = o.type === 'circle' ? (o.y + (o.r || 24) * 0.4) : (o.y + o.h);
       drawables.push({ y: sortY, draw: () => drawObstacle64(ctx, o, state.tick) });
+    });
+    state.doors.forEach((d) => {
+      if (!d.locked) return;
+      drawables.push({
+        y: d.y + d.h,
+        draw: () => {
+          ctx.fillStyle = '#2d1419';
+          ctx.fillRect(d.x, d.y, d.w, d.h);
+          ctx.strokeStyle = '#EA5252';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(d.x + 1, d.y + 1, d.w - 2, d.h - 2);
+          // Hazard stripes
+          ctx.fillStyle = '#FFD65A';
+          for (let sy = d.y + 10; sy < d.y + d.h - 10; sy += 22) {
+            ctx.fillRect(d.x + 4, sy, d.w - 8, 6);
+          }
+          // Prompt label
+          ctx.font = 'bold 8px "DM Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = 'rgba(8, 10, 14, 0.9)';
+          ctx.fillRect(d.x - 28, d.y + d.h / 2 - 10, 80, 14);
+          ctx.fillStyle = '#FFD65A';
+          ctx.fillText('[E] CABLES', d.x + d.w / 2, d.y + d.h / 2);
+        }
+      });
     });
     state.generators.forEach((g) => {
       drawables.push({ y: g.y + 12, draw: () => drawGenerator64(ctx, g, state.tick) });
@@ -1939,6 +2147,33 @@
 
     // 8. Dynamic Lighting & Proximity Darkness Layer
     drawDynamicLighting(ctx, me, hunter);
+
+    // 8b. Haunted Forest Full-Screen VHS Static Glitch Overlay
+    if (state.activeMapId === 'haunted_forest' && state.staticTimer > 0) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(14, 16, 20, 0.78)';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      for (let i = 0; i < 420; i++) {
+        const sx = Math.floor(Math.random() * VIEW_W);
+        const sy = Math.floor(Math.random() * VIEW_H);
+        const sw = 4 + Math.floor(Math.random() * 28);
+        const sh = 2 + Math.floor(Math.random() * 4);
+        const lum = 140 + Math.floor(Math.random() * 115);
+        ctx.fillStyle = `rgba(${lum},${lum},${lum},${(0.25 + Math.random() * 0.55).toFixed(2)})`;
+        ctx.fillRect(sx, sy, sw, sh);
+      }
+      // Horizontal glitch tearing bands
+      for (let b = 0; b < 5; b++) {
+        const by = Math.floor(Math.random() * VIEW_H);
+        ctx.fillStyle = b % 2 === 0 ? 'rgba(255,255,255,0.28)' : 'rgba(234,82,82,0.24)';
+        ctx.fillRect(0, by, VIEW_W, 3 + Math.floor(Math.random() * 8));
+      }
+      ctx.font = 'bold 14px "DM Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('/// INTERFERENCIA DE SEÑAL ///', VIEW_W / 2, VIEW_H / 2);
+      ctx.restore();
+    }
 
     // Terror Radius Crimson Heartbeat Vignette
     const layer = chaseAudio.activeLayer;
@@ -2293,6 +2528,12 @@
       }
     });
 
+    ch.on('broadcast', { event: 'door_open' }, ({ payload }) => {
+      if (!payload) return;
+      const d = state.doors.find((item) => item.id === payload.id);
+      if (d) d.locked = false;
+    });
+
     ch.on('broadcast', { event: 'gen' }, ({ payload }) => {
       const g = state.generators[payload.id];
       if (!g) return;
@@ -2430,6 +2671,8 @@
     });
 
     document.getElementById('btn-back-lobby').addEventListener('click', returnToLobby);
+    const btnWireClose = document.getElementById('btn-wire-close');
+    if (btnWireClose) btnWireClose.addEventListener('click', closeWirePuzzle);
 
     // Mobile Touch D-Pad + Action Buttons
     document.querySelectorAll('[data-dpad]').forEach((btn) => {
@@ -2470,6 +2713,10 @@
       if (e.repeat) return;
       const me = getMyEntity();
       if (!me) return;
+      if (e.code === 'Escape' && state.wirePuzzleDoor) {
+        closeWirePuzzle();
+        return;
+      }
       if (e.code === 'Space') {
         if (state.introTimer > 0) {
           state.introTimer = 0;

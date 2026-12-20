@@ -248,6 +248,89 @@
     }
     .controls-strip strong { color: #FFD65A; }
 
+    /* Among Us Style Wire Puzzle Modal (Facility Locked Doors) */
+    .wire-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      display: grid;
+      place-items: center;
+      background: rgba(4, 6, 12, 0.82);
+      backdrop-filter: blur(4px);
+    }
+    .wire-modal[hidden] { display: none !important; }
+    .wire-panel {
+      width: min(440px, 92vw);
+      background: #141821;
+      border: 3px solid #FFD65A;
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .wire-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .wire-header h4 {
+      margin: 0;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.72rem;
+      color: #FFD65A;
+    }
+    .wire-board {
+      position: relative;
+      display: grid;
+      grid-template-columns: 76px 1fr 76px;
+      align-items: center;
+      background: #0a0c12;
+      border: 2px solid #2d3545;
+      border-radius: 10px;
+      padding: 14px 10px;
+      min-height: 220px;
+    }
+    .wire-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      z-index: 2;
+    }
+    .wire-node {
+      height: 36px;
+      border-radius: 8px;
+      border: 3px solid #05060a;
+      cursor: pointer;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #05060a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .wire-node.is-selected {
+      transform: scale(1.08);
+      box-shadow: 0 0 0 3px #ffffff, 0 0 14px #FFD65A;
+    }
+    .wire-node.is-done {
+      opacity: 0.82;
+      box-shadow: 0 0 0 2px #4DFF88;
+    }
+    .wire-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
     /* 100% FULL-SCREEN GAMEPLAY VIEWPORT */
     .dbd-game-wrap {
       position: fixed;
@@ -506,12 +589,18 @@
         </div>
       </div>
 
-      <div class="controls-strip">
-        <span><strong>WASD</strong> CAMINAR</span>
-        <span><strong>SHIFT</strong> CORRER</span>
-        <span><strong>E</strong> REPARAR / SALIDA</span>
-        <span><strong>ESPACIO</strong> SKILL CHECK / ATACAR</span>
-        <span><strong>Q</strong> LANZAR (CAZADOR)</span>
+      <div class="controls-strip" style="flex-direction:column; gap:8px; max-width:960px; width:100%;">
+        <div class="mono-label" style="color:#FFD65A; font-size:0.74rem; letter-spacing:0.08em;">🎮 TUTORIAL DE CONTROLES ANTES DE JUGAR</div>
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:14px;">
+          <span><strong>WASD / FLECHAS</strong> MOVERSE</span>
+          <span><strong>SHIFT</strong> CORRER (USA ESTAMINA)</span>
+          <span><strong>E</strong> REPARAR / CABLES / ABRIR SALIDA</span>
+          <span><strong>ESPACIO</strong> SKILL CHECK / ATACAR</span>
+          <span><strong>Q</strong> LANZAR (CAZADOR)</span>
+        </div>
+        <div style="font-size:0.74rem; color:#94a3b8;">
+          Instalación: cruza cables para abrir puertas selladas · Laberinto: oscuridad total con linterna tenue · Bosque: interferencia estática repentina.
+        </div>
       </div>
     </div>
 
@@ -545,13 +634,32 @@
         </div>
         <button type="button" class="dbd-action-btn is-red" id="btn-back-lobby">MENÚ</button>
       </div>
+
+      <!-- Among Us Style Wire Puzzle Modal -->
+      <div class="wire-modal" id="wire-puzzle-modal" hidden>
+        <div class="wire-panel">
+          <div class="wire-header">
+            <h4 id="wire-puzzle-title">⚡ CONECTAR CABLES · PUERTA</h4>
+            <button type="button" class="dbd-action-btn is-red" id="btn-wire-close" style="padding:5px 10px; font-size:0.62rem;">ESC · CERRAR</button>
+          </div>
+          <div class="mono-label" style="font-size:0.72rem; color:#94a3b8;">
+            Toca un cable de la izquierda y conéctalo con su mismo color a la derecha para abrir la puerta.
+          </div>
+          <div class="wire-board" id="wire-board">
+            <div class="wire-col" id="wire-col-left"></div>
+            <div></div>
+            <div class="wire-col" id="wire-col-right"></div>
+            <svg class="wire-svg" id="wire-svg" viewBox="0 0 400 220" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js?v=27"></script>
   <script src="./game-shell.js?v=27"></script>
-  <script src="./characterRegistry.js?v=33"></script>
-  <script src="./esquiva-dbd.js?v=33"></script>
+  <script src="./characterRegistry.js?v=34"></script>
+  <script src="./esquiva-dbd.js?v=34"></script>
 </body>
 </html>
