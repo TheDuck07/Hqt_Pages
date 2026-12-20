@@ -141,7 +141,7 @@
 
   async function loadMapBundle(mapId) {
     if (mapCache.has(mapId)) return mapCache.get(mapId);
-    const res = await fetch(`../assets/maps/${mapId}.mapData.json?v=27`);
+    const res = await fetch(`../assets/maps/${mapId}.mapData.json?v=28`);
     if (!res.ok) throw new Error(`No se pudo cargar ${mapId}.mapData.json`);
     const data = await res.json();
     const image = await loadImage(data.imageUrl);
@@ -439,15 +439,15 @@
   function performHunterAttack(hunter) {
     if (!hunter || hunter.attackCd > 0) return;
     hunter.attackTimer = 18;
-    hunter.attackCd = 42;
+    hunter.attackCd = 65;
     hunter.anim = 'hunt';
     window.HQTGameShell.playSfx('Explosion.mp3', 0.48);
 
-    moveWithSlide(hunter, hunter.facing * 22, 0);
+    moveWithSlide(hunter, hunter.facing * 12, 0);
 
     Object.values(state.players).forEach((s) => {
       if (s.role !== 'survivor' || s.hp <= 0 || s.escaped || s.hurtTimer > 0) return;
-      if (Math.hypot(s.x - hunter.x, s.y - hunter.y) < 58) {
+      if (Math.hypot(s.x - hunter.x, s.y - hunter.y) < 54) {
         damageSurvivor(s);
       }
     });
@@ -456,7 +456,7 @@
   function performHunterThrow(hunter, targetAngle) {
     if (!hunter || hunter.throwCd > 0) return;
     hunter.throwTimer = 16;
-    hunter.throwCd = 95;
+    hunter.throwCd = 130;
     hunter.anim = 'throw';
     window.HQTGameShell.playSfx('jump.mp3', 0.5);
 
@@ -464,8 +464,8 @@
     const proj = {
       x: hunter.x + Math.cos(ang) * 20,
       y: hunter.y + Math.sin(ang) * 20,
-      vx: Math.cos(ang) * 6.4,
-      vy: Math.sin(ang) * 6.4,
+      vx: Math.cos(ang) * 5.0,
+      vy: Math.sin(ang) * 5.0,
       ownerId: hunter.id,
       life: 75
     };
@@ -600,9 +600,9 @@
 
     if (!isRepairing && moving) {
       const len = Math.hypot(kx, ky) || 1;
-      const baseSpd = (me.role === 'hunter' ? 2.55 : 2.35) * (me.speedModifier || 1.0);
-      const runMult = wantRun ? 1.52 : 1.0;
-      const hurtBoost = me.hurtTimer > 30 ? 1.38 : 1.0;
+      const baseSpd = (me.role === 'hunter' ? 2.15 : 2.35) * (me.speedModifier || 1.0);
+      const runMult = wantRun ? (me.role === 'hunter' ? 1.36 : 1.48) : 1.0;
+      const hurtBoost = me.hurtTimer > 30 ? 1.42 : 1.0;
       const spd = baseSpd * runMult * hurtBoost;
 
       moveWithSlide(me, (kx / len) * spd, (ky / len) * spd);
@@ -659,31 +659,34 @@
   /* =========================================================
      AI HUNTER (DATA-DRIVEN BFS PATHFINDING PER MAP)
   ========================================================= */
-  function hasClearLine(x1, y1, x2, y2) {
+  function hasClearLine(x1, y1, x2, y2, r = 15) {
     const dist = Math.hypot(x2 - x1, y2 - y1);
-    const steps = Math.max(1, Math.ceil(dist / 18));
-    const obs = getObstacles();
+    const steps = Math.max(1, Math.ceil(dist / 8));
     for (let i = 1; i < steps; i++) {
       const t = i / steps;
       const px = x1 + (x2 - x1) * t;
       const py = y1 + (y2 - y1) * t;
-      for (const o of obs) {
-        if (circleHitsObstacle(px, py, 14, o)) return false;
-      }
+      if (isBlocked(px, py, r)) return false;
     }
     return true;
   }
 
-  function nearestNavNode(x, y) {
+  function nearestNavNode(x, y, r = 15) {
     const nodes = getNavNodes();
     if (!nodes.length) return -1;
-    let best = 0;
-    let bestD = Infinity;
+    let bestVis = -1;
+    let bestVisD = Infinity;
+    let bestAny = 0;
+    let bestAnyD = Infinity;
     for (let i = 0; i < nodes.length; i++) {
       const d = Math.hypot(nodes[i].x - x, nodes[i].y - y);
-      if (d < bestD) { bestD = d; best = i; }
+      if (d < bestAnyD) { bestAnyD = d; bestAny = i; }
+      if (d < bestVisD && hasClearLine(x, y, nodes[i].x, nodes[i].y, r)) {
+        bestVisD = d;
+        bestVis = i;
+      }
     }
-    return best;
+    return bestVis >= 0 ? bestVis : bestAny;
   }
 
   function getNextPathPoint(fromX, fromY, toX, toY) {
@@ -759,7 +762,7 @@
     const dx = wp.x - h.x;
     const dy = wp.y - h.y;
     const dist = Math.hypot(dx, dy) || 1;
-    const spd = (chasing ? 2.6 : 2.05) * (h.speedModifier || 1.0);
+    const spd = (chasing ? 2.15 : 1.62) * (h.speedModifier || 1.0);
 
     const prevX = h.x;
     const prevY = h.y;
@@ -768,14 +771,9 @@
 
     if (moved < 0.35) {
       h.stuckTicks = (h.stuckTicks || 0) + 1;
-      moveWithSlide(h, (-dy / dist) * spd * 1.4, (dx / dist) * spd * 1.4);
-      if (h.stuckTicks > 24) {
-        const nodes = getNavNodes();
-        if (nodes.length) {
-          const safe = nodes[nearestNavNode(h.x, h.y)];
-          h.x += (safe.x - h.x) * 0.25;
-          h.y += (safe.y - h.y) * 0.25;
-        }
+      const sideSign = (Math.floor(h.stuckTicks / 12) % 2 === 0) ? 1 : -1;
+      moveWithSlide(h, (-dy / dist) * spd * sideSign, (dx / dist) * spd * sideSign);
+      if (h.stuckTicks > 30) {
         h.stuckTicks = 0;
         h.aiPatrolIdx += 1;
       }

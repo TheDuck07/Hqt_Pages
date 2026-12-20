@@ -15,7 +15,7 @@ window.EsquivaCharacterRegistry = (() => {
       role: 'survivor',
       sheetUrl: '../assets/sprites/survivors/hooded_shadow.png',
       atlasUrl: '../assets/sprites/survivors/hooded_shadow.atlas.json',
-      hitboxRadius: 14,
+      hitboxRadius: 13,
       speedModifier: 1.0,
       visualHeight: 54,
       defaultFacing: 'right'
@@ -26,7 +26,7 @@ window.EsquivaCharacterRegistry = (() => {
       role: 'survivor',
       sheetUrl: '../assets/sprites/survivors/cat_mech.png',
       atlasUrl: '../assets/sprites/survivors/cat_mech.atlas.json',
-      hitboxRadius: 15,
+      hitboxRadius: 14,
       speedModifier: 0.98,
       visualHeight: 60,
       defaultFacing: 'right'
@@ -37,7 +37,7 @@ window.EsquivaCharacterRegistry = (() => {
       role: 'survivor',
       sheetUrl: '../assets/sprites/survivors/fur_jacket.png',
       atlasUrl: '../assets/sprites/survivors/fur_jacket.atlas.json',
-      hitboxRadius: 14,
+      hitboxRadius: 13,
       speedModifier: 1.02,
       visualHeight: 56,
       defaultFacing: 'right'
@@ -48,7 +48,7 @@ window.EsquivaCharacterRegistry = (() => {
       role: 'survivor',
       sheetUrl: '../assets/sprites/survivors/sky_cap.png',
       atlasUrl: '../assets/sprites/survivors/sky_cap.atlas.json',
-      hitboxRadius: 14,
+      hitboxRadius: 13,
       speedModifier: 1.01,
       visualHeight: 56,
       defaultFacing: 'right'
@@ -61,7 +61,7 @@ window.EsquivaCharacterRegistry = (() => {
       role: 'hunter',
       sheetUrl: '../assets/sprites/hunters/plague_doctor.png',
       atlasUrl: '../assets/sprites/hunters/plague_doctor.atlas.json',
-      hitboxRadius: 17,
+      hitboxRadius: 15,
       speedModifier: 1.0,
       visualHeight: 68,
       defaultFacing: 'right'
@@ -72,7 +72,7 @@ window.EsquivaCharacterRegistry = (() => {
       role: 'hunter',
       sheetUrl: '../assets/sprites/hunters/flame_fiend.png',
       atlasUrl: '../assets/sprites/hunters/flame_fiend.atlas.json',
-      hitboxRadius: 17,
+      hitboxRadius: 15,
       speedModifier: 1.02,
       visualHeight: 68,
       defaultFacing: 'right'
@@ -83,7 +83,7 @@ window.EsquivaCharacterRegistry = (() => {
       role: 'hunter',
       sheetUrl: '../assets/sprites/hunters/crt_stalker.png',
       atlasUrl: '../assets/sprites/hunters/crt_stalker.atlas.json',
-      hitboxRadius: 17,
+      hitboxRadius: 15,
       speedModifier: 0.99,
       visualHeight: 68,
       defaultFacing: 'right'
