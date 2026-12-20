@@ -917,22 +917,23 @@
               PLANTILLAS</button>
           </div>
 
-          <form id="admin-event-form" class="admin-event-form">
+          <form id="admin-event-form" class="admin-event-form" novalidate>
             <input type="hidden" id="admin-event-id" />
             <input type="text" id="admin-event-title" placeholder="Título del evento *" required />
             <input type="date" id="admin-event-date-picker" title="Fecha del evento" aria-label="Fecha del evento" />
             <input type="text" id="admin-event-time" placeholder="Hora (ej: 19:00 HRS) *" required />
             <input type="text" id="admin-event-day" placeholder="Día (auto o ej: DÍA 24)" />
             <input type="text" id="admin-event-date" placeholder="Texto de fecha (auto o ej: ★ 24 DIC ★)" class="span-2" />
-            <input type="url" id="admin-event-url" placeholder="URL del evento (ej: https://discord.gg/...)"
+            <input type="text" id="admin-event-url" placeholder="URL del evento (opcional, ej: https://discord.gg/...)"
               class="span-2" />
-            <input type="url" id="admin-event-img-url" placeholder="URL de imagen (opcional)" />
+            <input type="text" id="admin-event-img-url" placeholder="URL de imagen (opcional)" />
             <label class="admin-file-label mono-label">
               <span id="admin-event-img-label">SUBIR IMAGEN (PNG/JPG)</span>
               <input type="file" id="admin-event-img-file" accept="image/*" hidden />
             </label>
             <input type="text" id="admin-event-desc" placeholder="Descripción del evento *" class="span-3" required />
             <button type="submit" class="btn-pill btn-gold" id="admin-event-submit">+ AGREGAR EVENTO</button>
+            <div id="admin-event-feedback" class="mono-label span-3" style="color:var(--brand-gold); min-height:18px;"></div>
           </form>
 
           <div class="admin-list" id="admin-events-list"></div>
@@ -998,7 +999,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="./supabase-config.js?v=9"></script>
-  <script src="./app.js?v=12"></script>
+  <script src="./app.js?v=13"></script>
 </body>
 
 </html>

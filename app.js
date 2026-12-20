@@ -1782,15 +1782,52 @@
 
     document.getElementById('admin-event-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!state.isAdmin || !sb) return;
+      const fbEl = document.getElementById('admin-event-feedback');
+      const setFb = (msg, isErr = false) => {
+        if (!fbEl) return;
+        fbEl.textContent = msg;
+        fbEl.style.color = isErr ? '#ff8a8a' : 'var(--brand-gold)';
+      };
+
+      if (!sb) {
+        setFb('✕ Error: Supabase no está conectado.', true);
+        return;
+      }
+
+      // Ensure admin session is up to date even right after reload
+      if (!state.isAdmin) {
+        const { data: sd } = await sb.auth.getSession();
+        if (sd && sd.session && sd.session.user) {
+          await loadUserProfile(sd.session.user);
+        }
+      }
+      if (!state.isAdmin) {
+        setFb('✕ Inicia sesión con la cuenta ADMIN primero para guardar eventos.', true);
+        showToast('Sesión ADMIN requerida', 'Inicia sesión como ADMIN para publicar eventos.', '🔒');
+        return;
+      }
+
+      const rawTitle = document.getElementById('admin-event-title').value.trim();
+      const rawTime = document.getElementById('admin-event-time').value.trim();
+      const rawDesc = document.getElementById('admin-event-desc').value.trim();
+      if (!rawTitle || !rawTime || !rawDesc) {
+        setFb('⚠️ Completa al menos Título, Hora y Descripción del evento.', true);
+        return;
+      }
 
       const submitBtn = document.getElementById('admin-event-submit');
       submitBtn.disabled = true;
       submitBtn.textContent = 'GUARDANDO...';
+      setFb('Guardando evento en Supabase...');
 
       try {
         const idField = document.getElementById('admin-event-id');
         let imageUrl = document.getElementById('admin-event-img-url').value.trim();
+        let eventUrl = document.getElementById('admin-event-url').value.trim();
+        if (eventUrl && !/^https?:\/\//i.test(eventUrl)) eventUrl = 'https://' + eventUrl;
+        if (imageUrl && !/^https?:\/\//i.test(imageUrl) && !imageUrl.startsWith('./') && !imageUrl.startsWith('/')) {
+          imageUrl = 'https://' + imageUrl;
+        }
 
         const uploadedImg = evImgFile.files[0];
         if (uploadedImg) {
@@ -1805,23 +1842,25 @@
         const dayRaw = document.getElementById('admin-event-day').value.trim().toUpperCase() || (pickedDate ? pickedDate.day : `DÍA ${state.events.length + 1}`);
         const payload = {
           theme_slug: THEME_SLUG,
-          title: document.getElementById('admin-event-title').value.trim().toUpperCase(),
-          time_label: document.getElementById('admin-event-time').value.trim().toUpperCase(),
+          title: rawTitle.toUpperCase(),
+          time_label: rawTime.toUpperCase(),
           day: dayRaw,
           num: (pickedDate && pickedDate.num) || dayRaw.replace(/\D/g, '') || String(state.events.length + 1),
           date_label: document.getElementById('admin-event-date').value.trim().toUpperCase() || (pickedDate ? pickedDate.dateLabel : `★ ${dayRaw} · DICIEMBRE ★`),
-          event_url: document.getElementById('admin-event-url').value.trim() || null,
+          event_url: eventUrl || null,
           image_url: imageUrl || null,
-          description: document.getElementById('admin-event-desc').value.trim()
+          description: rawDesc
         };
 
         if (idField.value) {
           const { error } = await sb.from('events').update(payload).eq('id', idField.value);
           if (error) throw error;
+          setFb(`✓ Evento "${payload.title}" actualizado correctamente.`);
           showToast('Evento actualizado', 'Cambios publicados en tiempo real.', '✅');
         } else {
           const { error } = await sb.from('events').insert(payload);
           if (error) throw error;
+          setFb(`✓ Evento "${payload.title}" publicado en vivo.`);
           showToast('Evento publicado', `"${payload.title}" ya está visible para todos.`, '🎄');
         }
 
@@ -1831,6 +1870,8 @@
         e.target.reset();
         await fetchEvents();
       } catch (err) {
+        console.error('Event save error:', err);
+        setFb(`✕ Error al guardar: ${err.message || err}`, true);
         showToast('Error al guardar evento', err.message || 'Intenta de nuevo.', '⚠️');
       } finally {
         submitBtn.disabled = false;
