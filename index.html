@@ -940,17 +940,19 @@
           <span class="mono-label text-gold">MÓDULO 02 // SOUNDTRACK &amp; CÓDIGOS SECRETOS</span>
           <h2 class="card-section-title">AGREGAR CANCIONES (.MP3, .MOV, .OGG)</h2>
 
-          <form id="admin-song-form" class="admin-event-form">
-            <input type="text" id="admin-song-title" placeholder="Nombre de la canción *" required />
+          <form id="admin-song-form" class="admin-event-form" novalidate>
+            <input type="text" id="admin-song-title" placeholder="Nombre de la canción (auto al subir) *" required />
+            <input type="text" id="admin-song-duration" placeholder="Duración (auto ej: 03:20)" readonly />
             <input type="text" id="admin-song-code" placeholder="Palabra para desbloquear (vacío = libre)" />
             <input type="number" id="admin-song-bpm" placeholder="BPM ritmo (ej: 120)" min="60" max="200" value="120" />
-            <label class="admin-file-label mono-label">
-              <span id="admin-song-file-label">SUBIR AUDIO (.MP3 / .MOV / .OGG) *</span>
+            <label class="admin-file-label mono-label span-2">
+              <span id="admin-song-file-label">SUBIR AUDIO (.MP3 / .M4A / .OGG / .WAV / .MOV) *</span>
               <input type="file" id="admin-song-file"
-                accept=".mp3,.mov,.ogg,audio/mpeg,audio/ogg,video/quicktime,audio/*" hidden />
+                accept=".mp3,.m4a,.aac,.wav,.ogg,.mov,audio/mpeg,audio/ogg,audio/mp4,audio/wav,video/quicktime,audio/*" hidden />
             </label>
             <button type="submit" class="btn-pill btn-gold span-2" id="admin-song-submit">+ SUBIR CANCIÓN A
               PLAYLIST</button>
+            <div id="admin-song-feedback" class="mono-label span-3" style="color:var(--brand-gold); min-height:18px;"></div>
           </form>
 
           <div class="admin-list" id="admin-songs-list"></div>
@@ -995,7 +997,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="./supabase-config.js?v=9"></script>
-  <script src="./app.js?v=15"></script>
+  <script src="./app.js?v=16"></script>
 </body>
 
 </html>

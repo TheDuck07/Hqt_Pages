@@ -994,7 +994,7 @@
     document.getElementById('current-track-title').textContent = song.title;
     document.getElementById('current-track-artist').textContent = song.subtitle || (song.isTemplate ? 'PLANTILLA DEMO' : 'SOUNDTRACK OFICIAL · EN VIVO');
     document.getElementById('player-progress-fill').style.width = '0%';
-    document.getElementById('player-time-readout').textContent = '00:00 / --:--';
+    document.getElementById('player-time-readout').textContent = `00:00 / ${song.duration_label || '--:--'}`;
 
     renderPlaylist();
     if (autoPlay) startPlayback();
@@ -1023,7 +1023,7 @@
             <span class="track-item-title">${escapeHtml(s.title)}</span>
           </div>
           <div class="track-right-group">
-            <span class="track-dur">${unlocked ? `${s.bpm || 120} BPM` : '??:??'}</span>
+            <span class="track-dur">${unlocked ? (s.duration_label || `${s.bpm || 120} BPM`) : '??:??'}</span>
             <span class="track-status-pill">${statusText}</span>
           </div>
         </button>
@@ -1574,7 +1574,7 @@
         (s) => `
       <div class="admin-row">
         <div>
-          <div class="admin-row-title">🎵 ${escapeHtml(s.title)}</div>
+          <div class="admin-row-title">🎵 ${escapeHtml(s.title)}${s.duration_label ? ` <span class="template-tag">${escapeHtml(s.duration_label)}</span>` : ''}</div>
           <div class="admin-row-sub">
             ${s.secret_code ? `🔒 Palabra clave: <strong style="color:var(--brand-gold);">${escapeHtml(s.secret_code)}</strong>` : '🔓 Libre (sin palabra clave)'} · ${s.bpm || 120} BPM · ${escapeHtml(s.file_name || 'Audio')}
           </div>
@@ -1953,61 +1953,158 @@
       }
     });
 
-    // Song Upload (.mp3, .mov, .ogg) -> Supabase Storage + DB
+    // Song Upload (.mp3, .m4a, .ogg, .wav, .mov) -> Auto-detect Title & Duration + Supabase Storage + DB
     const songFileInput = document.getElementById('admin-song-file');
     const songFileLabel = document.getElementById('admin-song-file-label');
+    const songTitleInput = document.getElementById('admin-song-title');
+    const songDurInput = document.getElementById('admin-song-duration');
+    let detectedSongDuration = '';
+
+    function formatSecsToMMSS(sec) {
+      if (!Number.isFinite(sec) || sec <= 0) return '';
+      const total = Math.round(sec);
+      const m = String(Math.floor(total / 60)).padStart(2, '0');
+      const s = String(total % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function cleanTitleFromFilename(fname) {
+      return String(fname || '')
+        .replace(/\.[^/.]+$/, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
     songFileInput.addEventListener('change', () => {
       const f = songFileInput.files[0];
-      songFileLabel.textContent = f ? `✓ ${f.name.slice(0, 24)}` : 'SUBIR AUDIO (.MP3 / .MOV / .OGG) *';
-      songFileLabel.parentElement.classList.toggle('has-file', Boolean(f));
+      detectedSongDuration = '';
+      if (songDurInput) songDurInput.value = '';
+      if (!f) {
+        songFileLabel.textContent = 'SUBIR AUDIO (.MP3 / .M4A / .OGG / .WAV / .MOV) *';
+        songFileLabel.parentElement.classList.remove('has-file');
+        return;
+      }
+
+      // Auto-fill song title from filename if user hasn't typed one yet
+      const autoTitle = cleanTitleFromFilename(f.name);
+      if (songTitleInput && !songTitleInput.value.trim() && autoTitle) {
+        songTitleInput.value = autoTitle;
+      }
+
+      songFileLabel.textContent = `✓ ${f.name.slice(0, 22)} (leyendo duración...)`;
+      songFileLabel.parentElement.classList.add('has-file');
+
+      // Read exact audio duration in browser using HTMLAudioElement metadata
+      const objUrl = URL.createObjectURL(f);
+      const probe = new Audio();
+      probe.preload = 'metadata';
+      probe.src = objUrl;
+      const cleanup = () => { try { URL.revokeObjectURL(objUrl); } catch { /* ignore */ } };
+      probe.addEventListener('loadedmetadata', () => {
+        const durStr = formatSecsToMMSS(probe.duration);
+        detectedSongDuration = durStr;
+        if (songDurInput) songDurInput.value = durStr || '';
+        songFileLabel.textContent = durStr ? `✓ ${f.name.slice(0, 20)} · ${durStr}` : `✓ ${f.name.slice(0, 24)}`;
+        cleanup();
+      }, { once: true });
+      probe.addEventListener('error', () => {
+        songFileLabel.textContent = `✓ ${f.name.slice(0, 24)}`;
+        cleanup();
+      }, { once: true });
     });
 
     document.getElementById('admin-song-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!state.isAdmin || !sb) return;
+      const fbEl = document.getElementById('admin-song-feedback');
+      const setFb = (msg, isErr = false) => {
+        if (!fbEl) return;
+        fbEl.textContent = msg;
+        fbEl.style.color = isErr ? '#ff8a8a' : 'var(--brand-gold)';
+      };
 
-      const file = songFileInput.files[0];
-      if (!file) {
-        showToast('Falta archivo', 'Selecciona un archivo .mp3, .mov u .ogg.', '⚠️');
+      if (!sb) {
+        setFb('✕ Error: Supabase no está conectado.', true);
         return;
       }
 
+      if (!state.isAdmin) {
+        const { data: sd } = await sb.auth.getSession();
+        if (sd && sd.session && sd.session.user) {
+          await loadUserProfile(sd.session.user);
+        }
+      }
+      if (!state.isAdmin) {
+        setFb('✕ Inicia sesión con la cuenta ADMIN primero para subir canciones.', true);
+        return;
+      }
+
+      const file = songFileInput.files[0];
+      if (!file) {
+        setFb('⚠️ Selecciona un archivo de audio primero.', true);
+        showToast('Falta archivo', 'Selecciona un archivo .mp3, .m4a, .ogg, .wav o .mov.', '⚠️');
+        return;
+      }
+
+      const rawTitle = (songTitleInput ? songTitleInput.value.trim() : '') || cleanTitleFromFilename(file.name) || 'TEMA SIN TÍTULO';
       const submitBtn = document.getElementById('admin-song-submit');
       submitBtn.disabled = true;
       submitBtn.textContent = 'SUBIENDO AUDIO...';
+      setFb('Subiendo archivo de audio a Supabase...');
+
+      const withTimeout = (promise, ms, label) =>
+        Promise.race([
+          promise,
+          new Promise((_, reject) => setTimeout(() => reject(new Error(`Tiempo agotado (${label}). Intenta de nuevo.`)), ms))
+        ]);
 
       try {
-        const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const path = `songs/${Date.now()}-${cleanName}`;
-        const { error: upErr } = await sb.storage.from('estaciones-media').upload(path, file, { upsert: true });
+        const ext = (file.name.split('.').pop() || 'mp3').replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'mp3';
+        const path = `songs/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+        const { error: upErr } = await withTimeout(
+          sb.storage.from('estaciones-media').upload(path, file, { upsert: true, contentType: file.type || undefined }),
+          45000,
+          'subiendo audio'
+        );
         if (upErr) throw upErr;
 
+        setFb('Guardando tema en la playlist...');
         const audioUrl = sb.storage.from('estaciones-media').getPublicUrl(path).data.publicUrl;
-        const title = document.getElementById('admin-song-title').value.trim().toUpperCase();
+        const title = rawTitle.toUpperCase();
         const secretCode = document.getElementById('admin-song-code').value.trim().toUpperCase().replace(/\s+/g, '') || null;
         const bpm = Math.max(60, Math.min(200, Number(document.getElementById('admin-song-bpm').value) || 120));
+        const durationLabel = (songDurInput && songDurInput.value.trim()) || detectedSongDuration || null;
 
-        const { error } = await sb.from('songs').insert({
-          theme_slug: THEME_SLUG,
-          title,
-          audio_url: audioUrl,
-          file_name: file.name,
-          secret_code: secretCode,
-          bpm
-        });
+        const { error } = await withTimeout(
+          sb.from('songs').insert({
+            theme_slug: THEME_SLUG,
+            title,
+            audio_url: audioUrl,
+            file_name: file.name,
+            secret_code: secretCode,
+            bpm,
+            duration_label: durationLabel
+          }),
+          15000,
+          'guardando canción'
+        );
         if (error) throw error;
 
-        songFileLabel.textContent = 'SUBIR AUDIO (.MP3 / .MOV / .OGG) *';
+        detectedSongDuration = '';
+        songFileLabel.textContent = 'SUBIR AUDIO (.MP3 / .M4A / .OGG / .WAV / .MOV) *';
         songFileLabel.parentElement.classList.remove('has-file');
         e.target.reset();
         document.getElementById('admin-song-bpm').value = '120';
         await fetchSongs();
+        setFb(`✓ "${title}"${durationLabel ? ` (${durationLabel})` : ''} subida a la playlist.`);
         showToast(
           '¡Canción subida a la nube!',
           secretCode ? `"${title}" se desbloquea con "${secretCode}".` : `"${title}" ya se puede escuchar globalmente.`,
           '🎵'
         );
       } catch (err) {
+        console.error('Song upload error:', err);
+        setFb(`✕ Error al subir canción: ${err.message || err}`, true);
         showToast('Error al subir canción', err.message || 'Verifica el archivo.', '⚠️');
       } finally {
         submitBtn.disabled = false;
