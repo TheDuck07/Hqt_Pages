@@ -120,6 +120,39 @@
       letter-spacing: 0.08em;
     }
 
+    .map-selector-row {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      background: rgba(11, 13, 22, 0.9);
+      border: 2px solid #2b3248;
+      padding: 10px 14px;
+    }
+    .map-chip {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.58rem;
+      padding: 8px 12px;
+      border: 2px solid #3f4863;
+      background: #080a12;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .map-chip.is-active {
+      border-color: #FFD65A;
+      background: #FFD65A;
+      color: #05060a;
+    }
+    .preload-status {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      color: #5CE1E6;
+      letter-spacing: 0.06em;
+    }
+
     .dbd-mode-grid {
       width: 100%;
       max-width: 960px;
@@ -263,7 +296,40 @@
       html, body { overflow-y: auto; height: auto; }
       .esquiva-fullscreen { position: relative; inset: auto; width: 100%; height: auto; min-height: 100dvh; }
       .dbd-lobby { padding: 56px 12px 24px; justify-content: flex-start; }
-      .dbd-mode-grid { grid-template-columns: 1fr; }
+      .map-selector-row {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      background: rgba(11, 13, 22, 0.9);
+      border: 2px solid #2b3248;
+      padding: 10px 14px;
+    }
+    .map-chip {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.58rem;
+      padding: 8px 12px;
+      border: 2px solid #3f4863;
+      background: #080a12;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .map-chip.is-active {
+      border-color: #FFD65A;
+      background: #FFD65A;
+      color: #05060a;
+    }
+    .preload-status {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      color: #5CE1E6;
+      letter-spacing: 0.06em;
+    }
+
+    .dbd-mode-grid { grid-template-columns: 1fr; }
       .dbd-game-wrap {
         position: relative;
         inset: auto;
@@ -384,9 +450,19 @@
     <!-- LOBBY VIEW (STREET FIGHTER / PAC-MAN RETRO ARCADE) -->
     <div class="dbd-lobby" id="dbd-lobby-view">
       <div class="sf-title-wrap">
-        <div class="sf-insert-coin">★ INSERT COIN · 1–3 PLAYERS · 64-BIT EDITION ★</div>
+        <div class="sf-insert-coin">★ INSERT COIN · 1–4 PLAYERS · 64-BIT DARK PIXEL ART ★</div>
         <h1 class="sf-arcade-logo">ESQUIVA A PATO</h1>
         <div class="sf-arcade-sub">REPARA 5 GENERADORES · ESCAPA POR LA SALIDA ACTIVA</div>
+        <div class="preload-status" id="asset-preload-status">CARGANDO SPRITES Y MAPAS...</div>
+      </div>
+
+      <!-- Map Selector (facility | wood_maze | haunted_forest | random) -->
+      <div class="map-selector-row" role="group" aria-label="Selector de mapa">
+        <span class="mono-label" style="color:#FFD65A; margin-right:6px;">MAPA:</span>
+        <button type="button" class="map-chip is-active" data-map-pick="random">ALEATORIO</button>
+        <button type="button" class="map-chip" data-map-pick="facility">INSTALACIÓN</button>
+        <button type="button" class="map-chip" data-map-pick="wood_maze">LABERINTO</button>
+        <button type="button" class="map-chip" data-map-pick="haunted_forest">BOSQUE MALDITO</button>
       </div>
 
       <div class="dbd-mode-grid">
@@ -473,8 +549,9 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="../supabase-config.js?v=26"></script>
-  <script src="./game-shell.js?v=26"></script>
-  <script src="./esquiva-dbd.js?v=26"></script>
+  <script src="../supabase-config.js?v=27"></script>
+  <script src="./game-shell.js?v=27"></script>
+  <script src="./characterRegistry.js?v=27"></script>
+  <script src="./esquiva-dbd.js?v=27"></script>
 </body>
 </html>
