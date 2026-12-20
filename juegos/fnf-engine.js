@@ -51,6 +51,10 @@
     sections: [],
     inst: null,
     voices: null,
+    videoEl: null,
+    videoWindows: [],
+    videoActive: false,
+    hideHud: false,
     score: 0,
     combo: 0,
     maxCombo: 0,
@@ -209,6 +213,31 @@
       try { state.voices.pause(); state.voices.src = ''; } catch { /* ignore */ }
       state.voices = null;
     }
+    if (state.videoEl) {
+      try { state.videoEl.pause(); state.videoEl.currentTime = 0; } catch { /* ignore */ }
+    }
+  }
+
+  function buildVideoWindows(bpm) {
+    const stepMs = (60000 / bpm) / 4;
+    const raw = [
+      { startMs: 0, durMs: 6540, hideHud: true },
+      { step: 448, durMs: 3080, hideHud: false },
+      { step: 512, durMs: 3080, hideHud: false },
+      { step: 704, durMs: 18090, hideHud: false },
+      { step: 1279, durMs: 1180, hideHud: false },
+      { step: 1331, durMs: 3070, hideHud: false },
+      { step: 1408, durMs: 1190, hideHud: false },
+      { step: 1780, durMs: 6200, hideHud: false },
+      { step: 1891, durMs: 37100, hideHud: false },
+      { step: 2301, durMs: 9210, hideHud: true },
+      { step: 2780, durMs: 24090, hideHud: false },
+      { step: 3424, durMs: 5100, hideHud: true }
+    ];
+    return raw.map((w) => {
+      const s = typeof w.startMs === 'number' ? w.startMs : w.step * stepMs;
+      return { start: s, end: s + w.durMs, hideHud: !!w.hideHud };
+    });
   }
 
   function playIntroSound(key) {
@@ -251,6 +280,18 @@
     state.inst.volume = muted ? 0 : 0.72;
     state.voices.volume = muted ? 0 : 0.85;
 
+    state.videoWindows = buildVideoWindows(state.bpm);
+    state.videoActive = false;
+    state.hideHud = false;
+    state.videoEl = document.getElementById('fnf-bg-video');
+    if (state.videoEl) {
+      if (!state.videoEl.src.includes('mmad-web.mp4')) {
+        state.videoEl.src = `${ASSET_BASE}/mmad-web.mp4`;
+      }
+      state.videoEl.muted = true;
+      state.videoEl.currentTime = 0;
+    }
+
     state.inst.addEventListener('ended', () => {
       if (state.playing && !state.finished) finishSong(true);
     });
@@ -277,6 +318,10 @@
         state.countdownPhase = 0;
         if (state.inst) state.inst.play().catch(() => {});
         if (state.voices) state.voices.play().catch(() => {});
+        if (state.videoEl) {
+          state.videoEl.currentTime = 0;
+          state.videoEl.play().catch(() => {});
+        }
       }
     }, beatMs);
   }
@@ -355,11 +400,23 @@
     const beatMs = 60000 / state.bpm;
     if (state.countdownPhase > 0) {
       state.songTimeMs = -beatMs * 4 + (performance.now() - state.countdownStart);
+      state.videoActive = false;
+      state.hideHud = false;
     } else if (state.inst) {
       state.songTimeMs = state.inst.currentTime * 1000;
       if (state.voices && !state.voices.paused && Math.abs(state.voices.currentTime - state.inst.currentTime) > 0.05) {
         state.voices.currentTime = state.inst.currentTime;
       }
+      // Keep transition video synced with Inst.ogg
+      if (state.videoEl && state.videoEl.readyState >= 1) {
+        if (state.videoEl.paused && !state.inst.paused) state.videoEl.play().catch(() => {});
+        if (Math.abs(state.videoEl.currentTime - state.inst.currentTime) > 0.22) {
+          state.videoEl.currentTime = state.inst.currentTime;
+        }
+      }
+      const win = state.videoWindows.find((w) => state.songTimeMs >= w.start && state.songTimeMs <= w.end);
+      state.videoActive = Boolean(win);
+      state.hideHud = Boolean(win && win.hideHud);
     }
 
     const t = state.songTimeMs;
@@ -442,17 +499,19 @@
     }
   }
 
-  function drawCharacter(ctx, charId, pose, cx, footY, flipX) {
+  function drawCharacter(ctx, charId, pose, cx, footY, flipX, scale = 1.0) {
     const c = assets.chars[charId];
     if (!c || !c.img || !c.atlas || !c.atlas.animations) return;
     const frames = c.atlas.animations[pose.anim] || c.atlas.animations.idle;
     if (!frames || !frames.length) return;
     const fIdx = Math.floor(performance.now() / 110) % frames.length;
     const fr = frames[fIdx];
+    const dw = Math.round(fr.w * scale);
+    const dh = Math.round(fr.h * scale);
     ctx.save();
     ctx.translate(Math.round(cx), Math.round(footY));
     if (flipX) ctx.scale(-1, 1);
-    ctx.drawImage(c.img, fr.x, fr.y, fr.w, fr.h, -Math.round(fr.w / 2), -fr.h, fr.w, fr.h);
+    ctx.drawImage(c.img, fr.x, fr.y, fr.w, fr.h, -Math.round(dw / 2), -dh, dw, dh);
     ctx.restore();
   }
 
@@ -476,88 +535,106 @@
 
   function drawStageBackground(ctx, beatPulse) {
     const step = state.curStep;
+    const focusBF = state.camTarget > 0; // Matches YOUCANNOTBEATUS.lua onMoveCamera close-up cut!
 
     ctx.save();
     ctx.translate(W / 2, H / 2);
-    ctx.scale(state.camZoom, state.camZoom);
-    ctx.translate(-W / 2 - state.camX, -H / 2);
+    ctx.scale(state.camZoom * 1.12, state.camZoom * 1.12);
+    ctx.translate(-W / 2 - state.camX * 0.45, -H / 2);
 
     if (step < 868) {
-      // LEVEL 1: Mr. SYS Static Stage (YOUCANNOTBEATUS.lua curStep 0..867)
+      // LEVEL 1: Mr. SYS Static Stage (close-up framing)
       ctx.fillStyle = '#090205';
-      ctx.fillRect(-120, -80, W + 240, H + 160);
+      ctx.fillRect(-160, -100, W + 320, H + 200);
       ctx.save();
       ctx.translate(W / 2, H / 2);
-      ctx.rotate(-0.08);
+      ctx.rotate(-0.07);
       if (!drawAnimatedBg(ctx, 'sys_static', -W * 0.62, -H * 0.62, W * 1.24, H * 1.24, 70)) {
         ctx.fillStyle = '#24070e';
         ctx.fillRect(-W, -H, W * 2, H * 2);
       }
       ctx.restore();
-      // Subtle crimson beat glow
       ctx.fillStyle = `rgba(220, 30, 50, ${(0.12 + beatPulse * 0.1).toFixed(2)})`;
-      ctx.fillRect(-100, -60, W + 200, H + 120);
-      drawCharacter(ctx, 'mrSYS', state.oppPose, 310, 565, false);
-      drawCharacter(ctx, 'bf', state.playerPose, 970, 565, false);
+      ctx.fillRect(-140, -80, W + 280, H + 160);
+      if (focusBF) {
+        drawCharacter(ctx, 'bf', state.playerPose, 650, 740, false, 1.92);
+      } else {
+        drawCharacter(ctx, 'mrSYS', state.oppPose, 610, 745, false, 1.85);
+      }
     } else if (step < 1152) {
-      // LEVEL 2A: Duck Hunt Pixelated Blue Sky Stage (curStep 868..1151)
+      // LEVEL 2A: Duck Hunt Pixelated Blue Sky Stage (close-up)
       ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = '#3BBBFA';
-      ctx.fillRect(-120, -80, W + 240, H + 160);
-      if (assets.bgs.dog_tree) ctx.drawImage(assets.bgs.dog_tree, 40, 45, 310, 480);
-      if (assets.bgs.dog_bush) ctx.drawImage(assets.bgs.dog_bush, 950, 320, 260, 220);
-      drawCharacter(ctx, 'dog', state.oppPose, 320, 545, false);
-      drawCharacter(ctx, 'bf', state.playerPose, 960, 565, false);
-      if (assets.bgs.dog_ground) ctx.drawImage(assets.bgs.dog_ground, -80, 450, W + 160, 310);
+      ctx.fillRect(-160, -100, W + 320, H + 200);
+      if (assets.bgs.dog_tree) ctx.drawImage(assets.bgs.dog_tree, 20, 20, 380, 560);
+      if (assets.bgs.dog_bush) ctx.drawImage(assets.bgs.dog_bush, 920, 310, 300, 260);
+      if (focusBF) {
+        drawCharacter(ctx, 'bf', state.playerPose, 660, 725, false, 1.88);
+      } else {
+        drawCharacter(ctx, 'dog', state.oppPose, 620, 725, false, 1.82);
+      }
+      if (assets.bgs.dog_ground) ctx.drawImage(assets.bgs.dog_ground, -120, 480, W + 240, 310);
       ctx.imageSmoothingEnabled = true;
     } else if (step < 1472) {
-      // LEVEL 2B: Duck Hunt Orange Sunset Stage (curStep 1152..1471)
+      // LEVEL 2B: Duck Hunt Orange Sunset Stage (close-up)
       const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
       skyGrad.addColorStop(0, '#FF9700');
       skyGrad.addColorStop(0.75, '#C84B00');
       skyGrad.addColorStop(1, '#361305');
       ctx.fillStyle = skyGrad;
-      ctx.fillRect(-120, -80, W + 240, H + 160);
-      if (assets.bgs.dog_3sam) ctx.drawImage(assets.bgs.dog_3sam, -40, 40, 520, 500);
-      if (assets.bgs.dog_bote) ctx.drawImage(assets.bgs.dog_bote, 890, 290, 320, 260);
-      drawCharacter(ctx, 'dog', state.oppPose, 320, 545, false);
-      drawCharacter(ctx, 'bf', state.playerPose, 960, 565, false);
-      if (assets.bgs.dog_ground) ctx.drawImage(assets.bgs.dog_ground, -80, 455, W + 160, 305);
+      ctx.fillRect(-160, -100, W + 320, H + 200);
+      if (assets.bgs.dog_3sam) ctx.drawImage(assets.bgs.dog_3sam, -60, 20, 580, 540);
+      if (assets.bgs.dog_bote) ctx.drawImage(assets.bgs.dog_bote, 860, 290, 350, 280);
+      if (focusBF) {
+        drawCharacter(ctx, 'bf', state.playerPose, 660, 725, false, 1.88);
+      } else {
+        drawCharacter(ctx, 'dog', state.oppPose, 620, 725, false, 1.82);
+      }
+      if (assets.bgs.dog_ground) ctx.drawImage(assets.bgs.dog_ground, -120, 485, W + 240, 305);
     } else if (step < 2184) {
-      // LEVEL 3: Bowser Lava Castle Stage (curStep 1472..2183)
+      // LEVEL 3: Bowser Lava Castle Stage (close-up)
       const lavaSky = ctx.createLinearGradient(0, 0, 0, H);
       lavaSky.addColorStop(0, '#0a0406');
       lavaSky.addColorStop(0.6, '#26080a');
       lavaSky.addColorStop(1, '#5e140c');
       ctx.fillStyle = lavaSky;
-      ctx.fillRect(-120, -80, W + 240, H + 160);
-      drawAnimatedBg(ctx, 'bowser_lava', -80, 520, W + 160, 240, 80);
-      if (assets.bgs.bowser_blocks) ctx.drawImage(assets.bgs.bowser_blocks, -80, 470, W + 160, 260);
-      if (assets.bgs.bowser_top) ctx.drawImage(assets.bgs.bowser_top, -80, -40, W + 160, 440);
-      drawCharacter(ctx, 'bowser', state.oppPose, 315, 550, false);
-      drawCharacter(ctx, 'bf', state.playerPose, 965, 550, false);
-    } else {
-      // FINAL LEVEL: YOU CANNOT BEAT US Stage + Trio (curStep 2184..End)
-      ctx.fillStyle = '#070204';
-      ctx.fillRect(-120, -80, W + 240, H + 160);
-      drawAnimatedBg(ctx, 'ycbu', -90, -60, W + 180, H + 120, 75);
-      ctx.fillStyle = `rgba(255, 40, 55, ${(0.08 + beatPulse * 0.1).toFixed(2)})`;
-      ctx.fillRect(-100, -60, W + 200, H + 120);
-
-      if (step >= 2388) {
-        // Iconic final trio: Duck Hunt Dog + Bowser + Mr. SYS together!
-        drawCharacter(ctx, 'dog', state.oppPose, 155, 560, false);
-        drawCharacter(ctx, 'bowser', state.oppPose, 495, 555, true);
-        drawCharacter(ctx, 'mrSYS', state.oppPose, 325, 575, false);
+      ctx.fillRect(-160, -100, W + 320, H + 200);
+      drawAnimatedBg(ctx, 'bowser_lava', -100, 520, W + 200, 240, 80);
+      if (assets.bgs.bowser_blocks) ctx.drawImage(assets.bgs.bowser_blocks, -100, 480, W + 200, 260);
+      if (assets.bgs.bowser_top) ctx.drawImage(assets.bgs.bowser_top, -100, -40, W + 200, 430);
+      if (focusBF) {
+        drawCharacter(ctx, 'bf', state.playerPose, 660, 735, false, 1.9);
       } else {
-        drawCharacter(ctx, 'mrSYS', state.oppPose, 315, 565, false);
+        drawCharacter(ctx, 'bowser', state.oppPose, 620, 735, false, 1.82);
       }
-      drawCharacter(ctx, 'bf', state.playerPose, 975, 565, false);
+    } else {
+      // FINAL LEVEL: YOU CANNOT BEAT US Stage + Close-Up Trio
+      ctx.fillStyle = '#070204';
+      ctx.fillRect(-160, -100, W + 320, H + 200);
+      drawAnimatedBg(ctx, 'ycbu', -110, -70, W + 220, H + 140, 75);
+      ctx.fillStyle = `rgba(255, 40, 55, ${(0.08 + beatPulse * 0.1).toFixed(2)})`;
+      ctx.fillRect(-120, -80, W + 240, H + 160);
+
+      if (focusBF) {
+        drawCharacter(ctx, 'bf', state.playerPose, 660, 740, false, 1.92);
+      } else if (step >= 2388) {
+        // Iconic final trio close-up!
+        drawCharacter(ctx, 'dog', state.oppPose, 260, 725, false, 1.55);
+        drawCharacter(ctx, 'bowser', state.oppPose, 1020, 720, true, 1.52);
+        drawCharacter(ctx, 'mrSYS', state.oppPose, 640, 745, false, 1.78);
+      } else {
+        drawCharacter(ctx, 'mrSYS', state.oppPose, 620, 745, false, 1.85);
+      }
     }
     ctx.restore();
 
+    // Synced Psych Engine transition video overlay (mmad.mp4)
+    if (state.videoActive && state.videoEl && state.videoEl.readyState >= 2) {
+      ctx.drawImage(state.videoEl, 0, 0, W, H);
+    }
+
     // Level 1 Top/Bottom Commercial Bars (curStep 64..867)
-    if (step >= 64 && step < 868 && assets.bgs.sys_bar) {
+    if (step >= 64 && step < 868 && !state.videoActive && assets.bgs.sys_bar) {
       ctx.drawImage(assets.bgs.sys_bar, 0, 0, W, 54);
       ctx.save();
       ctx.translate(0, H);
@@ -580,6 +657,22 @@
 
     const beatPulse = Math.max(0, 1 - ((state.songTimeMs % (60000 / state.bpm)) / (60000 / state.bpm)));
     drawStageBackground(ctx, beatPulse);
+
+    // Hide strumlines & HUD during full-screen intro/outro video moments (just like HideHUD() in Lua!)
+    if (state.hideHud) {
+      if (state.countdownPhase > 0) {
+        const labels = ['', 'GO!!', '1', '2', '3'];
+        ctx.save();
+        ctx.font = '900 110px "Barlow Condensed", Impact, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#050308';
+        ctx.fillText(labels[state.countdownPhase], W / 2 + 5, H / 2 + 5);
+        ctx.fillStyle = state.countdownPhase === 1 ? '#4DFF88' : '#FFD65A';
+        ctx.fillText(labels[state.countdownPhase], W / 2, H / 2);
+        ctx.restore();
+      }
+      return;
+    }
 
     // 2. Strumlines (Opponent left, Player right)
     const strumY = cfg.downscroll ? 575 : 112;
