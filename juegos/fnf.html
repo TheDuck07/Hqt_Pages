@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HQT — UNBEATABLE (FNF WEB)</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon-tree.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Mono:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css?v=39" />
+  <link rel="stylesheet" href="./game-shell.css?v=39" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07040a;
+      color: #f8fafc;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .fnf-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 28%, rgba(220, 38, 38, 0.25), transparent 60%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0 2px, rgba(0,0,0,0.28) 2px 4px),
+        #07040a;
+    }
+
+    .fnf-topbar {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      z-index: 40;
+      display: flex;
+      gap: 8px;
+    }
+    .fnf-top-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.56rem;
+      padding: 8px 11px;
+      border: 2px solid #FFD65A;
+      background: rgba(10, 6, 14, 0.9);
+      color: #FFD65A;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .fnf-top-btn:hover { background: #FFD65A; color: #07040a; }
+    .fnf-top-btn.is-red { border-color: #EA5252; color: #ff8a8a; }
+    .fnf-top-btn.is-red:hover { background: #EA5252; color: #fff; }
+
+    /* Lobby */
+    .fnf-lobby {
+      width: min(760px, 94vw);
+      background: rgba(12, 8, 18, 0.94);
+      border: 3px solid #EA5252;
+      box-shadow: 0 0 42px rgba(234, 82, 82, 0.35);
+      padding: 26px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      max-height: 92dvh;
+      overflow-y: auto;
+    }
+    .fnf-lobby[hidden] { display: none !important; }
+
+    .fnf-kicker {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.64rem;
+      color: #ff6b6b;
+      letter-spacing: 0.08em;
+    }
+    .fnf-title {
+      font-family: 'Barlow Condensed', Impact, sans-serif;
+      font-weight: 900;
+      font-size: clamp(3rem, 10vw, 5.4rem);
+      line-height: 0.9;
+      margin: 0;
+      color: #FFD65A;
+      text-shadow: 4px 4px 0 #8b0000, 0 0 28px rgba(234, 82, 82, 0.6);
+      letter-spacing: 0.04em;
+    }
+    .fnf-sub {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      max-width: 560px;
+    }
+
+    .fnf-opts-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .fnf-opt-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.56rem;
+      padding: 9px 12px;
+      border: 2px solid #3f4863;
+      background: #0a0c14;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .fnf-opt-btn.is-active {
+      border-color: #FFD65A;
+      background: #FFD65A;
+      color: #07040a;
+    }
+
+    .fnf-controls-box {
+      width: 100%;
+      background: rgba(5, 6, 12, 0.88);
+      border: 2px solid #2d3545;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.76rem;
+    }
+    .fnf-controls-box strong { color: #FFD65A; }
+
+    .fnf-play-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.85rem;
+      padding: 15px 32px;
+      background: #EA5252;
+      color: #fff;
+      border: 3px solid #FFD65A;
+      box-shadow: 0 6px 0 #7a1010;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .fnf-play-btn:hover { transform: translateY(-2px); background: #f43f5e; }
+    .fnf-play-btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .fnf-status {
+      font-size: 0.72rem;
+      color: #5CE1E6;
+      min-height: 18px;
+    }
+
+    /* Stage */
+    .fnf-stage-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #050308;
+    }
+    .fnf-stage-wrap[hidden] { display: none !important; }
+
+    #fnf-canvas {
+      width: min(100vw, calc(100dvh * 16 / 9));
+      height: min(100dvh, calc(100vw * 9 / 16));
+      aspect-ratio: 16 / 9;
+      display: block;
+    }
+
+    /* Mobile 4-lane touch pads */
+    .fnf-touch-lanes {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 28dvh;
+      z-index: 30;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 6px;
+      pointer-events: auto;
+      user-select: none;
+      touch-action: none;
+    }
+    .fnf-lane-pad {
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 18, 28, 0.42);
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 1.2rem;
+      display: grid;
+      place-items: center;
+      touch-action: none;
+    }
+    .fnf-lane-pad.is-held { background: rgba(255, 214, 90, 0.35); border-color: #FFD65A; }
+
+    @media (pointer: coarse), (max-width: 820px) {
+      .fnf-touch-lanes { display: grid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="fnf-root" id="arcade-stage">
+    <div class="fnf-topbar">
+      <button type="button" class="fnf-top-btn" id="btn-fnf-mute">AUDIO: ON</button>
+      <a href="../index.html#minijuegos" class="fnf-top-btn is-red">← SALIR</a>
+    </div>
+
+    <div class="fnf-lobby" id="fnf-lobby">
+      <div class="fnf-kicker">★ PSYCH ENGINE WEB PORT · SOLO 1 CANCIÓN ★</div>
+      <h1 class="fnf-title">UNBEATABLE</h1>
+      <div class="fnf-sub">
+        <strong>WE ARE NINTENDO · YOU CANNOT BEAT US</strong><br />
+        Chart oficial de Psych Engine (148 BPM · 5:36) con Mr. SYS, Duck Hunt Dog, Bowser y Boyfriend.
+      </div>
+
+      <div class="fnf-opts-row">
+        <button type="button" class="fnf-opt-btn is-active" id="btn-scroll-up">UPSCROLL</button>
+        <button type="button" class="fnf-opt-btn" id="btn-scroll-down">DOWNSCROLL</button>
+        <button type="button" class="fnf-opt-btn" id="btn-botplay">BOTPLAY: OFF</button>
+      </div>
+
+      <div class="fnf-controls-box">
+        <div style="color:#FFD65A; font-weight:700;">🎮 TUTORIAL DE CONTROLES ANTES DE JUGAR</div>
+        <div><strong>PC:</strong> Flechas <strong>← ↓ ↑ →</strong> o teclas <strong>D F J K</strong> (o <strong>A S W D</strong>)</div>
+        <div><strong>CELULAR:</strong> Toca los 4 paneles táctiles inferiores al ritmo de las flechas</div>
+        <div><strong>PAUSA / SALIR:</strong> Pulsa <strong>ESC</strong> para volver al menú</div>
+      </div>
+
+      <div class="fnf-status" id="fnf-load-status">CARGANDO CHART Y SPRITES DE UNBEATABLE...</div>
+      <button type="button" class="fnf-play-btn" id="btn-fnf-start" disabled>▶ JUGAR UNBEATABLE</button>
+    </div>
+
+    <div class="fnf-stage-wrap" id="fnf-stage-wrap" hidden>
+      <canvas id="fnf-canvas" width="1280" height="720"></canvas>
+      <div class="fnf-touch-lanes" id="fnf-touch-lanes">
+        <button type="button" class="fnf-lane-pad" data-lane="0" style="border-color:#c24b99;">◄</button>
+        <button type="button" class="fnf-lane-pad" data-lane="1" style="border-color:#00ffff;">▼</button>
+        <button type="button" class="fnf-lane-pad" data-lane="2" style="border-color:#12fa05;">▲</button>
+        <button type="button" class="fnf-lane-pad" data-lane="3" style="border-color:#f9393f;">►</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="../supabase-config.js?v=39"></script>
+  <script src="./game-shell.js?v=39"></script>
+  <script src="./fnf-engine.js?v=1"></script>
+</body>
+</html>
