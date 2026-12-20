@@ -21,105 +21,118 @@
   const MAP_IDS = ['facility', 'wood_maze', 'haunted_forest'];
 
   /* =========================================================
-     DYNAMIC 3-LAYER PROXIMITY CHASE AUDIO ENGINE (WEB AUDIO)
+     PER-HUNTER 4-STATE DYNAMIC MUSIC ENGINE
+     Cazador 1 (plague_doctor) | Cazador 2 (flame_fiend) | Cazador 3 (crt_stalker)
+     States: intro (lejos) | repair (tarea/reparación) | stalk (asechando) | chase (cerca/muy cerca)
   ========================================================= */
+  const HUNTER_SOUNDTRACKS = {
+    plague_doctor: {
+      folder: 'Cazador 1',
+      intro: 'Lejos - Introduccion.mp3',
+      repair: 'Tarea - reparacion.mp3',
+      stalk: 'asechando.mp3',
+      chase: 'cerca - muy cerca.mp3'
+    },
+    flame_fiend: {
+      folder: 'Cazador 2',
+      intro: 'lejos -  introduccion.mp3',
+      repair: 'tarea - reparacion.mp3',
+      stalk: 'asechando.mp4',
+      chase: 'cerca - muy cerca.mp3'
+    },
+    crt_stalker: {
+      folder: 'Cazador 3',
+      intro: 'lejos- introduccion.mp3',
+      repair: 'tarea - reparacion.mp3',
+      stalk: 'asechando.mp3',
+      chase: 'cerca - muy cerca.mp3'
+    }
+  };
+
   class ChaseAudioEngine {
     constructor() {
-      this.ctx = null;
-      this.buffer = null;
-      this.layers = [];
+      this.tracks = {};
       this.started = false;
-      this.loading = false;
+      this.activeLayer = 0; // 0=intro, 1=repair, 2=stalk, 3=chase
+      this.activeMood = 'intro';
+      this.hunterId = 'plague_doctor';
+    }
+
+    start(hunterCharacterId) {
+      this.stop();
+      this.hunterId = HUNTER_SOUNDTRACKS[hunterCharacterId] ? hunterCharacterId : 'plague_doctor';
+      const cfg = HUNTER_SOUNDTRACKS[this.hunterId];
+      const base = `../assets/sound_musics/${encodeURIComponent(cfg.folder)}`;
+
+      ['intro', 'repair', 'stalk', 'chase'].forEach((key) => {
+        const audio = new Audio(`${base}/${encodeURIComponent(cfg[key])}`);
+        audio.loop = true;
+        audio.preload = 'auto';
+        audio.volume = 0;
+        this.tracks[key] = audio;
+        audio.play().catch(() => { /* unlocked on next user gesture if needed */ });
+      });
+
+      this.started = true;
+      this.activeMood = 'intro';
       this.activeLayer = 0;
     }
 
-    async start() {
-      if (this.started || this.loading) return;
-      this.loading = true;
-      try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        this.ctx = new Ctx();
-        if (this.ctx.state === 'suspended') await this.ctx.resume();
-
-        const trackName = 'Toontrap Chase theme ¦ Bite By Night OST.m4a';
-        const url = `../assets/sound_musics/${encodeURIComponent(trackName)}`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('Audio fetch failed');
-        const arr = await res.arrayBuffer();
-        this.buffer = await this.ctx.decodeAudioData(arr);
-
-        const dur = this.buffer.duration;
-        const segments = [
-          { start: 0, end: dur * 0.22 },
-          { start: dur * 0.22, end: dur * 0.50 },
-          { start: dur * 0.50, end: dur * 0.98 }
-        ];
-
-        this.layers = segments.map((seg) => {
-          const src = this.ctx.createBufferSource();
-          src.buffer = this.buffer;
-          src.loop = true;
-          src.loopStart = seg.start;
-          src.loopEnd = seg.end;
-
-          const gain = this.ctx.createGain();
-          gain.gain.value = 0.0001;
-          src.connect(gain);
-          gain.connect(this.ctx.destination);
-          src.start(0, seg.start);
-          return { src, gain };
-        });
-
-        this.started = true;
-      } catch (e) {
-        console.warn('ChaseAudioEngine fallback:', e);
-      } finally {
-        this.loading = false;
-      }
-    }
-
-    updateProximity(dist) {
+    updateState({ dist, isRepairing, isChasing }) {
+      let mood = 'intro';
       let layer = 0;
-      if (dist <= 200) layer = 3;
-      else if (dist <= 350) layer = 2;
-      else if (dist <= 520) layer = 1;
+      if (dist <= 220 || (isChasing && dist <= 310)) {
+        mood = 'chase';
+        layer = 3;
+      } else if (dist <= 470) {
+        mood = 'stalk';
+        layer = 2;
+      } else if (isRepairing) {
+        mood = 'repair';
+        layer = 1;
+      } else {
+        mood = 'intro';
+        layer = 0;
+      }
+
+      this.activeMood = mood;
       this.activeLayer = layer;
 
-      if (!this.started || !this.ctx || !this.layers.length) return;
-      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-
+      if (!this.started) return;
       const muted = window.HQTGameShell && window.HQTGameShell.isMuted();
-      const now = this.ctx.currentTime;
-      const targets = muted
-        ? [0.0001, 0.0001, 0.0001]
-        : layer === 3
-          ? [0.0001, 0.0001, 0.42]
-          : layer === 2
-            ? [0.0001, 0.34, 0.0001]
-            : layer === 1
-              ? [0.28, 0.0001, 0.0001]
-              : [0.03, 0.0001, 0.0001];
+      const targetVols = muted
+        ? { intro: 0, repair: 0, stalk: 0, chase: 0 }
+        : {
+          intro: mood === 'intro' ? 0.34 : 0,
+          repair: mood === 'repair' ? 0.38 : 0,
+          stalk: mood === 'stalk' ? 0.42 : 0,
+          chase: mood === 'chase' ? 0.48 : 0
+        };
 
-      this.layers.forEach((l, i) => {
-        l.gain.gain.setTargetAtTime(targets[i], now, 0.25);
+      Object.entries(this.tracks).forEach(([key, audio]) => {
+        if (!audio) return;
+        const target = targetVols[key] || 0;
+        if (target > 0.01 && audio.paused) {
+          audio.play().catch(() => {});
+        }
+        const diff = target - audio.volume;
+        const next = Math.abs(diff) < 0.015 ? target : audio.volume + diff * 0.08;
+        audio.volume = Math.max(0, Math.min(1, next));
       });
     }
 
     stop() {
       this.activeLayer = 0;
-      if (this.layers.length) {
-        this.layers.forEach((l) => {
-          try { l.src.stop(); } catch { /* ignore */ }
-        });
-        this.layers = [];
-      }
-      if (this.ctx) {
-        try { this.ctx.close(); } catch { /* ignore */ }
-        this.ctx = null;
-      }
+      this.activeMood = 'intro';
+      Object.values(this.tracks).forEach((audio) => {
+        try {
+          audio.pause();
+          audio.currentTime = 0;
+          audio.src = '';
+        } catch { /* ignore */ }
+      });
+      this.tracks = {};
       this.started = false;
-      this.loading = false;
     }
   }
 
@@ -657,7 +670,8 @@
 
     syncCanvasDpr();
     window.HQTGameShell.playSfx('aviso.mp3', 0.45);
-    chaseAudio.start();
+    const activeHunter = getHunterEntity();
+    chaseAudio.start(activeHunter ? activeHunter.characterId : 'plague_doctor');
   }
 
   function returnToLobby() {
@@ -1978,12 +1992,20 @@
         refDist = Math.min(refDist, Math.hypot(s.x - me.x, s.y - me.y));
       });
     }
-    chaseAudio.updateProximity(refDist);
+    const isRepairing = state.myRole === 'survivor' && me.anim === 'repair';
+    const isChasing = !!(hunter && (hunter.chaseMemory > 0 || hunter.anim === 'run'));
+    chaseAudio.updateState({ dist: refDist, isRepairing, isChasing });
 
     const badge = document.getElementById('dbd-terror-badge');
     const L = chaseAudio.activeLayer;
     badge.className = `dbd-terror-badge ${L > 0 ? 'layer-' + L : ''}`;
-    badge.textContent = L === 3 ? 'CAPA 3 · ¡CAZANDO!' : L === 2 ? 'CAPA 2 · CERCA' : L === 1 ? 'CAPA 1 · LEJANO' : 'SEGURO';
+    badge.textContent = L === 3
+      ? '¡MUY CERCA · CAZANDO!'
+      : L === 2
+        ? 'ASECHANDO...'
+        : L === 1
+          ? 'REPARANDO...'
+          : 'SEGURO · LEJOS';
   }
 
   function syncRoomState() {
