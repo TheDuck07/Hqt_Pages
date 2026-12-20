@@ -1442,6 +1442,36 @@ button, input, textarea, select { font-family: inherit; }
   border-radius: 12px;
   padding: 18px;
 }
+.secret-box-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.music-hint-q-btn {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 50%;
+  border: 2px solid var(--brand-gold);
+  background: var(--brand-red);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.15rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #0c0d0c;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.music-hint-q-btn:hover {
+  transform: scale(1.1) rotate(-8deg);
+  background: var(--brand-gold);
+  color: #0c0d0c;
+}
 .secret-box-label { margin-bottom: 10px; }
 .secret-code-form-vertical { display: flex; flex-direction: column; gap: 10px; }
 .secret-code-form-vertical input {

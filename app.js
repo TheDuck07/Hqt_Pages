@@ -131,10 +131,27 @@
     return state.songs.length ? state.songs : TEMPLATE_TRACKS;
   }
 
+  function normalizeSecretWord(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/\s+/g, '')
+      .trim();
+  }
+
+  function getSongCodeVariants(song) {
+    if (!song || !song.secret_code) return [];
+    return String(song.secret_code)
+      .split(/[,;|]+/)
+      .map(normalizeSecretWord)
+      .filter(Boolean);
+  }
+
   function isSongUnlocked(song) {
-    if (!song.secret_code) return true;
-    const norm = song.secret_code.toUpperCase().replace(/\s+/g, '');
-    return state.unlockedCodes.includes(norm);
+    const variants = getSongCodeVariants(song);
+    if (!variants.length) return true;
+    return variants.some((v) => state.unlockedCodes.includes(v));
   }
 
   function getMyFoundEggs() {
@@ -1078,27 +1095,61 @@
       e.preventDefault();
       const input = document.getElementById('secret-code-input');
       const feedback = document.getElementById('secret-code-feedback');
-      const entered = input.value.trim().toUpperCase().replace(/\s+/g, '');
+      const entered = normalizeSecretWord(input.value);
       if (!entered) return;
 
       const list = getActiveSongs();
-      const idx = list.findIndex((s) => s.secret_code && s.secret_code.toUpperCase().replace(/\s+/g, '') === entered);
+      const idx = list.findIndex((s) => getSongCodeVariants(s).includes(entered));
       if (idx === -1) {
-        feedback.textContent = '✕ Palabra incorrecta. Intenta con otro texto secreto.';
+        feedback.textContent = '✕ Palabra incorrecta. Toca "?" para ver una pista.';
         playTone(220, 0.16, 'sawtooth', 0.1);
         return;
       }
 
-      if (!state.unlockedCodes.includes(entered)) {
-        state.unlockedCodes.push(entered);
+      const matchedSong = list[idx];
+      const allVariants = getSongCodeVariants(matchedSong);
+      const primaryCode = allVariants[0] || entered;
+      const alreadyHad = allVariants.some((v) => state.unlockedCodes.includes(v));
+      if (!alreadyHad) {
+        state.unlockedCodes.push(primaryCode);
         saveLocalPrefs();
       }
 
-      feedback.textContent = `★ ¡DESBLOQUEADO! ${list[idx].title}`;
-      showToast('¡Canción desbloqueada!', `Reproduciendo "${list[idx].title}".`, '🎵');
+      feedback.textContent = `★ ¡DESBLOQUEADO! ${matchedSong.title}`;
+      showToast('¡Canción desbloqueada!', `Reproduciendo "${matchedSong.title}".`, '🎵');
       selectTrack(idx, true);
       input.value = '';
     });
+
+    // Random Hint ("?") button for locked songs
+    let lastHintSongId = null;
+    const hintBtn = document.getElementById('btn-music-hint');
+    const hintDisplay = document.getElementById('music-hint-display');
+    if (hintBtn && hintDisplay) {
+      hintBtn.addEventListener('click', () => {
+        const list = getActiveSongs();
+        const withHints = list
+          .map((s, idx) => ({ song: s, idx }))
+          .filter(({ song }) => song.hint && song.hint.trim());
+
+        const lockedWithHints = withHints.filter(({ song }) => !isSongUnlocked(song));
+        const pool = lockedWithHints.length ? lockedWithHints : withHints;
+
+        if (!pool.length) {
+          hintDisplay.textContent = 'PISTA // AÚN NO HAY PISTAS CARGADAS · ¡PRUEBA PALABRAS NAVIDEÑAS O DE PATO!';
+          playTone(340, 0.08, 'triangle', 0.08);
+          return;
+        }
+
+        const filtered = pool.length > 1 ? pool.filter((x) => x.song.id !== lastHintSongId) : pool;
+        const pick = filtered[Math.floor(Math.random() * filtered.length)];
+        lastHintSongId = pick.song.id;
+
+        const trackNum = String(pick.idx + 1).padStart(2, '0');
+        hintDisplay.textContent = `💡 PISTA (TEMA #${trackNum}): “${pick.song.hint.trim()}”`;
+        playTone(620, 0.09, 'triangle', 0.1);
+      });
+    }
   }
 
   /* =========================================================
@@ -1576,7 +1627,7 @@
         <div>
           <div class="admin-row-title">🎵 ${escapeHtml(s.title)}${s.duration_label ? ` <span class="template-tag">${escapeHtml(s.duration_label)}</span>` : ''}</div>
           <div class="admin-row-sub">
-            ${s.secret_code ? `🔒 Palabra clave: <strong style="color:var(--brand-gold);">${escapeHtml(s.secret_code)}</strong>` : '🔓 Libre (sin palabra clave)'} · ${s.bpm || 120} BPM · ${escapeHtml(s.file_name || 'Audio')}
+            ${s.secret_code ? `🔒 Palabras clave: <strong style="color:var(--brand-gold);">${escapeHtml(s.secret_code)}</strong>` : '🔓 Libre (sin palabra clave)'} · ${s.bpm || 120} BPM${s.hint ? ` · 💡 Pista: “${escapeHtml(s.hint)}”` : ''}
           </div>
         </div>
         <div class="admin-row-actions">
@@ -2071,7 +2122,13 @@
         setFb('Guardando tema en la playlist...');
         const audioUrl = sb.storage.from('estaciones-media').getPublicUrl(path).data.publicUrl;
         const title = rawTitle.toUpperCase();
-        const secretCode = document.getElementById('admin-song-code').value.trim().toUpperCase().replace(/\s+/g, '') || null;
+        const rawCodes = document.getElementById('admin-song-code').value
+          .split(/[,;|]+/)
+          .map((c) => c.trim().toUpperCase())
+          .filter(Boolean);
+        const secretCode = rawCodes.length ? rawCodes.join(', ') : null;
+        const hintEl = document.getElementById('admin-song-hint');
+        const hint = hintEl ? hintEl.value.trim() || null : null;
         const bpm = Math.max(60, Math.min(200, Number(document.getElementById('admin-song-bpm').value) || 120));
         const durationLabel = (songDurInput && songDurInput.value.trim()) || detectedSongDuration || null;
 
@@ -2082,6 +2139,7 @@
             audio_url: audioUrl,
             file_name: file.name,
             secret_code: secretCode,
+            hint,
             bpm,
             duration_label: durationLabel
           }),

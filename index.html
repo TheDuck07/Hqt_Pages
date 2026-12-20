@@ -12,7 +12,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=15" />
+  <link rel="stylesheet" href="./styles.css?v=17" />
 </head>
 
 <body>
@@ -581,18 +581,20 @@
                 </div>
               </div>
 
-              <!-- Secret Code Unlocker -->
+              <!-- Secret Code Unlocker + Random Hint (?) -->
               <div class="secret-code-box">
-                <div class="mono-label text-gold secret-box-label">DESBLOQUEAR TEMA CON TEXTO SECRETO</div>
+                <div class="secret-box-header-row">
+                  <div class="mono-label text-gold secret-box-label" style="margin:0;">DESBLOQUEAR TEMA CON TEXTO SECRETO</div>
+                  <button type="button" class="music-hint-q-btn" id="btn-music-hint" title="Ver pista aleatoria de una canción" aria-label="Ver pista aleatoria">?</button>
+                </div>
                 <form id="secret-code-form" class="secret-code-form-vertical">
                   <input type="text" id="secret-code-input"
-                    placeholder="Escribe el texto secreto (ej. MOLESTARAPATO)..." autocomplete="off" />
+                    placeholder="Escribe la palabra secreta..." autocomplete="off" />
                   <button type="submit" class="btn-pill btn-gold btn-full btn-sm">CANJEAR TEXTO Y DESBLOQUEAR TEMA
                     →</button>
                 </form>
                 <div id="secret-code-feedback" class="secret-feedback mono-label"></div>
-                <div class="secret-hint-text mono-label">PISTA // BUSCA PALABRAS CLAVE EN EVENTOS Y EN EL DIRECTO DE
-                  PATO</div>
+                <div id="music-hint-display" class="secret-hint-text mono-label">TOCA EL BOTÓN "?" PARA RECIBIR UNA PISTA ALEATORIA DE UNA CANCIÓN</div>
               </div>
             </div>
           </div>
@@ -943,8 +945,9 @@
           <form id="admin-song-form" class="admin-event-form" novalidate>
             <input type="text" id="admin-song-title" placeholder="Nombre de la canción (auto al subir) *" required />
             <input type="text" id="admin-song-duration" placeholder="Duración (auto ej: 03:20)" readonly />
-            <input type="text" id="admin-song-code" placeholder="Palabra para desbloquear (vacío = libre)" />
+            <input type="text" id="admin-song-code" placeholder="Palabras clave (separadas por coma: pato, duck, cuack)" class="span-2" />
             <input type="number" id="admin-song-bpm" placeholder="BPM ritmo (ej: 120)" min="60" max="200" value="120" />
+            <input type="text" id="admin-song-hint" placeholder="Pista para el botón '?' (opcional, ej: Animal amarillo...)" class="span-3" />
             <label class="admin-file-label mono-label span-2">
               <span id="admin-song-file-label">SUBIR AUDIO (.MP3 / .M4A / .OGG / .WAV / .MOV) *</span>
               <input type="file" id="admin-song-file"
@@ -997,7 +1000,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="./supabase-config.js?v=9"></script>
-  <script src="./app.js?v=16"></script>
+  <script src="./app.js?v=17"></script>
 </body>
 
 </html>
