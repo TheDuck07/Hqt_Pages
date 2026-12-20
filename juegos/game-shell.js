@@ -4,7 +4,7 @@
 'use strict';
 
 window.HQTGameShell = (() => {
-  const LOCAL_CACHE_KEY = 'estaciones_navidad_local_v5';
+  const LOCAL_CACHE_KEY = 'estaciones_navidad_local_v6';
   const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
   let authUser = null;
   let userProfile = null;
@@ -234,14 +234,38 @@ window.HQTGameShell = (() => {
     }
   }
 
+  function normalizeGameReward(gameKey, rawScore, outcome) {
+    const n = Math.max(0, Number(rawScore) || 0);
+    // Scale legacy high-number minigame scores into a balanced 10..100 pts range
+    const scaleMax = gameKey === 'esquiva' ? 950
+      : gameKey === 'rapidos' ? 750
+        : gameKey === 'encuentra' ? 850
+          : gameKey === 'adivina' ? 500
+            : 100;
+    let scaled;
+    if (n <= 0) {
+      scaled = 10;
+    } else if (scaleMax > 100) {
+      const ratio = Math.min(1, n / scaleMax);
+      scaled = Math.round(10 + ratio * 90);
+    } else {
+      scaled = Math.round(n);
+    }
+    if (outcome === 'lose') {
+      scaled = Math.min(scaled, 65);
+    }
+    return Math.max(10, Math.min(100, scaled));
+  }
+
   async function saveScore(gameKey, score) {
+    const pts = Math.max(10, Math.min(100, Math.round(Number(score) || 10)));
     const prevBest = getBestScore(gameKey);
-    const isRecord = score > prevBest;
+    const isRecord = pts > prevBest;
 
     if (sb && authUser && userProfile) {
-      const nextPts = (Number(userProfile.extra_pts) || 0) + score;
+      const nextPts = (Number(userProfile.extra_pts) || 0) + pts;
       const nextBest = { ...(userProfile.best_scores || {}) };
-      if (isRecord) nextBest[gameKey] = score;
+      if (isRecord) nextBest[gameKey] = pts;
       const { data } = await sb
         .from('profiles')
         .update({ extra_pts: nextPts, best_scores: nextBest })
@@ -251,17 +275,18 @@ window.HQTGameShell = (() => {
       if (data) userProfile = data;
     } else {
       const prefs = loadLocalPrefs();
-      prefs.guestExtraPts = (Number(prefs.guestExtraPts) || 0) + score;
+      prefs.guestExtraPts = (Number(prefs.guestExtraPts) || 0) + pts;
       prefs.guestBestScores = { ...(prefs.guestBestScores || {}) };
-      if (isRecord) prefs.guestBestScores[gameKey] = score;
+      if (isRecord) prefs.guestBestScores[gameKey] = pts;
       saveLocalPrefs(prefs);
     }
 
-    return { isRecord, best: Math.max(prevBest, score) };
+    return { isRecord, best: Math.max(prevBest, pts), earned: pts };
   }
 
   async function renderFinishScreen({ stage, statusEl, gameKey, score, message, onReplay, outcome = 'win' }) {
-    const { isRecord } = await saveScore(gameKey, score);
+    const earnedPts = normalizeGameReward(gameKey, score, outcome);
+    const { isRecord } = await saveScore(gameKey, earnedPts);
     if (statusEl) statusEl.textContent = outcome === 'lose' ? 'GAME OVER' : '¡PARTIDA COMPLETADA!';
     // Stop all BGM and overlapping SFX so ONLY the Win or Game Over theme plays
     stopBgm();
@@ -298,7 +323,7 @@ window.HQTGameShell = (() => {
         <span class="arcade-finish-badge">${badge}</span>
         ${visual}
         <h2 class="arcade-finish-title">${title}</h2>
-        <div class="arcade-finish-score">${score} PUNTOS</div>
+        <div class="arcade-finish-score">+${earnedPts} PUNTOS</div>
         <p class="arcade-finish-msg">${message} ${isRecord ? '<strong>¡Nuevo récord guardado!</strong>' : ''}</p>
         <div class="arcade-finish-actions">
           <button type="button" class="arcade-btn arcade-btn-gold" id="arcade-replay-btn">JUGAR OTRA VEZ</button>

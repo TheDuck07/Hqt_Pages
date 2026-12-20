@@ -8,7 +8,7 @@
   'use strict';
 
   const THEME_SLUG = 'navidad';
-  const LOCAL_CACHE_KEY = 'estaciones_navidad_local_v5';
+  const LOCAL_CACHE_KEY = 'estaciones_navidad_local_v6';
   const sb = window.getSupabaseClient();
 
   /* =========================================================
@@ -177,7 +177,7 @@
   }
 
   function getMyTotalPoints() {
-    return getMyFoundEggs().length * 150 + getMyExtraPts();
+    return getMyFoundEggs().length * 30 + getMyExtraPts();
   }
 
   /* =========================================================
@@ -539,7 +539,7 @@
     }
 
     playEggChime();
-    showToast('¡EASTER EGG ENCONTRADO! +150 PTS', `${egg.icon} Desbloqueaste: ${egg.title}`, '🥚', true);
+    showToast('¡EASTER EGG ENCONTRADO! +30 PTS', `${egg.icon} Desbloqueaste: ${egg.title}`, '🥚', true);
     updateHudAndScores();
   }
 
@@ -866,7 +866,7 @@
     const badges = ['★ LÍDER NAVIDEÑO', '02 · CAZADOR DE EGGS', '03 · REY DE BROMAS', '04 · EXPLORADOR', '05 · ACTIVO', '06 · PARTICIPANTE'];
     const rows = state.profiles.map((p) => {
       const eggs = Array.isArray(p.found_eggs) ? p.found_eggs.length : 0;
-      const pts = eggs * 150 + (Number(p.extra_pts) || 0);
+      const pts = eggs * 30 + (Number(p.extra_pts) || 0);
       return {
         id: p.id,
         name: p.username || 'PARTICIPANTE',
@@ -1222,10 +1222,13 @@
       if (!alreadyHad) {
         state.unlockedCodes.push(primaryCode);
         saveLocalPrefs();
+        addExtraPoints(30);
+        feedback.textContent = `★ ¡DESBLOQUEADO! ${matchedSong.title} (+30 PTS)`;
+        showToast('¡Canción desbloqueada! +30 PTS', `Reproduciendo "${matchedSong.title}".`, '🎵');
+      } else {
+        feedback.textContent = `★ ¡DESBLOQUEADO! ${matchedSong.title}`;
+        showToast('¡Canción desbloqueada!', `Reproduciendo "${matchedSong.title}".`, '🎵');
       }
-
-      feedback.textContent = `★ ¡DESBLOQUEADO! ${matchedSong.title}`;
-      showToast('¡Canción desbloqueada!', `Reproduciendo "${matchedSong.title}".`, '🎵');
       selectTrack(idx, true);
       input.value = '';
     });
@@ -1486,14 +1489,26 @@
     // Real Google OAuth via Supabase
     document.getElementById('btn-google-login').addEventListener('click', async () => {
       if (!sb) return;
+      const redirectUrl = window.location.origin + '/';
       const { error } = await sb.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.origin + window.location.pathname }
+        options: {
+          redirectTo: redirectUrl,
+          queryParams: { prompt: 'select_account' }
+        }
       });
       if (error) {
-        showToast('Google Auth pendiente', 'Activa Google Provider en Supabase Auth (te dejé los pasos).', '⚠️');
+        showToast('Error con Google Auth', error.message || 'Verifica Google Provider en Supabase Auth.', '⚠️');
       }
     });
+
+    // Surface OAuth callback errors if redirected back with ?error_description=...
+    const urlParams = new URLSearchParams(window.location.search);
+    const oauthErr = urlParams.get('error_description') || urlParams.get('error');
+    if (oauthErr) {
+      showToast('Google Auth', decodeURIComponent(oauthErr.replace(/\+/g, ' ')), '⚠️');
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
 
     document.getElementById('auth-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1526,21 +1541,40 @@
       }
 
       if (mode === 'register') {
-        const { data, error } = await sb.auth.signUp({
-          email: emailInput,
-          password,
-          options: { data: { username: username || emailInput.split('@')[0] } }
-        });
-        if (error) {
-          showToast('Error al crear cuenta', error.message, '⚠️');
+        if (password.length < 6) {
+          showToast('Contraseña muy corta', 'Usa al menos 6 caracteres.', '⚠️');
           return;
         }
-        if (data.session) {
-          await loadUserProfile(data.user);
-          showToast('¡Cuenta creada!', `Bienvenido/a ${username}.`, '🎅');
+        const displayName = username || emailInput.split('@')[0];
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'CREANDO CUENTA...';
+        try {
+          // Instant account creation via Edge Function (email_confirm: true, NO verification email sent!)
+          const { data: fnData, error: fnErr } = await sb.functions.invoke('instant-signup', {
+            body: { email: emailInput, password, username: displayName }
+          });
+
+          if (fnErr || (fnData && fnData.error)) {
+            const msg = (fnData && fnData.error) || (fnErr && fnErr.message) || 'No se pudo crear la cuenta.';
+            showToast('Error al crear cuenta', msg, '⚠️');
+            return;
+          }
+
+          // Sign in immediately right after creating the confirmed account
+          const { data: signInData, error: signInErr } = await sb.auth.signInWithPassword({
+            email: emailInput,
+            password
+          });
+          if (signInErr || !signInData.user) {
+            showToast('Cuenta creada', 'Ahora inicia sesión con tu correo y contraseña.', '🎅');
+            return;
+          }
+          await loadUserProfile(signInData.user);
+          showToast('¡Cuenta creada!', `Bienvenido/a ${displayName}.`, '🎅');
           switchView('profile');
-        } else {
-          showToast('Revisa tu correo', 'Te enviamos un enlace de confirmación para activar tu cuenta.', '📧');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = mode === 'login' ? 'ENTRAR A LA TEMPORADA →' : 'CREAR CUENTA →';
         }
       } else {
         const { data, error } = await sb.auth.signInWithPassword({ email: emailInput, password });
@@ -1585,7 +1619,7 @@
           <span class="mono-label" style="font-size:0.65rem; color:var(--brand-gold);">EGG #${String(i + 1).padStart(2, '0')}</span>
           <span class="ach-icon">${isFound ? egg.icon : '🔒'}</span>
           <div class="ach-title">${escapeHtml(egg.title)}</div>
-          <div class="ach-hint">${isFound ? '✓ DESBLOQUEADO · +150 PTS' : !egg.active ? 'DESACTIVADO' : escapeHtml(egg.hint)}</div>
+          <div class="ach-hint">${isFound ? '✓ DESBLOQUEADO · +30 PTS' : !egg.active ? 'DESACTIVADO' : escapeHtml(egg.hint)}</div>
         </div>
       `;
       })
