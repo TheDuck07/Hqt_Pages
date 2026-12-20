@@ -131,6 +131,13 @@
     return state.songs.length ? state.songs : TEMPLATE_TRACKS;
   }
 
+  function formatCleanSongTitle(str) {
+    return String(str || '')
+      .replace(/\s*[(\[]\s*\d+\s*(kbit|kbps|kb\/s)[^)\]]*[)\]]\s*/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function normalizeSecretWord(str) {
     return String(str || '')
       .normalize('NFD')
@@ -926,9 +933,86 @@
   let isMusicPlaying = false;
   let synthStepIdx = 0;
   let synthTimer = null;
+  let rhythmCtx = null;
+  let rhythmAnalyser = null;
+  let rhythmSource = null;
+  let rhythmRafId = null;
+  let rhythmTiltDir = 1;
+  let rhythmLastPeak = 0;
 
   function getRealAudioEl() {
-    return document.getElementById('real-audio-player');
+    const el = document.getElementById('real-audio-player');
+    if (el && !el.crossOrigin) el.crossOrigin = 'anonymous';
+    return el;
+  }
+
+  function ensureRhythmAnalyser(audioEl) {
+    if (!audioEl || rhythmAnalyser) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      rhythmCtx = new Ctx();
+      rhythmAnalyser = rhythmCtx.createAnalyser();
+      rhythmAnalyser.fftSize = 128;
+      rhythmAnalyser.smoothingTimeConstant = 0.72;
+      rhythmSource = rhythmCtx.createMediaElementSource(audioEl);
+      rhythmSource.connect(rhythmAnalyser);
+      rhythmAnalyser.connect(rhythmCtx.destination);
+    } catch {
+      rhythmAnalyser = null;
+    }
+  }
+
+  function startLiveBeatDance() {
+    if (rhythmRafId) cancelAnimationFrame(rhythmRafId);
+    const charImg = document.querySelector('#rhythm-character-box .rhythm-reindeer-bob');
+    const eqBars = document.querySelectorAll('#rhythm-character-box .rhythm-eq span');
+    const freqData = rhythmAnalyser ? new Uint8Array(rhythmAnalyser.frequencyBinCount) : null;
+
+    function tickBeat() {
+      if (!isMusicPlaying) {
+        if (charImg) charImg.style.transform = '';
+        eqBars.forEach((b) => { b.style.height = ''; });
+        rhythmRafId = null;
+        return;
+      }
+
+      if (rhythmAnalyser && freqData) {
+        rhythmAnalyser.getByteFrequencyData(freqData);
+        // Bass / Kick energy (bins 0..6) drives the real-time head bob & squash-bounce!
+        let bassSum = 0;
+        for (let i = 0; i < 7; i++) bassSum += freqData[i];
+        const bassNorm = bassSum / (7 * 255); // 0..1
+
+        const now = performance.now();
+        if (bassNorm > 0.56 && now - rhythmLastPeak > 210) {
+          rhythmTiltDir *= -1;
+          rhythmLastPeak = now;
+        }
+
+        if (charImg) {
+          // Disable static CSS animation so live audio energy controls the exact beat!
+          charImg.style.animation = 'none';
+          const dropY = Math.round(bassNorm * 14);
+          const scaleX = (1 + bassNorm * 0.11).toFixed(3);
+          const scaleY = (1 - bassNorm * 0.10).toFixed(3);
+          const rot = (rhythmTiltDir * bassNorm * 11).toFixed(2);
+          charImg.style.transform = `translateY(${dropY}px) rotate(${rot}deg) scale(${scaleX}, ${scaleY})`;
+        }
+
+        // Live 6-band frequency equalizer bars
+        const bandBins = [1, 3, 6, 10, 16, 24];
+        eqBars.forEach((bar, idx) => {
+          bar.style.animation = 'none';
+          const v = freqData[bandBins[idx] || 2] / 255;
+          bar.style.height = `${Math.max(4, Math.round(4 + v * 18))}px`;
+        });
+      }
+
+      rhythmRafId = requestAnimationFrame(tickBeat);
+    }
+
+    rhythmRafId = requestAnimationFrame(tickBeat);
   }
 
   function updateRhythmVisuals() {
@@ -941,8 +1025,18 @@
 
     box.style.setProperty('--beat-duration', `${(60 / bpm).toFixed(3)}s`);
     box.classList.toggle('is-playing', isMusicPlaying);
-    bpmTag.textContent = `${bpm} BPM`;
+    bpmTag.textContent = isMusicPlaying ? 'LIVE BEAT' : `${bpm} BPM`;
     playBtn.textContent = isMusicPlaying ? 'PAUSA' : 'PLAY';
+
+    if (!isMusicPlaying) {
+      if (rhythmRafId) { cancelAnimationFrame(rhythmRafId); rhythmRafId = null; }
+      const charImg = document.querySelector('#rhythm-character-box .rhythm-reindeer-bob');
+      if (charImg) { charImg.style.transform = ''; charImg.style.animation = ''; }
+      document.querySelectorAll('#rhythm-character-box .rhythm-eq span').forEach((b) => {
+        b.style.height = '';
+        b.style.animation = '';
+      });
+    }
   }
 
   function stopPlayback() {
@@ -967,14 +1061,20 @@
     // Real audio file hosted on Supabase Storage!
     if (song.audio_url) {
       const audioEl = getRealAudioEl();
+      audioEl.crossOrigin = 'anonymous';
       if (audioEl.dataset.songId !== song.id) {
         audioEl.src = song.audio_url;
         audioEl.dataset.songId = song.id;
       }
       try {
+        ensureRhythmAnalyser(audioEl);
+        if (rhythmCtx && rhythmCtx.state === 'suspended') {
+          await rhythmCtx.resume();
+        }
         await audioEl.play();
         isMusicPlaying = true;
         updateRhythmVisuals();
+        startLiveBeatDance();
         renderPlaylist();
       } catch {
         showToast('No se pudo reproducir', 'Verifica que tu navegador soporte este formato de audio.', '⚠️');
@@ -1013,7 +1113,7 @@
 
     currentTrackIdx = idx;
     synthStepIdx = 0;
-    document.getElementById('current-track-title').textContent = song.title;
+    document.getElementById('current-track-title').textContent = formatCleanSongTitle(song.title);
     document.getElementById('current-track-artist').textContent = song.subtitle || (song.isTemplate ? 'PLANTILLA DEMO' : 'SOUNDTRACK OFICIAL · EN VIVO');
     document.getElementById('player-progress-fill').style.width = '0%';
     document.getElementById('player-time-readout').textContent = `00:00 / ${song.duration_label || '--:--'}`;
@@ -1043,7 +1143,7 @@
         <button type="button" class="track-item ${isActive ? 'is-active' : ''}" data-track-idx="${idx}">
           <div class="track-left-group">
             <span class="track-num">${String(visibleIdx + 1).padStart(2, '0')}</span>
-            <span class="track-item-title">${escapeHtml(s.title)}</span>
+            <span class="track-item-title">${escapeHtml(formatCleanSongTitle(s.title))}</span>
           </div>
           <div class="track-right-group">
             <span class="track-dur">${s.duration_label || `${s.bpm || 120} BPM`}</span>
@@ -2029,11 +2129,11 @@
     }
 
     function cleanTitleFromFilename(fname) {
-      return String(fname || '')
-        .replace(/\.[^/.]+$/, '')
-        .replace(/[_-]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+      return formatCleanSongTitle(
+        String(fname || '')
+          .replace(/\.[^/.]+$/, '')
+          .replace(/[_-]+/g, ' ')
+      );
     }
 
     songFileInput.addEventListener('change', () => {
