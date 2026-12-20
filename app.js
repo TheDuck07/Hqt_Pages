@@ -548,6 +548,62 @@
   /* =========================================================
      05 - STAGE EVENT SHOWCASE
   ========================================================= */
+  let eventCountdownTimer = null;
+
+  function parseEventTargetBoliviaMs(ev) {
+    if (!ev) return null;
+    const monthsMap = {
+      ENERO: 1, FEBRERO: 2, MARZO: 3, ABRIL: 4, MAYO: 5, JUNIO: 6,
+      JULIO: 7, AGOSTO: 8, SEPTIEMBRE: 9, OCTUBRE: 10, NOVIEMBRE: 11, DICIEMBRE: 12,
+      ENE: 1, FEB: 2, MAR: 3, ABR: 4, MAY: 5, JUN: 6, JUL: 7, AGO: 8, SEP: 9, OCT: 10, NOV: 11, DIC: 12
+    };
+    const dateStr = (ev.date_label || '').toUpperCase();
+    let month = 12;
+    for (const [k, v] of Object.entries(monthsMap)) {
+      if (dateStr.includes(k)) { month = v; break; }
+    }
+    const dayMatch = dateStr.match(/\b(\d{1,2})\b/);
+    const day = dayMatch ? Number(dayMatch[1]) : (Number(String(ev.num || '').replace(/\D/g, '')) || 24);
+
+    // Parse time_label (e.g. "15:00HRS", "19:30 HRS", "7:00PM", "15H")
+    const timeStr = (ev.time_label || '19:00').toUpperCase();
+    const tm = timeStr.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/);
+    let hh = tm ? Number(tm[1]) : 19;
+    const mm = tm && tm[2] ? Number(tm[2]) : 0;
+    const ampm = tm && tm[3];
+    if (ampm === 'PM' && hh < 12) hh += 12;
+    if (ampm === 'AM' && hh === 12) hh = 0;
+
+    const year = new Date().getFullYear();
+    const pad = (n) => String(n).padStart(2, '0');
+    // Bolivia Time is UTC-04:00 (America/La_Paz)
+    const iso = `${year}-${pad(month)}-${pad(day)}T${pad(hh)}:${pad(mm)}:00-04:00`;
+    const ms = Date.parse(iso);
+    return Number.isNaN(ms) ? null : ms;
+  }
+
+  function updateEventCountdownDisplay(ev) {
+    const el = document.getElementById('event-reward');
+    if (!el) return;
+    const targetMs = parseEventTargetBoliviaMs(ev);
+    if (!targetMs) {
+      el.textContent = 'PRÓXIMAMENTE';
+      return;
+    }
+    const diff = targetMs - Date.now();
+    if (diff <= 0) {
+      el.textContent = diff > -3 * 3600 * 1000 ? '¡EN CURSO AHORA!' : 'FINALIZADO';
+      return;
+    }
+    const totalSec = Math.floor(diff / 1000);
+    const d = Math.floor(totalSec / 86400);
+    const h = Math.floor((totalSec % 86400) / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    el.textContent = d > 0 ? `${d}D ${pad(h)}H ${pad(m)}M ${pad(s)}S` : `${pad(h)}H ${pad(m)}M ${pad(s)}S`;
+  }
+
   function renderCurrentEvent() {
     const events = getActiveEvents();
     if (!events.length) return;
@@ -566,8 +622,14 @@
     document.getElementById('event-title').textContent = ev.title;
     document.getElementById('event-desc').textContent = ev.description || '';
     document.getElementById('event-time').textContent = ev.time_label || '19:00 HRS';
-    document.getElementById('event-reward').textContent = ev.isTemplate ? 'PLANTILLA' : ev.event_url ? 'ENLACE ACTIVO' : 'ESTRELLA DORADA';
-    document.getElementById('event-location').textContent = ev.event_url ? 'ABRIR ENLACE ↗' : 'EN ESCENA';
+
+    // Live Bolivian Time (UTC-4) Countdown
+    updateEventCountdownDisplay(ev);
+    if (eventCountdownTimer) clearInterval(eventCountdownTimer);
+    eventCountdownTimer = setInterval(() => updateEventCountdownDisplay(ev), 1000);
+
+    const locEl = document.getElementById('event-location');
+    if (locEl) locEl.textContent = ev.event_url ? 'ABRIR ENLACE ↗' : 'EN ESCENA';
 
     const rsvpBtn = document.getElementById('btn-event-rsvp');
     rsvpBtn.textContent = ev.event_url ? 'IR AL ENLACE DEL EVENTO ↗' : 'UNIRME AL ACTO DE HOY →';

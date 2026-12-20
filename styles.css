@@ -707,6 +707,15 @@ button, input, textarea, select { font-family: inherit; }
 .act-circle-stamp .mono-label { font-size: 0.68rem; }
 .act-circle-stamp strong { font-family: var(--font-display); font-weight: 900; font-size: 2.35rem; line-height: 0.95; }
 
+.reindeer-egg-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding-bottom: 24px;
+}
+
 .event-reindeer-img {
   max-height: 440px;
   max-width: 100%;
@@ -714,11 +723,16 @@ button, input, textarea, select { font-family: inherit; }
   filter: drop-shadow(0 18px 24px rgba(12, 13, 12, 0.28));
 }
 .event-reindeer-img.is-custom-cover {
+  animation: none !important;
   width: 100%;
-  height: 420px;
+  height: 430px;
+  display: block;
+  margin: 0 auto;
   object-fit: cover;
+  object-position: center center;
   border-radius: 200px 200px 14px 14px;
   border: 3px solid var(--stage-obsidian);
+  filter: none;
 }
 
 .event-switcher {
