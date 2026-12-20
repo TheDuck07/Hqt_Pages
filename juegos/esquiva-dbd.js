@@ -22,25 +22,25 @@
 
   /* =========================================================
      PER-HUNTER 4-STATE DYNAMIC MUSIC ENGINE
-     Cazador 1 (plague_doctor) | Cazador 2 (flame_fiend) | Cazador 3 (crt_stalker)
+     Cazador 1 (crt_stalker) | Cazador 2 (plague_doctor) | Cazador 3 (flame_fiend)
      States: intro (lejos) | repair (tarea/reparación) | stalk (asechando) | chase (cerca/muy cerca)
   ========================================================= */
   const HUNTER_SOUNDTRACKS = {
-    plague_doctor: {
+    crt_stalker: {
       folder: 'Cazador 1',
       intro: 'Lejos - Introduccion.mp3',
       repair: 'Tarea - reparacion.mp3',
       stalk: 'asechando.mp3',
       chase: 'cerca - muy cerca.mp3'
     },
-    flame_fiend: {
+    plague_doctor: {
       folder: 'Cazador 2',
       intro: 'lejos -  introduccion.mp3',
       repair: 'tarea - reparacion.mp3',
       stalk: 'asechando.mp4',
       chase: 'cerca - muy cerca.mp3'
     },
-    crt_stalker: {
+    flame_fiend: {
       folder: 'Cazador 3',
       intro: 'lejos- introduccion.mp3',
       repair: 'tarea - reparacion.mp3',
