@@ -29,6 +29,8 @@
     noteFrames: {},
     chars: {},
     icons: {},
+    bgs: {},
+    animBgs: {},
     introSounds: {}
   };
 
@@ -62,6 +64,7 @@
     playerPose: { anim: 'idle', timer: 0 },
     oppPose: { anim: 'idle', timer: 0 },
     activeOpponent: 'mrSYS',
+    curStep: 0,
     camTarget: 0, // -1 opp, +1 bf
     camX: 0,
     camZoom: 1,
@@ -106,6 +109,15 @@
     assets.chars[id] = { img, atlas };
   }
 
+  async function loadAnimatedBg(id) {
+    const [img, res] = await Promise.all([
+      loadImage(`${ASSET_BASE}/bg/${id}.png`),
+      fetch(`${ASSET_BASE}/bg/${id}.atlas.json`)
+    ]);
+    const atlas = res.ok ? await res.json() : null;
+    assets.animBgs[id] = { img, frames: (atlas && atlas.frames) || [] };
+  }
+
   async function preloadAll() {
     const statusEl = document.getElementById('fnf-load-status');
     const startBtn = document.getElementById('btn-fnf-start');
@@ -120,7 +132,7 @@
       assets.noteImg = noteImg;
       assets.noteFrames = noteFrames;
 
-      statusEl.textContent = 'CARGANDO PERSONAJES (MR. SYS, DOG, BOWSER, BF)...';
+      statusEl.textContent = 'CARGANDO PERSONAJES Y ESCENARIOS DE UNBEATABLE...';
       await Promise.all([
         loadCharacter('mrSYS'),
         loadCharacter('bf'),
@@ -129,7 +141,13 @@
         loadImage(`${ASSET_BASE}/icons/icon-sys.png`).then((i) => { assets.icons.mrSYS = i; }),
         loadImage(`${ASSET_BASE}/icons/icon-bfcommercial.png`).then((i) => { assets.icons.bf = i; }),
         loadImage(`${ASSET_BASE}/icons/icon-hunt.png`).then((i) => { assets.icons.dog = i; }),
-        loadImage(`${ASSET_BASE}/icons/icon-bowser.png`).then((i) => { assets.icons.bowser = i; })
+        loadImage(`${ASSET_BASE}/icons/icon-bowser.png`).then((i) => { assets.icons.bowser = i; }),
+        loadAnimatedBg('sys_static'),
+        loadAnimatedBg('ycbu'),
+        loadAnimatedBg('bowser_lava'),
+        ...['sys_bar', 'vcr', 'dog_ground', 'dog_tree', 'dog_bush', 'dog_3sam', 'dog_bote', 'bowser_blocks', 'bowser_top'].map((k) =>
+          loadImage(`${ASSET_BASE}/bg/${k}.png`).then((i) => { assets.bgs[k] = i; })
+        )
       ]);
 
       ['intro3', 'intro2', 'intro1', 'introGo'].forEach((k) => {
@@ -346,7 +364,10 @@
 
     const t = state.songTimeMs;
 
-    // Beat pulse & phase character switching (Mr. SYS -> Duck Hunt Dog -> Bowser -> Mr. SYS)
+    // Exact Psych Engine step counter (1 step = 1/4 beat)
+    const stepMs = beatMs / 4;
+    state.curStep = Math.max(0, Math.floor(t / stepMs));
+
     const curBeat = Math.floor(t / beatMs);
     if (curBeat > state.lastBeat && curBeat >= 0) {
       state.lastBeat = curBeat;
@@ -354,9 +375,10 @@
     }
     state.camZoom += (1 - state.camZoom) * 0.1;
 
-    if (t < 95000) state.activeOpponent = 'mrSYS';
-    else if (t < 175000) state.activeOpponent = 'dog';
-    else if (t < 255000) state.activeOpponent = 'bowser';
+    // Exact YOUCANNOTBEATUS.lua opponent timeline
+    if (state.curStep < 868) state.activeOpponent = 'mrSYS';
+    else if (state.curStep < 1472) state.activeOpponent = 'dog';
+    else if (state.curStep < 2184) state.activeOpponent = 'bowser';
     else state.activeOpponent = 'mrSYS';
 
     // Camera target from current section
@@ -444,43 +466,120 @@
     return true;
   }
 
-  function render(ctx) {
-    ctx.clearRect(0, 0, W, H);
+  function drawAnimatedBg(ctx, id, dx, dy, dw, dh, fpsMs = 85) {
+    const ab = assets.animBgs[id];
+    if (!ab || !ab.img || !ab.frames.length) return false;
+    const f = ab.frames[Math.floor(performance.now() / fpsMs) % ab.frames.length];
+    ctx.drawImage(ab.img, f.x, f.y, f.w, f.h, dx, dy, dw, dh);
+    return true;
+  }
 
-    // 1. WE ARE NINTENDO Retro Crimson Commercial Stage
-    const beatPulse = Math.max(0, 1 - ((state.songTimeMs % (60000 / state.bpm)) / (60000 / state.bpm)));
-    const bgGrad = ctx.createRadialGradient(W / 2, H * 0.42, 40, W / 2, H * 0.42, W * 0.65);
-    bgGrad.addColorStop(0, `rgba(${130 + Math.round(beatPulse * 45)}, 14, 24, 1)`);
-    bgGrad.addColorStop(0.65, '#1a060b');
-    bgGrad.addColorStop(1, '#050206');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, W, H);
+  function drawStageBackground(ctx, beatPulse) {
+    const step = state.curStep;
 
-    // Perspective neon retro grid floor
     ctx.save();
     ctx.translate(W / 2, H / 2);
     ctx.scale(state.camZoom, state.camZoom);
     ctx.translate(-W / 2 - state.camX, -H / 2);
 
-    ctx.strokeStyle = 'rgba(255, 70, 90, 0.22)';
-    ctx.lineWidth = 2;
-    for (let y = 460; y <= H; y += 34) {
-      ctx.beginPath(); ctx.moveTo(-100, y); ctx.lineTo(W + 100, y); ctx.stroke();
-    }
-    for (let x = -100; x <= W + 100; x += 90) {
-      ctx.beginPath(); ctx.moveTo(x, 460); ctx.lineTo(W / 2 + (x - W / 2) * 1.9, H + 40); ctx.stroke();
-    }
+    if (step < 868) {
+      // LEVEL 1: Mr. SYS Static Stage (YOUCANNOTBEATUS.lua curStep 0..867)
+      ctx.fillStyle = '#090205';
+      ctx.fillRect(-120, -80, W + 240, H + 160);
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.rotate(-0.08);
+      if (!drawAnimatedBg(ctx, 'sys_static', -W * 0.62, -H * 0.62, W * 1.24, H * 1.24, 70)) {
+        ctx.fillStyle = '#24070e';
+        ctx.fillRect(-W, -H, W * 2, H * 2);
+      }
+      ctx.restore();
+      // Subtle crimson beat glow
+      ctx.fillStyle = `rgba(220, 30, 50, ${(0.12 + beatPulse * 0.1).toFixed(2)})`;
+      ctx.fillRect(-100, -60, W + 200, H + 120);
+      drawCharacter(ctx, 'mrSYS', state.oppPose, 310, 565, false);
+      drawCharacter(ctx, 'bf', state.playerPose, 970, 565, false);
+    } else if (step < 1152) {
+      // LEVEL 2A: Duck Hunt Pixelated Blue Sky Stage (curStep 868..1151)
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#3BBBFA';
+      ctx.fillRect(-120, -80, W + 240, H + 160);
+      if (assets.bgs.dog_tree) ctx.drawImage(assets.bgs.dog_tree, 40, 45, 310, 480);
+      if (assets.bgs.dog_bush) ctx.drawImage(assets.bgs.dog_bush, 950, 320, 260, 220);
+      drawCharacter(ctx, 'dog', state.oppPose, 320, 545, false);
+      drawCharacter(ctx, 'bf', state.playerPose, 960, 565, false);
+      if (assets.bgs.dog_ground) ctx.drawImage(assets.bgs.dog_ground, -80, 450, W + 160, 310);
+      ctx.imageSmoothingEnabled = true;
+    } else if (step < 1472) {
+      // LEVEL 2B: Duck Hunt Orange Sunset Stage (curStep 1152..1471)
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+      skyGrad.addColorStop(0, '#FF9700');
+      skyGrad.addColorStop(0.75, '#C84B00');
+      skyGrad.addColorStop(1, '#361305');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(-120, -80, W + 240, H + 160);
+      if (assets.bgs.dog_3sam) ctx.drawImage(assets.bgs.dog_3sam, -40, 40, 520, 500);
+      if (assets.bgs.dog_bote) ctx.drawImage(assets.bgs.dog_bote, 890, 290, 320, 260);
+      drawCharacter(ctx, 'dog', state.oppPose, 320, 545, false);
+      drawCharacter(ctx, 'bf', state.playerPose, 960, 565, false);
+      if (assets.bgs.dog_ground) ctx.drawImage(assets.bgs.dog_ground, -80, 455, W + 160, 305);
+    } else if (step < 2184) {
+      // LEVEL 3: Bowser Lava Castle Stage (curStep 1472..2183)
+      const lavaSky = ctx.createLinearGradient(0, 0, 0, H);
+      lavaSky.addColorStop(0, '#0a0406');
+      lavaSky.addColorStop(0.6, '#26080a');
+      lavaSky.addColorStop(1, '#5e140c');
+      ctx.fillStyle = lavaSky;
+      ctx.fillRect(-120, -80, W + 240, H + 160);
+      drawAnimatedBg(ctx, 'bowser_lava', -80, 520, W + 160, 240, 80);
+      if (assets.bgs.bowser_blocks) ctx.drawImage(assets.bgs.bowser_blocks, -80, 470, W + 160, 260);
+      if (assets.bgs.bowser_top) ctx.drawImage(assets.bgs.bowser_top, -80, -40, W + 160, 440);
+      drawCharacter(ctx, 'bowser', state.oppPose, 315, 550, false);
+      drawCharacter(ctx, 'bf', state.playerPose, 965, 550, false);
+    } else {
+      // FINAL LEVEL: YOU CANNOT BEAT US Stage + Trio (curStep 2184..End)
+      ctx.fillStyle = '#070204';
+      ctx.fillRect(-120, -80, W + 240, H + 160);
+      drawAnimatedBg(ctx, 'ycbu', -90, -60, W + 180, H + 120, 75);
+      ctx.fillStyle = `rgba(255, 40, 55, ${(0.08 + beatPulse * 0.1).toFixed(2)})`;
+      ctx.fillRect(-100, -60, W + 200, H + 120);
 
-    // Giant watermark text behind characters
-    ctx.font = '900 84px "Barlow Condensed", Impact, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = `rgba(255, 214, 90, ${(0.08 + beatPulse * 0.08).toFixed(2)})`;
-    ctx.fillText('YOU CANNOT BEAT US', W / 2, 230);
-
-    // Draw Opponent & Boyfriend
-    drawCharacter(ctx, state.activeOpponent, state.oppPose, 310, 565, false);
-    drawCharacter(ctx, 'bf', state.playerPose, 970, 565, false);
+      if (step >= 2388) {
+        // Iconic final trio: Duck Hunt Dog + Bowser + Mr. SYS together!
+        drawCharacter(ctx, 'dog', state.oppPose, 155, 560, false);
+        drawCharacter(ctx, 'bowser', state.oppPose, 495, 555, true);
+        drawCharacter(ctx, 'mrSYS', state.oppPose, 325, 575, false);
+      } else {
+        drawCharacter(ctx, 'mrSYS', state.oppPose, 315, 565, false);
+      }
+      drawCharacter(ctx, 'bf', state.playerPose, 975, 565, false);
+    }
     ctx.restore();
+
+    // Level 1 Top/Bottom Commercial Bars (curStep 64..867)
+    if (step >= 64 && step < 868 && assets.bgs.sys_bar) {
+      ctx.drawImage(assets.bgs.sys_bar, 0, 0, W, 54);
+      ctx.save();
+      ctx.translate(0, H);
+      ctx.scale(1, -1);
+      ctx.drawImage(assets.bgs.sys_bar, 0, 0, W, 54);
+      ctx.restore();
+    }
+
+    // Authentic VCR scanline overlay from Psych Engine
+    if (assets.bgs.vcr) {
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.drawImage(assets.bgs.vcr, 0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  function render(ctx) {
+    ctx.clearRect(0, 0, W, H);
+
+    const beatPulse = Math.max(0, 1 - ((state.songTimeMs % (60000 / state.bpm)) / (60000 / state.bpm)));
+    drawStageBackground(ctx, beatPulse);
 
     // 2. Strumlines (Opponent left, Player right)
     const strumY = cfg.downscroll ? 575 : 112;
