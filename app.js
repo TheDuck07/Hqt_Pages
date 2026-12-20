@@ -783,7 +783,7 @@
     const speech = document.getElementById('pato-speech');
     const counterEl = document.getElementById('pato-prank-counter');
     const moodEl = document.getElementById('pato-mood-label');
-    counterEl.textContent = state.prankCount;
+    if (counterEl) counterEl.textContent = state.prankCount;
 
     const prankMap = {
       broma: {
@@ -815,12 +815,12 @@
 
     const runPrank = (key) => {
       const cfg = prankMap[key];
-      if (!cfg) return;
+      if (!cfg || !monitor || !counterEl || !speech || !moodEl || !fxLayer) return;
       state.prankCount += 1;
       if (!state.pranksUsed.includes(key)) state.pranksUsed.push(key);
       saveLocalPrefs();
 
-      counterEl.textContent = state.prankCount;
+      if (counterEl) counterEl.textContent = state.prankCount;
       speech.textContent = cfg.msg;
       moodEl.textContent = cfg.mood;
       cfg.sound();
@@ -848,15 +848,21 @@
       btn.addEventListener('click', () => runPrank(btn.dataset.prank));
     });
 
-    document.getElementById('btn-trigger-random-prank').addEventListener('click', () => {
-      const keys = Object.keys(prankMap);
-      runPrank(keys[Math.floor(Math.random() * keys.length)]);
-    });
+    const randomPrankBtn = document.getElementById('btn-trigger-random-prank');
+    if (randomPrankBtn) {
+      randomPrankBtn.addEventListener('click', () => {
+        const keys = Object.keys(prankMap);
+        runPrank(keys[Math.floor(Math.random() * keys.length)]);
+      });
+    }
 
-    document.getElementById('btn-join-discord').addEventListener('click', () => {
-      playTone(659.25, 0.14, 'triangle', 0.15);
-      showToast('Canal #molestar-a-pato', 'Conéctate de 7:00 PM a 23:00 PM en Discord con cámara.', '🎙️');
-    });
+    const joinDiscordBtn = document.getElementById('btn-join-discord');
+    if (joinDiscordBtn) {
+      joinDiscordBtn.addEventListener('click', () => {
+        playTone(659.25, 0.14, 'triangle', 0.15);
+        showToast('Canal #molestar-a-pato', 'Conéctate de 7:00 PM a 23:00 PM en Discord con cámara.', '🎙️');
+      });
+    }
   }
 
   /* =========================================================

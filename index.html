@@ -14,7 +14,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=37" />
+  <link rel="stylesheet" href="./styles.css?v=38" />
 </head>
 
 <body>
@@ -313,50 +313,9 @@
       <div class="pato-bg-watermark" aria-hidden="true">19–23H</div>
       <div class="section-container">
         <div class="pato-stage-grid">
-          <!-- Left: Discord Stage Monitor WITH 2x2 Prank Buttons Inside -->
-          <div class="discord-cam-monitor reveal" id="pato-cam-monitor">
-            <div class="cam-topbar">
-              <span class="cam-rec"><span class="rec-dot"></span> REC · DISCORD CAM ON</span>
-              <span class="mono-label">CH // #MOLESTAR-A-PATO</span>
-            </div>
-
-            <div class="cam-viewport" id="pato-cam-viewport">
-              <img src="./assets/lights.png" alt="" class="cam-top-lights twinkle-anim" aria-hidden="true" />
-              <div class="cam-overlay-fx" id="pato-cam-fx"></div>
-              <div class="pato-avatar-stage">
-                <img src="./assets/reindeer.png" alt="Pato en Discord Cam" class="cam-pato-img" />
-              </div>
-              <div class="cam-status-pill mono-label" id="pato-cam-pill">
-                PATO · CÁMARA ACTIVA 19:00 — 23:00
-              </div>
-            </div>
-
-            <div class="cam-speech-bar" id="pato-speech">
-              "¡Estoy conectado con cámara! Prueba las 4 acciones de abajo para molestarme en vivo..."
-            </div>
-
-            <!-- 2x2 Action Buttons INSIDE Monitor (matches Figma) -->
-            <div class="pato-actions-grid">
-              <button type="button" class="pato-action-tile tile-red" data-prank="broma">
-                <span class="tile-num mono-label">ACCIÓN 01</span>
-                <strong>BROMAS EN VIVO</strong>
-              </button>
-
-              <button type="button" class="pato-action-tile tile-amber" data-prank="sonido">
-                <span class="tile-num mono-label">ACCIÓN 02</span>
-                <strong>SONIDOS SORPRESA</strong>
-              </button>
-
-              <button type="button" class="pato-action-tile tile-pine" data-prank="reto">
-                <span class="tile-num mono-label">ACCIÓN 03</span>
-                <strong>RETOS CON CÁMARA</strong>
-              </button>
-
-              <button type="button" class="pato-action-tile tile-white" data-prank="especial">
-                <span class="tile-num mono-label">ACCIÓN 04</span>
-                <strong>ACCIONES ESPECIALES</strong>
-              </button>
-            </div>
+          <!-- Left: Ghost Dissolve Visual (temporalmente en lugar del panel de acciones) -->
+          <div class="pato-ghost-stage reveal" id="pato-ghost-stage">
+            <img src="./assets/pato-ghost.png" alt="Pato observando en silencio" class="pato-ghost-img" />
           </div>
 
           <!-- Right: Editorial Copy Column -->
@@ -373,12 +332,6 @@
             <div class="pato-cta-row">
               <a href="https://discord.gg/bWJ2bjs9b" target="_blank" rel="noopener noreferrer" class="btn-pill btn-obsidian" id="btn-join-discord">ENTRAR AL DISCORD EN VIVO
                 →</a>
-              <button type="button" class="btn-pill btn-outline-dark" id="btn-trigger-random-prank">VER ACCIONES
-                ★</button>
-            </div>
-            <div class="pato-live-meta mono-label">
-              BROMAS ACTIVADAS: <strong id="pato-prank-counter">0</strong> · ESTADO: <strong
-                id="pato-mood-label">TRANQUILO</strong>
             </div>
           </div>
         </div>
@@ -1001,8 +954,8 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="./supabase-config.js?v=37"></script>
-  <script src="./app.js?v=37"></script>
+  <script src="./supabase-config.js?v=38"></script>
+  <script src="./app.js?v=38"></script>
 </body>
 
 </html>
