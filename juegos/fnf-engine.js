@@ -178,9 +178,11 @@
         loadAnimatedBg('sys_static'),
         loadAnimatedBg('ycbu'),
         loadAnimatedBg('bowser_lava'),
-        ...['sys_bar', 'vcr', 'dog_ground', 'dog_tree', 'dog_bush', 'dog_3sam', 'dog_bote', 'bowser_blocks', 'bowser_top'].map((k) =>
+        ...['sys_bar', 'vcr'].map((k) =>
           loadImage(`${ASSET_BASE}/bg/${k}.png`).then((i) => { assets.bgs[k] = i; })
-        )
+        ),
+        loadImage(`${ASSET_BASE}/bg/dog_stage.jpg`).then((i) => { assets.bgs.dog_stage = i; }),
+        loadImage(`${ASSET_BASE}/bg/bowser_stage.jpg`).then((i) => { assets.bgs.bowser_stage = i; })
       ]);
 
       ['intro3', 'intro2', 'intro1', 'introGo'].forEach((k) => {
@@ -483,7 +485,8 @@
         const v1 = String(ev[1] || '');
         const v2 = String(ev[2] || '');
         if (name === 'Lyrics') {
-          state.lyricText = v1;
+          const cleanLyric = v1.trim();
+          state.lyricText = cleanLyric.length > 1 ? cleanLyric : '';
           state.lyricColor = v2 && v2.startsWith('#') ? v2 : '#FFD65A';
         } else if (name === 'Add Camera Zoom') {
           const z = parseFloat(v1) || 0.035;
@@ -642,7 +645,7 @@
     const oChar = state.activeOpponent || 'mrSYS';
 
     if (step < 868) {
-      // LEVEL 1: Mr. SYS Static Stage (close-up framing)
+      // LEVEL 1: Mr. SYS Static Stage (opponent raised & framed cleanly)
       ctx.fillStyle = '#090205';
       ctx.fillRect(-160, -100, W + 320, H + 200);
       ctx.save();
@@ -656,58 +659,36 @@
       ctx.fillStyle = `rgba(220, 30, 50, ${(0.12 + beatPulse * 0.1).toFixed(2)})`;
       ctx.fillRect(-140, -80, W + 280, H + 160);
       if (focusBF) {
-        drawCharacter(ctx, pChar, state.playerPose, 650, 740, false, 1.92);
+        drawCharacter(ctx, pChar, state.playerPose, 650, 710, false, 1.82);
       } else {
-        drawCharacter(ctx, oChar, state.oppPose, 610, 745, false, 1.85);
+        drawCharacter(ctx, oChar, state.oppPose, 610, 620, false, 1.52);
       }
-    } else if (step < 1152) {
-      // LEVEL 2A: Duck Hunt Pixelated Blue Sky Stage (close-up)
-      ctx.imageSmoothingEnabled = false;
-      ctx.fillStyle = '#3BBBFA';
-      ctx.fillRect(-160, -100, W + 320, H + 200);
-      if (assets.bgs.dog_tree) ctx.drawImage(assets.bgs.dog_tree, 20, 20, 380, 560);
-      if (assets.bgs.dog_bush) ctx.drawImage(assets.bgs.dog_bush, 920, 310, 300, 260);
-      if (focusBF) {
-        drawCharacter(ctx, pChar, state.playerPose, 660, 725, false, 1.88);
-      } else {
-        drawCharacter(ctx, oChar, state.oppPose, 620, 725, false, 1.82);
-      }
-      if (assets.bgs.dog_ground) ctx.drawImage(assets.bgs.dog_ground, -120, 480, W + 240, 310);
-      ctx.imageSmoothingEnabled = true;
     } else if (step < 1472) {
-      // LEVEL 2B: Duck Hunt Orange Sunset Stage (close-up)
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
-      skyGrad.addColorStop(0, '#FF9700');
-      skyGrad.addColorStop(0.75, '#C84B00');
-      skyGrad.addColorStop(1, '#361305');
-      ctx.fillStyle = skyGrad;
+      // LEVEL 2: Dog Stage (clean full-screen custom background!)
+      ctx.fillStyle = '#181a20';
       ctx.fillRect(-160, -100, W + 320, H + 200);
-      if (assets.bgs.dog_3sam) ctx.drawImage(assets.bgs.dog_3sam, -60, 20, 580, 540);
-      if (assets.bgs.dog_bote) ctx.drawImage(assets.bgs.dog_bote, 860, 290, 350, 280);
-      if (focusBF) {
-        drawCharacter(ctx, pChar, state.playerPose, 660, 725, false, 1.88);
-      } else {
-        drawCharacter(ctx, oChar, state.oppPose, 620, 725, false, 1.82);
+      if (assets.bgs.dog_stage) {
+        ctx.drawImage(assets.bgs.dog_stage, -90, -50, W + 180, H + 100);
       }
-      if (assets.bgs.dog_ground) ctx.drawImage(assets.bgs.dog_ground, -120, 485, W + 240, 305);
-    } else if (step < 2184) {
-      // LEVEL 3: Bowser Lava Castle Stage (close-up)
-      const lavaSky = ctx.createLinearGradient(0, 0, 0, H);
-      lavaSky.addColorStop(0, '#0a0406');
-      lavaSky.addColorStop(0.6, '#26080a');
-      lavaSky.addColorStop(1, '#5e140c');
-      ctx.fillStyle = lavaSky;
-      ctx.fillRect(-160, -100, W + 320, H + 200);
-      drawAnimatedBg(ctx, 'bowser_lava', -100, 520, W + 200, 240, 80);
-      if (assets.bgs.bowser_blocks) ctx.drawImage(assets.bgs.bowser_blocks, -100, 480, W + 200, 260);
-      if (assets.bgs.bowser_top) ctx.drawImage(assets.bgs.bowser_top, -100, -40, W + 200, 430);
       if (focusBF) {
-        drawCharacter(ctx, pChar, state.playerPose, 660, 735, false, 1.9);
+        drawCharacter(ctx, pChar, state.playerPose, 655, 705, false, 1.82);
       } else {
-        drawCharacter(ctx, oChar, state.oppPose, 620, 735, false, 1.82);
+        drawCharacter(ctx, oChar, state.oppPose, 615, 625, false, 1.52);
+      }
+    } else if (step < 2184) {
+      // LEVEL 3: Third Opponent / Minecraft Night Village Stage (clean full-screen!)
+      ctx.fillStyle = '#0a0d1a';
+      ctx.fillRect(-160, -100, W + 320, H + 200);
+      if (assets.bgs.bowser_stage) {
+        ctx.drawImage(assets.bgs.bowser_stage, -90, -50, W + 180, H + 100);
+      }
+      if (focusBF) {
+        drawCharacter(ctx, pChar, state.playerPose, 655, 705, false, 1.82);
+      } else {
+        drawCharacter(ctx, oChar, state.oppPose, 615, 625, false, 1.52);
       }
     } else {
-      // FINAL LEVEL: YOU CANNOT BEAT US Stage + Close-Up Trio
+      // FINAL LEVEL: YOU CANNOT BEAT US Stage + Trio
       ctx.fillStyle = '#070204';
       ctx.fillRect(-160, -100, W + 320, H + 200);
       drawAnimatedBg(ctx, 'ycbu', -110, -70, W + 220, H + 140, 75);
@@ -715,13 +696,13 @@
       ctx.fillRect(-120, -80, W + 240, H + 160);
 
       if (focusBF) {
-        drawCharacter(ctx, pChar, state.playerPose, 660, 740, false, 1.92);
+        drawCharacter(ctx, pChar, state.playerPose, 655, 710, false, 1.82);
       } else if (step >= 2388) {
-        drawCharacter(ctx, 'dog', state.oppPose, 260, 725, false, 1.55);
-        drawCharacter(ctx, 'bowser', state.oppPose, 1020, 720, true, 1.52);
-        drawCharacter(ctx, 'mrSYS', state.oppPose, 640, 745, false, 1.78);
+        drawCharacter(ctx, 'dog', state.oppPose, 265, 635, false, 1.38);
+        drawCharacter(ctx, 'bowser', state.oppPose, 1015, 635, true, 1.38);
+        drawCharacter(ctx, 'mrSYS', state.oppPose, 640, 625, false, 1.52);
       } else {
-        drawCharacter(ctx, oChar, state.oppPose, 620, 745, false, 1.85);
+        drawCharacter(ctx, oChar, state.oppPose, 615, 620, false, 1.52);
       }
     }
     ctx.restore();
