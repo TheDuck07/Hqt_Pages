@@ -22,7 +22,7 @@
 
   /* =========================================================
      PER-HUNTER 4-STATE DYNAMIC MUSIC ENGINE
-     Cazador 1 (crt_stalker) | Cazador 2 (plague_doctor) | Cazador 3 (flame_fiend)
+     Cazador 1 (crt_stalker) | Cazador 2 (flame_fiend) | Cazador 3 (plague_doctor)
      States: intro (lejos) | repair (tarea/reparación) | stalk (asechando) | chase (cerca/muy cerca)
   ========================================================= */
   const HUNTER_SOUNDTRACKS = {
@@ -33,14 +33,14 @@
       stalk: 'asechando.mp3',
       chase: 'cerca - muy cerca.mp3'
     },
-    plague_doctor: {
+    flame_fiend: {
       folder: 'Cazador 2',
       intro: 'lejos -  introduccion.mp3',
       repair: 'tarea - reparacion.mp3',
       stalk: 'asechando.mp4',
       chase: 'cerca - muy cerca.mp3'
     },
-    flame_fiend: {
+    plague_doctor: {
       folder: 'Cazador 3',
       intro: 'lejos- introduccion.mp3',
       repair: 'tarea - reparacion.mp3',
@@ -352,6 +352,8 @@
     useAIHunter: true,
 
     tick: 0,
+    introTimer: 0,
+    introMax: 250,
     startTime: 0,
     elapsedSec: 0,
     matchOver: false,
@@ -460,12 +462,23 @@
 
   function moveWithSlide(ent, dx, dy) {
     const r = ent.hitboxRadius || 14;
-    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3));
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2.5));
     const sx = dx / steps;
     const sy = dy / steps;
     for (let i = 0; i < steps; i++) {
-      if (!isBlocked(ent.x + sx, ent.y, r)) ent.x += sx;
-      if (!isBlocked(ent.x, ent.y + sy, r)) ent.y += sy;
+      let movedX = false;
+      let movedY = false;
+      if (sx !== 0 && !isBlocked(ent.x + sx, ent.y, r)) { ent.x += sx; movedX = true; }
+      if (sy !== 0 && !isBlocked(ent.x, ent.y + sy, r)) { ent.y += sy; movedY = true; }
+      // Smooth corner-nudge when grazing edges of generators/crates
+      if (sx !== 0 && !movedX && Math.abs(sy) < 0.15) {
+        if (!isBlocked(ent.x, ent.y + 1.1, r)) ent.y += 1.1;
+        else if (!isBlocked(ent.x, ent.y - 1.1, r)) ent.y -= 1.1;
+      }
+      if (sy !== 0 && !movedY && Math.abs(sx) < 0.15) {
+        if (!isBlocked(ent.x + 1.1, ent.y, r)) ent.x += 1.1;
+        else if (!isBlocked(ent.x - 1.1, ent.y, r)) ent.x -= 1.1;
+      }
     }
   }
 
@@ -510,6 +523,13 @@
       attackCd: 0,
       throwCd: 0,
       aiPatrolIdx: 0,
+      aiPath: [],
+      aiPathGoalIdx: -1,
+      anchorX: spawnX,
+      anchorY: spawnY,
+      anchorTick: 0,
+      evadeTimer: 0,
+      evadeAngle: 0,
       stuckTicks: 0,
       chaseMemory: 0,
       lastSeenX: spawnX,
@@ -607,6 +627,7 @@
     state.screen = 'playing';
     state.mode = mode;
     state.tick = 0;
+    state.introTimer = state.introMax;
     state.startTime = Date.now();
     state.elapsedSec = 0;
     state.matchOver = false;
@@ -782,6 +803,7 @@
   function updateLocalPlayer() {
     const me = getMyEntity();
     if (!me || me.hp <= 0 || me.escaped) return;
+    if (state.introTimer > 0) return;
 
     if (me.hurtTimer > 0) me.hurtTimer -= 1;
     if (me.attackTimer > 0) me.attackTimer -= 1;
@@ -853,8 +875,8 @@
 
     if (!isRepairing && moving) {
       const len = Math.hypot(kx, ky) || 1;
-      const baseSpd = (me.role === 'hunter' ? 2.15 : 2.35) * (me.speedModifier || 1.0);
-      const runMult = wantRun ? (me.role === 'hunter' ? 1.36 : 1.48) : 1.0;
+      const baseSpd = (me.role === 'hunter' ? 1.68 : 1.65) * (me.speedModifier || 1.0);
+      const runMult = wantRun ? (me.role === 'hunter' ? 1.34 : 1.48) : 1.0;
       const hurtBoost = me.hurtTimer > 30 ? 1.42 : 1.0;
       const spd = baseSpd * runMult * hurtBoost;
 
@@ -943,42 +965,6 @@
     return bestVis >= 0 ? bestVis : bestAny;
   }
 
-  function getNextPathPoint(fromX, fromY, toX, toY) {
-    const nodes = getNavNodes();
-    if (!nodes.length || hasClearLine(fromX, fromY, toX, toY, 16)) return { x: toX, y: toY };
-    const startIdx = nearestNavNode(fromX, fromY, 15);
-    const goalIdx = nearestNavNode(toX, toY, 15);
-    if (startIdx < 0) return { x: toX, y: toY };
-    if (startIdx === goalIdx) {
-      return Math.hypot(nodes[startIdx].x - fromX, nodes[startIdx].y - fromY) > 28
-        ? { x: nodes[startIdx].x, y: nodes[startIdx].y }
-        : { x: toX, y: toY };
-    }
-
-    const visited = new Set([startIdx]);
-    const queue = [[startIdx]];
-    while (queue.length) {
-      const path = queue.shift();
-      const cur = path[path.length - 1];
-      if (cur === goalIdx) {
-        let pickIdx = path[0];
-        if (path.length > 1 && Math.hypot(nodes[pickIdx].x - fromX, nodes[pickIdx].y - fromY) < 36) {
-          pickIdx = path[1];
-        } else if (path.length > 1 && hasClearLine(fromX, fromY, nodes[path[1]].x, nodes[path[1]].y, 16)) {
-          pickIdx = path[1];
-        }
-        return { x: nodes[pickIdx].x, y: nodes[pickIdx].y };
-      }
-      for (const nxt of (nodes[cur].adj || [])) {
-        if (!visited.has(nxt) && nodes[nxt]) {
-          visited.add(nxt);
-          queue.push([...path, nxt]);
-        }
-      }
-    }
-    return { x: nodes[startIdx].x, y: nodes[startIdx].y };
-  }
-
   function angleDiff(a, b) {
     let d = b - a;
     while (d > Math.PI) d -= Math.PI * 2;
@@ -994,27 +980,48 @@
     const dx = target.x - h.x;
     const dy = target.y - h.y;
     const dist = Math.hypot(dx, dy);
-    // Point-blank hearing radius if survivor is running right behind hunter
     if (dist < 62 && target.anim === 'run' && hasClearLine(h.x, h.y, target.x, target.y, 12)) {
       return true;
     }
     if (dist > 430) return false;
     const angToTarget = Math.atan2(dy, dx);
-    // Strict 30-degree frontal vision cone (±15 deg = Math.PI / 12)
     if (Math.abs(angleDiff(h.lookAngle || 0, angToTarget)) > Math.PI / 12) return false;
     return hasClearLine(h.x, h.y, target.x, target.y, 12);
+  }
+
+  function computeBfsPath(startIdx, goalIdx) {
+    const nodes = getNavNodes();
+    if (startIdx < 0 || goalIdx < 0 || !nodes.length) return [];
+    if (startIdx === goalIdx) return [goalIdx];
+    const visited = new Set([startIdx]);
+    const queue = [[startIdx]];
+    while (queue.length) {
+      const path = queue.shift();
+      const cur = path[path.length - 1];
+      if (cur === goalIdx) return path;
+      for (const nxt of (nodes[cur].adj || [])) {
+        if (!visited.has(nxt) && nodes[nxt]) {
+          visited.add(nxt);
+          queue.push([...path, nxt]);
+        }
+      }
+    }
+    return [startIdx];
   }
 
   function updateAIHunter() {
     if (!state.useAIHunter || !state.aiHunter) return;
     if (state.mode === 'room' && !state.isHost) return;
+    if (state.introTimer > 0) return;
 
     const h = state.aiHunter;
+    const nodes = getNavNodes();
     if (h.attackTimer > 0) h.attackTimer -= 1;
     if (h.throwTimer > 0) h.throwTimer -= 1;
     if (h.attackCd > 0) h.attackCd -= 1;
     if (h.throwCd > 0) h.throwCd -= 1;
     if (h.chaseMemory > 0) h.chaseMemory -= 1;
+    if (h.evadeTimer > 0) h.evadeTimer -= 1;
 
     const targets = getAliveSurvivors();
     let seenTarget = null;
@@ -1041,80 +1048,100 @@
       chasing = true;
       goalX = h.lastSeenX;
       goalY = h.lastSeenY;
-      if (Math.hypot(goalX - h.x, goalY - h.y) < 36) h.chaseMemory = 0;
+      if (Math.hypot(goalX - h.x, goalY - h.y) < 40) h.chaseMemory = 0;
     } else if (state.noiseAlert && state.noiseAlert.timer > 0) {
       chasing = true;
       goalX = state.noiseAlert.x;
       goalY = state.noiseAlert.y;
-    } else {
-      const nodes = getNavNodes();
-      if (nodes.length) {
-        const curIdx = h.aiPatrolIdx % nodes.length;
-        const pt = nodes[curIdx];
-        goalX = pt.x;
-        goalY = pt.y;
-        if (Math.hypot(goalX - h.x, goalY - h.y) < 52) {
-          const adj = pt.adj || [];
-          if (adj.length) {
-            // Walk naturally through connected maze corridors
-            const choices = adj.length > 1 ? adj.filter((n) => n !== h.lastPatrolIdx) : adj;
-            h.lastPatrolIdx = curIdx;
-            h.aiPatrolIdx = choices[Math.floor(Math.random() * choices.length)];
-          } else {
-            h.aiPatrolIdx = (curIdx + 1) % nodes.length;
-          }
+      if (Math.hypot(goalX - h.x, goalY - h.y) < 50) state.noiseAlert.timer = 0;
+    } else if (nodes.length) {
+      const curIdx = h.aiPatrolIdx % nodes.length;
+      const pt = nodes[curIdx];
+      goalX = pt.x;
+      goalY = pt.y;
+      if (Math.hypot(goalX - h.x, goalY - h.y) < 55) {
+        const adj = pt.adj || [];
+        if (adj.length) {
+          const choices = adj.length > 1 ? adj.filter((n) => n !== h.lastPatrolIdx) : adj;
+          h.lastPatrolIdx = curIdx;
+          h.aiPatrolIdx = choices[Math.floor(Math.random() * choices.length)];
+        } else {
+          h.aiPatrolIdx = (curIdx + 1) % nodes.length;
         }
+        h.aiPath = [];
       }
     }
 
-    const wp = getNextPathPoint(h.x, h.y, goalX, goalY);
-    const dx = wp.x - h.x;
-    const dy = wp.y - h.y;
-    const dist = Math.hypot(dx, dy) || 1;
-    const spd = (chasing ? 2.15 : 1.65) * (h.speedModifier || 1.0);
+    // Persistent BFS waypoint queue (prevents oscillation between path[0] and path[1])
+    let wp = { x: goalX, y: goalY };
+    if (!hasClearLine(h.x, h.y, goalX, goalY, 16) && nodes.length) {
+      const goalNodeIdx = nearestNavNode(goalX, goalY, 15);
+      if (!h.aiPath || !h.aiPath.length || h.aiPathGoalIdx !== goalNodeIdx || state.tick % 90 === 0) {
+        const startNodeIdx = nearestNavNode(h.x, h.y, 15);
+        h.aiPath = computeBfsPath(startNodeIdx, goalNodeIdx);
+        h.aiPathGoalIdx = goalNodeIdx;
+      }
+      while (h.aiPath.length > 1 && Math.hypot(nodes[h.aiPath[0]].x - h.x, nodes[h.aiPath[0]].y - h.y) < 42) {
+        h.aiPath.shift();
+      }
+      if (h.aiPath.length && nodes[h.aiPath[0]]) {
+        wp = { x: nodes[h.aiPath[0]].x, y: nodes[h.aiPath[0]].y };
+      }
+    } else {
+      h.aiPath = [];
+    }
 
-    // Smoothly rotate hunter facing/vision cone toward travel direction
-    const desiredAngle = Math.atan2(dy, dx);
+    const spd = (chasing ? 1.78 : 1.28) * (h.speedModifier || 1.0);
+    let moveDx = wp.x - h.x;
+    let moveDy = wp.y - h.y;
+    const dist = Math.hypot(moveDx, moveDy) || 1;
+    let vx = (moveDx / dist) * spd;
+    let vy = (moveDy / dist) * spd;
+
+    if (h.evadeTimer > 0) {
+      vx = Math.cos(h.evadeAngle) * spd;
+      vy = Math.sin(h.evadeAngle) * spd;
+    }
+
+    const desiredAngle = Math.atan2(vy, vx);
     h.lookAngle = lerpAngle(h.lookAngle || 0, desiredAngle, chasing ? 0.16 : 0.09);
 
-    const prevX = h.x;
-    const prevY = h.y;
-    moveWithSlide(h, (dx / dist) * spd, (dy / dist) * spd);
-    let moved = Math.hypot(h.x - prevX, h.y - prevY);
+    moveWithSlide(h, vx, vy);
 
-    if (moved < 0.45) {
-      h.stuckTicks = (h.stuckTicks || 0) + 1;
-      // Try 8 escape directions smoothly around blocking props/generators
-      const baseAng = Math.atan2(dy, dx);
-      const offsets = [Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, (3 * Math.PI) / 4, -(3 * Math.PI) / 4, Math.PI];
-      for (const off of offsets) {
-        const ax = Math.cos(baseAng + off) * spd;
-        const ay = Math.sin(baseAng + off) * spd;
-        const bx = h.x;
-        const by = h.y;
-        moveWithSlide(h, ax, ay);
-        if (Math.hypot(h.x - bx, h.y - by) >= 0.6) {
-          moved = 1;
-          break;
+    // True net-displacement anti-stuck check every 30 ticks (0.5s)
+    h.anchorTick = (h.anchorTick || 0) + 1;
+    if (h.anchorTick >= 30) {
+      const netMoved = Math.hypot(h.x - (h.anchorX || h.x), h.y - (h.anchorY || h.y));
+      h.anchorX = h.x;
+      h.anchorY = h.y;
+      h.anchorTick = 0;
+
+      if (netMoved < 16) {
+        // Pick a clear escape angle for 22 ticks & choose a fresh patrol node
+        const baseA = Math.atan2(vy, vx);
+        const candidates = [baseA + Math.PI / 2, baseA - Math.PI / 2, baseA + Math.PI * 0.75, baseA - Math.PI * 0.75, baseA + Math.PI];
+        let bestA = candidates[0];
+        for (const a of candidates) {
+          if (!isBlocked(h.x + Math.cos(a) * 24, h.y + Math.sin(a) * 24, h.hitboxRadius || 15)) {
+            bestA = a;
+            break;
+          }
         }
-      }
-      if (h.stuckTicks > 24) {
-        h.stuckTicks = 0;
+        h.evadeAngle = bestA;
+        h.evadeTimer = 22;
         h.chaseMemory = 0;
-        const nodes = getNavNodes();
+        h.aiPath = [];
         if (nodes.length) {
           h.aiPatrolIdx = Math.floor(Math.random() * nodes.length);
         }
       }
-    } else {
-      h.stuckTicks = 0;
     }
 
-    if (Math.abs(dx) >= Math.abs(dy)) {
+    if (Math.abs(vx) >= Math.abs(vy)) {
       h.dir = 'side';
-      if (Math.abs(dx) > 1.2) h.facing = dx >= 0 ? 1 : -1;
+      if (Math.abs(vx) > 0.25) h.facing = vx >= 0 ? 1 : -1;
     } else {
-      h.dir = dy < 0 ? 'back' : 'front';
+      h.dir = vy < 0 ? 'back' : 'front';
     }
 
     if (h.attackTimer <= 0 && h.throwTimer <= 0) {
@@ -1123,7 +1150,7 @@
 
     if (seenTarget && bestDist < 54 && h.attackCd <= 0) {
       performHunterAttack(h);
-    } else if (seenTarget && bestDist > 120 && bestDist < 340 && h.throwCd <= 0 && Math.random() < 0.025) {
+    } else if (seenTarget && bestDist > 120 && bestDist < 340 && h.throwCd <= 0 && Math.random() < 0.022) {
       performHunterThrow(h, Math.atan2(seenTarget.y - h.y, seenTarget.x - h.x));
     }
   }
@@ -1744,6 +1771,36 @@
     ctx.restore();
   }
 
+  const MAP_INTROS = {
+    facility: {
+      code: 'EXPEDIENTE #04 · LABORATORIO',
+      title: 'INSTALACIÓN ELÉCTRICA',
+      lines: [
+        '03:17 AM — Los generadores colapsaron y las cámaras de contención se abrieron.',
+        'Algo recorre los pasillos buscando movimiento en la oscuridad.',
+        'Repara 5 generadores y escapa antes de que su aura roja te alcance.'
+      ]
+    },
+    wood_maze: {
+      code: 'EXPEDIENTE #09 · LABERINTO',
+      title: 'LABERINTO MALDITO',
+      lines: [
+        'Nadie recuerda quién levantó estas empalizadas bajo la niebla.',
+        'Cada pasillo parece idéntico, pero el cazador conoce cada rincón.',
+        'Enciende 5 generadores para desbloquear una salida y huir.'
+      ]
+    },
+    haunted_forest: {
+      code: 'EXPEDIENTE #13 · PERÍMETRO',
+      title: 'BOSQUE NOCTURNO',
+      lines: [
+        'Entre los pinos solo parpadean los focos de emergencia...',
+        'Si ves una luz carmesí acercándose entre los árboles, corre.',
+        'Activa 5 generadores para abrir las verjas del bosque.'
+      ]
+    }
+  };
+
   function drawWorld(ctx) {
     const me = getMyEntity();
     if (!me || !state.mapData) return;
@@ -1751,8 +1808,21 @@
 
     const ww = getWorldW();
     const wh = getWorldH();
-    state.camX = Math.max(0, Math.min(ww - VIEW_W, me.x - VIEW_W / 2));
-    state.camY = Math.max(0, Math.min(wh - VIEW_H, me.y - VIEW_H / 2));
+    const targetCamX = Math.max(0, Math.min(ww - VIEW_W, me.x - VIEW_W / 2));
+    const targetCamY = Math.max(0, Math.min(wh - VIEW_H, me.y - VIEW_H / 2));
+
+    if (state.introTimer > 0) {
+      // Atmospheric intro pan from map center / hunter zone smoothly gliding to the player
+      const t = 1 - state.introTimer / state.introMax; // 0 -> 1
+      const glide = t < 0.62 ? 0 : Math.pow((t - 0.62) / 0.38, 2);
+      const panStartX = Math.max(0, Math.min(ww - VIEW_W, ww * 0.5 - VIEW_W / 2 + Math.sin(t * 2.2) * 140));
+      const panStartY = Math.max(0, Math.min(wh - VIEW_H, wh * 0.32 - VIEW_H / 2));
+      state.camX = panStartX + (targetCamX - panStartX) * glide;
+      state.camY = panStartY + (targetCamY - panStartY) * glide;
+    } else {
+      state.camX = targetCamX;
+      state.camY = targetCamY;
+    }
 
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, VIEW_W, VIEW_H);
@@ -1947,6 +2017,65 @@
       ctx.fillStyle = '#EA5252';
       ctx.fillRect(mx + (hunter.x / ww) * mw - 2, my + (hunter.y / wh) * mh - 2, 5, 5);
     }
+
+    // 10. Eerie 64-Bit Intro Cutscene Overlay (fades out as camera glides to player)
+    if (state.introTimer > 0) {
+      const t = 1 - state.introTimer / state.introMax;
+      const alpha = t < 0.14 ? (t / 0.14) : (t > 0.78 ? Math.max(0, (1 - t) / 0.22) : 1);
+      const info = MAP_INTROS[state.activeMapId] || MAP_INTROS.facility;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Cinematic letterbox bars + dark tint
+      ctx.fillStyle = 'rgba(4, 5, 10, 0.72)';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.fillStyle = '#030408';
+      ctx.fillRect(0, 0, VIEW_W, 56);
+      ctx.fillRect(0, VIEW_H - 56, VIEW_W, 56);
+
+      // Subtle scanlines
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+      for (let sy = 56; sy < VIEW_H - 56; sy += 4) {
+        ctx.fillRect(0, sy, VIEW_W, 1);
+      }
+
+      // Classified header + eerie title
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 11px "DM Mono", monospace';
+      ctx.fillStyle = '#EA5252';
+      ctx.fillText(info.code, VIEW_W / 2, 132);
+
+      ctx.font = '900 28px "DM Mono", monospace';
+      ctx.fillStyle = '#05060a';
+      ctx.fillText(info.title, VIEW_W / 2 + 2, 170);
+      ctx.fillStyle = '#FFD65A';
+      ctx.fillText(info.title, VIEW_W / 2, 168);
+
+      // Red divider line
+      ctx.fillStyle = '#EA5252';
+      ctx.fillRect(VIEW_W / 2 - 140, 184, 280, 2);
+
+      // Eerie description lines
+      ctx.font = 'bold 12px "DM Mono", monospace';
+      ctx.fillStyle = '#e5e7eb';
+      info.lines.forEach((line, idx) => {
+        ctx.fillText(line, VIEW_W / 2, 222 + idx * 24);
+      });
+
+      // Hunter warning
+      if (hunter) {
+        const hDef = Registry.getById(hunter.characterId);
+        ctx.font = 'bold 11px "DM Mono", monospace';
+        ctx.fillStyle = '#ff6b6b';
+        ctx.fillText(`AMENAZA DETECTADA: ${hDef.name.toUpperCase()}`, VIEW_W / 2, 316);
+      }
+
+      ctx.font = 'bold 10px "DM Mono", monospace';
+      ctx.fillStyle = 'rgba(255, 214, 90, 0.75)';
+      ctx.fillText('[ESPACIO] SALTAR INTRODUCCIÓN', VIEW_W / 2, VIEW_H - 24);
+      ctx.restore();
+    }
   }
 
   /* =========================================================
@@ -2049,6 +2178,10 @@
   function gameLoop() {
     if (state.screen === 'playing' && !state.matchOver) {
       state.tick += 1;
+      if (state.introTimer > 0) {
+        state.introTimer -= 1;
+        if (state.introTimer === 0) state.startTime = Date.now();
+      }
       updateLocalPlayer();
       updateAIHunter();
       updateProjectilesAndFX();
@@ -2338,6 +2471,11 @@
       const me = getMyEntity();
       if (!me) return;
       if (e.code === 'Space') {
+        if (state.introTimer > 0) {
+          state.introTimer = 0;
+          state.startTime = Date.now();
+          return;
+        }
         if (me.role === 'hunter') performHunterAttack(me);
         else triggerSkillCheckPress();
       }
