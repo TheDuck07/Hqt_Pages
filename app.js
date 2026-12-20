@@ -1820,6 +1820,12 @@
       submitBtn.textContent = 'GUARDANDO...';
       setFb('Guardando evento en Supabase...');
 
+      const withTimeout = (promise, ms, label) =>
+        Promise.race([
+          promise,
+          new Promise((_, reject) => setTimeout(() => reject(new Error(`Tiempo agotado (${label}). Intenta de nuevo.`)), ms))
+        ]);
+
       try {
         const idField = document.getElementById('admin-event-id');
         let imageUrl = document.getElementById('admin-event-img-url').value.trim();
@@ -1831,13 +1837,19 @@
 
         const uploadedImg = evImgFile.files[0];
         if (uploadedImg) {
-          const cleanName = uploadedImg.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-          const path = `events/${Date.now()}-${cleanName}`;
-          const { error: upErr } = await sb.storage.from('estaciones-media').upload(path, uploadedImg, { upsert: true });
+          setFb('Subiendo imagen del evento...');
+          const ext = (uploadedImg.name.split('.').pop() || 'jpg').replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'jpg';
+          const path = `events/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+          const { error: upErr } = await withTimeout(
+            sb.storage.from('estaciones-media').upload(path, uploadedImg, { upsert: true }),
+            20000,
+            'subiendo imagen'
+          );
           if (upErr) throw upErr;
           imageUrl = sb.storage.from('estaciones-media').getPublicUrl(path).data.publicUrl;
         }
 
+        setFb('Guardando evento en base de datos...');
         const pickedDate = formatSpanishEventDate(evDatePicker ? evDatePicker.value : '');
         const dayRaw = document.getElementById('admin-event-day').value.trim().toUpperCase() || (pickedDate ? pickedDate.day : `DÍA ${state.events.length + 1}`);
         const payload = {
@@ -1853,12 +1865,12 @@
         };
 
         if (idField.value) {
-          const { error } = await sb.from('events').update(payload).eq('id', idField.value);
+          const { error } = await withTimeout(sb.from('events').update(payload).eq('id', idField.value), 15000, 'actualizando evento');
           if (error) throw error;
           setFb(`✓ Evento "${payload.title}" actualizado correctamente.`);
           showToast('Evento actualizado', 'Cambios publicados en tiempo real.', '✅');
         } else {
-          const { error } = await sb.from('events').insert(payload);
+          const { error } = await withTimeout(sb.from('events').insert(payload), 15000, 'guardando evento');
           if (error) throw error;
           setFb(`✓ Evento "${payload.title}" publicado en vivo.`);
           showToast('Evento publicado', `"${payload.title}" ya está visible para todos.`, '🎄');
@@ -2027,8 +2039,11 @@
       const { data: sessionData } = await sb.auth.getSession();
       await loadUserProfile(sessionData && sessionData.session ? sessionData.session.user : null);
 
-      sb.auth.onAuthStateChange(async (_event, session) => {
-        await loadUserProfile(session ? session.user : null);
+      // IMPORTANT: Never await Supabase calls synchronously inside onAuthStateChange (causes navigator.locks deadlock!)
+      sb.auth.onAuthStateChange((_event, session) => {
+        setTimeout(() => {
+          loadUserProfile(session ? session.user : null);
+        }, 0);
       });
 
       initRealtime();
