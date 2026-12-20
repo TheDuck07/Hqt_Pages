@@ -25,8 +25,10 @@
 
   const assets = {
     chart: null,
+    events: [],
     noteImg: null,
     noteFrames: {},
+    noteSkins: {},
     chars: {},
     icons: {},
     bgs: {},
@@ -68,7 +70,18 @@
     playerPose: { anim: 'idle', timer: 0 },
     oppPose: { anim: 'idle', timer: 0 },
     activeOpponent: 'mrSYS',
+    activePlayer: 'bf',
+    activeNoteSkin: 'default',
     curStep: 0,
+    lastStep: -1,
+    eventCursor: 0,
+    lyricText: '',
+    lyricColor: '#ffffff',
+    flashAlpha: 0,
+    flashColor: '#ffffff',
+    blackBarHeight: 0,
+    targetBlackBar: 0,
+    baseCamZoom: 1.12,
     camTarget: 0, // -1 opp, +1 bf
     camX: 0,
     camZoom: 1,
@@ -122,26 +135,42 @@
     assets.animBgs[id] = { img, frames: (atlas && atlas.frames) || [] };
   }
 
+  async function loadNoteSkin(name, imgPath, xmlPath) {
+    const [img, frames] = await Promise.all([loadImage(imgPath), loadSparrowXml(xmlPath)]);
+    assets.noteSkins[name] = { img, frames };
+  }
+
   async function preloadAll() {
     const statusEl = document.getElementById('fnf-load-status');
     const startBtn = document.getElementById('btn-fnf-start');
     try {
-      statusEl.textContent = 'CARGANDO CHART Y NOTE_ASSETS...';
-      const [chartRes, noteImg, noteFrames] = await Promise.all([
+      statusEl.textContent = 'CARGANDO CHART, EVENTS Y NOTESKINS...';
+      const [chartRes, evRes] = await Promise.all([
         fetch(`${ASSET_BASE}/chart.json`),
-        loadImage(`${ASSET_BASE}/NOTE_assets.png`),
-        loadSparrowXml(`${ASSET_BASE}/NOTE_assets.xml`)
+        fetch(`${ASSET_BASE}/events.json`).catch(() => null),
+        loadNoteSkin('default', `${ASSET_BASE}/NOTE_assets.png`, `${ASSET_BASE}/NOTE_assets.xml`),
+        loadNoteSkin('red', `${ASSET_BASE}/noteSkins/red.png`, `${ASSET_BASE}/noteSkins/red.xml`),
+        loadNoteSkin('Pixel', `${ASSET_BASE}/noteSkins/Pixel.png`, `${ASSET_BASE}/noteSkins/Pixel.xml`),
+        loadNoteSkin('redPixel', `${ASSET_BASE}/noteSkins/redPixel.png`, `${ASSET_BASE}/noteSkins/redPixel.xml`),
+        loadNoteSkin('Walter', `${ASSET_BASE}/noteSkins/Walter.png`, `${ASSET_BASE}/noteSkins/Walter.xml`)
       ]);
       assets.chart = await chartRes.json();
-      assets.noteImg = noteImg;
-      assets.noteFrames = noteFrames;
+      if (evRes && evRes.ok) {
+        const evJson = await evRes.json();
+        assets.events = ((evJson.song && evJson.song.events) || []).slice().sort((a, b) => a[0] - b[0]);
+      }
+      assets.noteImg = assets.noteSkins.default.img;
+      assets.noteFrames = assets.noteSkins.default.frames;
 
       statusEl.textContent = 'CARGANDO PERSONAJES Y ESCENARIOS DE UNBEATABLE...';
       await Promise.all([
         loadCharacter('mrSYS'),
         loadCharacter('bf'),
+        loadCharacter('bf-red'),
         loadCharacter('dog'),
         loadCharacter('bowser'),
+        loadCharacter('noob'),
+        loadCharacter('pro'),
         loadImage(`${ASSET_BASE}/icons/icon-sys.png`).then((i) => { assets.icons.mrSYS = i; }),
         loadImage(`${ASSET_BASE}/icons/icon-bfcommercial.png`).then((i) => { assets.icons.bf = i; }),
         loadImage(`${ASSET_BASE}/icons/icon-hunt.png`).then((i) => { assets.icons.dog = i; }),
@@ -269,6 +298,15 @@
     state.playerPose = { anim: 'idle', timer: 0 };
     state.oppPose = { anim: 'idle', timer: 0 };
     state.activeOpponent = 'mrSYS';
+    state.activePlayer = 'bf';
+    state.activeNoteSkin = 'default';
+    state.lastStep = -1;
+    state.eventCursor = 0;
+    state.lyricText = '';
+    state.flashAlpha = 0;
+    state.blackBarHeight = 0;
+    state.targetBlackBar = 0;
+    state.baseCamZoom = 1.12;
     state.lastBeat = -1;
     state.judgement = { text: '', color: '#FFD65A', timer: 0 };
 
@@ -425,6 +463,57 @@
     const stepMs = beatMs / 4;
     state.curStep = Math.max(0, Math.floor(t / stepMs));
 
+    // Fire exact step-based noteSkin switches from YOUCANNOTBEATUS.lua
+    if (state.curStep !== state.lastStep && state.curStep >= 0) {
+      for (let st = Math.max(0, state.lastStep + 1); st <= state.curStep; st++) {
+        if ([448, 512, 704, 1279, 1331, 1408, 1776, 1891, 1968, 2160, 2780, 3424].includes(st)) state.activeNoteSkin = 'red';
+        else if (st === 880) state.activeNoteSkin = 'Pixel';
+        else if (st === 1290) state.activeNoteSkin = 'redPixel';
+        else if ([1952, 2032, 2256, 2784].includes(st)) state.activeNoteSkin = 'Walter';
+        else if ([64, 1152, 1435, 1840].includes(st)) state.activeNoteSkin = 'default';
+      }
+      state.lastStep = state.curStep;
+    }
+
+    // Fire exact timestamped events from events.json (Lyrics, Zoom, Flash, Black Bars, Change Character)
+    while (state.eventCursor < assets.events.length && assets.events[state.eventCursor][0] <= t) {
+      const evGroup = assets.events[state.eventCursor][1] || [];
+      evGroup.forEach((ev) => {
+        const name = ev[0];
+        const v1 = String(ev[1] || '');
+        const v2 = String(ev[2] || '');
+        if (name === 'Lyrics') {
+          state.lyricText = v1;
+          state.lyricColor = v2 && v2.startsWith('#') ? v2 : '#FFD65A';
+        } else if (name === 'Add Camera Zoom') {
+          const z = parseFloat(v1) || 0.035;
+          state.camZoom = Math.min(1.25, state.camZoom + z);
+        } else if (name === 'SetCamZoom') {
+          const z = parseFloat(v1);
+          if (Number.isFinite(z) && z > 0.5 && z < 2.2) state.baseCamZoom = Math.max(0.95, Math.min(1.38, z * 1.15));
+        } else if (name === 'AdvancedFlash' || name === 'FlashBoom') {
+          state.flashAlpha = 0.65;
+          state.flashColor = v1.toLowerCase().includes('ff0000') || v1.toLowerCase().includes('red') ? '#ff2a2a' : '#ffffff';
+        } else if (name === 'Black Bars') {
+          const h = parseFloat(v1);
+          state.targetBlackBar = Number.isFinite(h) ? Math.max(0, Math.min(120, h * 0.7)) : 0;
+        } else if (name === 'Change Character') {
+          const who = v1.toLowerCase();
+          const targetChar = v2.trim();
+          const mapChar = { MrSys: 'mrSYS', mrSYS: 'mrSYS', dog: 'dog', bowser: 'bowser', noob: 'noob', bf: 'bf', 'bf-red': 'bf-red', pro: 'pro' };
+          const resolved = mapChar[targetChar];
+          if (resolved && assets.chars[resolved]) {
+            if (who === 'dad' || who === 'opponent') state.activeOpponent = resolved;
+            else if (who === 'bf' || who === 'boyfriend') state.activePlayer = resolved;
+          }
+        }
+      });
+      state.eventCursor += 1;
+    }
+
+    if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - 0.025);
+    state.blackBarHeight += (state.targetBlackBar - state.blackBarHeight) * 0.12;
+
     const curBeat = Math.floor(t / beatMs);
     if (curBeat > state.lastBeat && curBeat >= 0) {
       state.lastBeat = curBeat;
@@ -432,11 +521,10 @@
     }
     state.camZoom += (1 - state.camZoom) * 0.1;
 
-    // Exact YOUCANNOTBEATUS.lua opponent timeline
-    if (state.curStep < 868) state.activeOpponent = 'mrSYS';
-    else if (state.curStep < 1472) state.activeOpponent = 'dog';
-    else if (state.curStep < 2184) state.activeOpponent = 'bowser';
-    else state.activeOpponent = 'mrSYS';
+    // Fallback opponent sync if Change Character didn't override
+    if (state.curStep === 868) state.activeOpponent = 'dog';
+    else if (state.curStep === 1472) state.activeOpponent = 'bowser';
+    else if (state.curStep === 2184) state.activeOpponent = 'mrSYS';
 
     // Camera target from current section
     const secIdx = Math.max(0, Math.min(state.sections.length - 1, Math.floor(t / (beatMs * 4))));
@@ -516,12 +604,20 @@
   }
 
   function drawNoteFrame(ctx, name, cx, cy, size) {
-    const fr = assets.noteFrames[name];
-    if (!assets.noteImg || !fr) return false;
-    const scale = size / 160;
+    const skin = assets.noteSkins[state.activeNoteSkin] || assets.noteSkins.default;
+    const img = (skin && skin.img) || assets.noteImg;
+    const frames = (skin && skin.frames) || assets.noteFrames;
+    const fr = frames[name] || assets.noteFrames[name];
+    if (!img || !fr) return false;
+    const isPixelSkin = state.activeNoteSkin === 'Pixel' || state.activeNoteSkin === 'redPixel';
+    const baseRef = isPixelSkin ? Math.max(fr.w, fr.h) : 160;
+    const scale = size / Math.max(1, baseRef);
     const dw = fr.w * scale;
     const dh = fr.h * scale;
-    ctx.drawImage(assets.noteImg, fr.x, fr.y, fr.w, fr.h, cx - dw / 2, cy - dh / 2, dw, dh);
+    ctx.save();
+    if (isPixelSkin) ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, fr.x, fr.y, fr.w, fr.h, cx - dw / 2, cy - dh / 2, dw, dh);
+    ctx.restore();
     return true;
   }
 
@@ -539,8 +635,11 @@
 
     ctx.save();
     ctx.translate(W / 2, H / 2);
-    ctx.scale(state.camZoom * 1.12, state.camZoom * 1.12);
+    ctx.scale(state.camZoom * state.baseCamZoom, state.camZoom * state.baseCamZoom);
     ctx.translate(-W / 2 - state.camX * 0.45, -H / 2);
+
+    const pChar = state.activePlayer || 'bf';
+    const oChar = state.activeOpponent || 'mrSYS';
 
     if (step < 868) {
       // LEVEL 1: Mr. SYS Static Stage (close-up framing)
@@ -557,9 +656,9 @@
       ctx.fillStyle = `rgba(220, 30, 50, ${(0.12 + beatPulse * 0.1).toFixed(2)})`;
       ctx.fillRect(-140, -80, W + 280, H + 160);
       if (focusBF) {
-        drawCharacter(ctx, 'bf', state.playerPose, 650, 740, false, 1.92);
+        drawCharacter(ctx, pChar, state.playerPose, 650, 740, false, 1.92);
       } else {
-        drawCharacter(ctx, 'mrSYS', state.oppPose, 610, 745, false, 1.85);
+        drawCharacter(ctx, oChar, state.oppPose, 610, 745, false, 1.85);
       }
     } else if (step < 1152) {
       // LEVEL 2A: Duck Hunt Pixelated Blue Sky Stage (close-up)
@@ -569,9 +668,9 @@
       if (assets.bgs.dog_tree) ctx.drawImage(assets.bgs.dog_tree, 20, 20, 380, 560);
       if (assets.bgs.dog_bush) ctx.drawImage(assets.bgs.dog_bush, 920, 310, 300, 260);
       if (focusBF) {
-        drawCharacter(ctx, 'bf', state.playerPose, 660, 725, false, 1.88);
+        drawCharacter(ctx, pChar, state.playerPose, 660, 725, false, 1.88);
       } else {
-        drawCharacter(ctx, 'dog', state.oppPose, 620, 725, false, 1.82);
+        drawCharacter(ctx, oChar, state.oppPose, 620, 725, false, 1.82);
       }
       if (assets.bgs.dog_ground) ctx.drawImage(assets.bgs.dog_ground, -120, 480, W + 240, 310);
       ctx.imageSmoothingEnabled = true;
@@ -586,9 +685,9 @@
       if (assets.bgs.dog_3sam) ctx.drawImage(assets.bgs.dog_3sam, -60, 20, 580, 540);
       if (assets.bgs.dog_bote) ctx.drawImage(assets.bgs.dog_bote, 860, 290, 350, 280);
       if (focusBF) {
-        drawCharacter(ctx, 'bf', state.playerPose, 660, 725, false, 1.88);
+        drawCharacter(ctx, pChar, state.playerPose, 660, 725, false, 1.88);
       } else {
-        drawCharacter(ctx, 'dog', state.oppPose, 620, 725, false, 1.82);
+        drawCharacter(ctx, oChar, state.oppPose, 620, 725, false, 1.82);
       }
       if (assets.bgs.dog_ground) ctx.drawImage(assets.bgs.dog_ground, -120, 485, W + 240, 305);
     } else if (step < 2184) {
@@ -603,9 +702,9 @@
       if (assets.bgs.bowser_blocks) ctx.drawImage(assets.bgs.bowser_blocks, -100, 480, W + 200, 260);
       if (assets.bgs.bowser_top) ctx.drawImage(assets.bgs.bowser_top, -100, -40, W + 200, 430);
       if (focusBF) {
-        drawCharacter(ctx, 'bf', state.playerPose, 660, 735, false, 1.9);
+        drawCharacter(ctx, pChar, state.playerPose, 660, 735, false, 1.9);
       } else {
-        drawCharacter(ctx, 'bowser', state.oppPose, 620, 735, false, 1.82);
+        drawCharacter(ctx, oChar, state.oppPose, 620, 735, false, 1.82);
       }
     } else {
       // FINAL LEVEL: YOU CANNOT BEAT US Stage + Close-Up Trio
@@ -616,14 +715,13 @@
       ctx.fillRect(-120, -80, W + 240, H + 160);
 
       if (focusBF) {
-        drawCharacter(ctx, 'bf', state.playerPose, 660, 740, false, 1.92);
+        drawCharacter(ctx, pChar, state.playerPose, 660, 740, false, 1.92);
       } else if (step >= 2388) {
-        // Iconic final trio close-up!
         drawCharacter(ctx, 'dog', state.oppPose, 260, 725, false, 1.55);
         drawCharacter(ctx, 'bowser', state.oppPose, 1020, 720, true, 1.52);
         drawCharacter(ctx, 'mrSYS', state.oppPose, 640, 745, false, 1.78);
       } else {
-        drawCharacter(ctx, 'mrSYS', state.oppPose, 620, 745, false, 1.85);
+        drawCharacter(ctx, oChar, state.oppPose, 620, 745, false, 1.85);
       }
     }
     ctx.restore();
@@ -631,6 +729,14 @@
     // Synced Psych Engine transition video overlay (mmad.mp4)
     if (state.videoActive && state.videoEl && state.videoEl.readyState >= 2) {
       ctx.drawImage(state.videoEl, 0, 0, W, H);
+    }
+
+    // Cinematic Black Bars from events.json
+    if (state.blackBarHeight > 1) {
+      const bh = Math.round(state.blackBarHeight);
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, bh);
+      ctx.fillRect(0, H - bh, W, bh);
     }
 
     // Level 1 Top/Bottom Commercial Bars (curStep 64..867)
@@ -643,11 +749,33 @@
       ctx.restore();
     }
 
+    // Flash / FlashBoom event overlay
+    if (state.flashAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = state.flashAlpha;
+      ctx.fillStyle = state.flashColor;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
     // Authentic VCR scanline overlay from Psych Engine
     if (assets.bgs.vcr) {
       ctx.save();
       ctx.globalAlpha = 0.22;
       ctx.drawImage(assets.bgs.vcr, 0, 0, W, H);
+      ctx.restore();
+    }
+
+    // Lyrics from events.json
+    if (state.lyricText) {
+      ctx.save();
+      ctx.font = '900 34px "Barlow Condensed", Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#050308';
+      ctx.strokeText(state.lyricText, W / 2, H - 115);
+      ctx.fillStyle = state.lyricColor;
+      ctx.fillText(state.lyricText, W / 2, H - 115);
       ctx.restore();
     }
   }
