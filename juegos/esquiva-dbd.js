@@ -296,7 +296,7 @@
 
   async function loadMapBundle(mapId) {
     if (mapCache.has(mapId)) return mapCache.get(mapId);
-    const res = await fetch(`../assets/maps/${mapId}.mapData.json?v=29`);
+    const res = await fetch(`../assets/maps/${mapId}.mapData.json?v=30`);
     if (!res.ok) throw new Error(`No se pudo cargar ${mapId}.mapData.json`);
     const data = await res.json();
     const image = bakeMapCanvas(data);
@@ -504,7 +504,81 @@
     };
   }
 
-  async function startMatch({ mode, roomPlayersList, forcedMapId, forcedExitId, forcedAssignments, forcedAiHunterCharId }) {
+  function isFreeForGenerator(mapData, x, y, existing) {
+    const b = mapData.bounds || { left: 80, top: 80, right: 1920, bottom: 1045 };
+    const r = 34;
+    if (x < b.left + r || x > b.right - r || y < b.top + r || y > b.bottom - r) return false;
+    for (const o of (mapData.obstacles || [])) {
+      if (circleHitsObstacle(x, y, r, o)) return false;
+    }
+    for (const n of (mapData.navNodes || [])) {
+      if (Math.hypot(x - n.x, y - n.y) < 52) return false;
+    }
+    for (const g of existing) {
+      if (Math.hypot(x - g.x, y - g.y) < 165) return false;
+    }
+    return true;
+  }
+
+  function pickMatchGenerators(mapData, forcedGenerators) {
+    if (forcedGenerators && forcedGenerators.length) {
+      return forcedGenerators.map((g, idx) => ({
+        id: idx,
+        room: g.room || `GEN ${idx + 1}`,
+        x: g.x,
+        y: g.y,
+        progress: 0,
+        state: 'off',
+        done: false
+      }));
+    }
+
+    const pool = [...(mapData.generatorSpots || mapData.generators || [])];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    const count = mapData.generatorCount || Math.max(5, mapData.gensNeeded || 5);
+    const chosen = [];
+    for (const spot of pool) {
+      if (chosen.length >= count) break;
+      if (isFreeForGenerator(mapData, spot.x, spot.y, chosen)) {
+        chosen.push({
+          id: chosen.length,
+          room: spot.room || `GEN ${chosen.length + 1}`,
+          x: spot.x,
+          y: spot.y,
+          progress: 0,
+          state: 'off',
+          done: false
+        });
+      }
+    }
+
+    // Fallback random placement if pool was smaller than count
+    let tries = 0;
+    const b = mapData.bounds || { left: 120, top: 120, right: 1880, bottom: 1000 };
+    while (chosen.length < count && tries < 250) {
+      tries += 1;
+      const rx = Math.round(b.left + 60 + Math.random() * (b.right - b.left - 120));
+      const ry = Math.round(b.top + 60 + Math.random() * (b.bottom - b.top - 120));
+      if (isFreeForGenerator(mapData, rx, ry, chosen)) {
+        chosen.push({
+          id: chosen.length,
+          room: `SECTOR ${chosen.length + 1}`,
+          x: rx,
+          y: ry,
+          progress: 0,
+          state: 'off',
+          done: false
+        });
+      }
+    }
+    return chosen;
+  }
+
+  async function startMatch({ mode, roomPlayersList, forcedMapId, forcedExitId, forcedAssignments, forcedAiHunterCharId, forcedGenerators }) {
     const pick = forcedMapId || (state.selectedMapPick === 'random'
       ? MAP_IDS[Math.floor(Math.random() * MAP_IDS.length)]
       : state.selectedMapPick);
@@ -523,12 +597,7 @@
     state.startTime = Date.now();
     state.elapsedSec = 0;
     state.matchOver = false;
-    state.generators = (bundle.data.generators || []).map((g) => ({
-      ...g,
-      progress: 0,
-      state: 'off', // 'off' | 'repairing' | 'done'
-      done: false
-    }));
+    state.generators = pickMatchGenerators(bundle.data, forcedGenerators);
 
     const exits = getExits();
     state.activeExitId = null;
@@ -862,10 +931,15 @@
 
   function getNextPathPoint(fromX, fromY, toX, toY) {
     const nodes = getNavNodes();
-    if (!nodes.length || hasClearLine(fromX, fromY, toX, toY)) return { x: toX, y: toY };
-    const startIdx = nearestNavNode(fromX, fromY);
-    const goalIdx = nearestNavNode(toX, toY);
-    if (startIdx < 0 || startIdx === goalIdx) return { x: toX, y: toY };
+    if (!nodes.length || hasClearLine(fromX, fromY, toX, toY, 16)) return { x: toX, y: toY };
+    const startIdx = nearestNavNode(fromX, fromY, 15);
+    const goalIdx = nearestNavNode(toX, toY, 15);
+    if (startIdx < 0) return { x: toX, y: toY };
+    if (startIdx === goalIdx) {
+      return Math.hypot(nodes[startIdx].x - fromX, nodes[startIdx].y - fromY) > 28
+        ? { x: nodes[startIdx].x, y: nodes[startIdx].y }
+        : { x: toX, y: toY };
+    }
 
     const visited = new Set([startIdx]);
     const queue = [[startIdx]];
@@ -873,8 +947,13 @@
       const path = queue.shift();
       const cur = path[path.length - 1];
       if (cur === goalIdx) {
-        const nextIdx = path.length > 1 ? path[1] : path[0];
-        return { x: nodes[nextIdx].x, y: nodes[nextIdx].y };
+        let pickIdx = path[0];
+        if (path.length > 1 && Math.hypot(nodes[pickIdx].x - fromX, nodes[pickIdx].y - fromY) < 36) {
+          pickIdx = path[1];
+        } else if (path.length > 1 && hasClearLine(fromX, fromY, nodes[path[1]].x, nodes[path[1]].y, 16)) {
+          pickIdx = path[1];
+        }
+        return { x: nodes[pickIdx].x, y: nodes[pickIdx].y };
       }
       for (const nxt of (nodes[cur].adj || [])) {
         if (!visited.has(nxt) && nodes[nxt]) {
@@ -955,13 +1034,21 @@
       goalY = state.noiseAlert.y;
     } else {
       const nodes = getNavNodes();
-      const patrolList = nodes.length ? nodes : state.generators;
-      if (patrolList.length) {
-        const pt = patrolList[h.aiPatrolIdx % patrolList.length];
+      if (nodes.length) {
+        const curIdx = h.aiPatrolIdx % nodes.length;
+        const pt = nodes[curIdx];
         goalX = pt.x;
         goalY = pt.y;
-        if (Math.hypot(goalX - h.x, goalY - h.y) < 55) {
-          h.aiPatrolIdx = (h.aiPatrolIdx + 1) % patrolList.length;
+        if (Math.hypot(goalX - h.x, goalY - h.y) < 52) {
+          const adj = pt.adj || [];
+          if (adj.length) {
+            // Walk naturally through connected maze corridors
+            const choices = adj.length > 1 ? adj.filter((n) => n !== h.lastPatrolIdx) : adj;
+            h.lastPatrolIdx = curIdx;
+            h.aiPatrolIdx = choices[Math.floor(Math.random() * choices.length)];
+          } else {
+            h.aiPatrolIdx = (curIdx + 1) % nodes.length;
+          }
         }
       }
     }
@@ -970,24 +1057,40 @@
     const dx = wp.x - h.x;
     const dy = wp.y - h.y;
     const dist = Math.hypot(dx, dy) || 1;
-    const spd = (chasing ? 2.15 : 1.62) * (h.speedModifier || 1.0);
+    const spd = (chasing ? 2.15 : 1.65) * (h.speedModifier || 1.0);
 
     // Smoothly rotate hunter facing/vision cone toward travel direction
     const desiredAngle = Math.atan2(dy, dx);
-    h.lookAngle = lerpAngle(h.lookAngle || 0, desiredAngle, chasing ? 0.16 : 0.08);
+    h.lookAngle = lerpAngle(h.lookAngle || 0, desiredAngle, chasing ? 0.16 : 0.09);
 
     const prevX = h.x;
     const prevY = h.y;
     moveWithSlide(h, (dx / dist) * spd, (dy / dist) * spd);
-    const moved = Math.hypot(h.x - prevX, h.y - prevY);
+    let moved = Math.hypot(h.x - prevX, h.y - prevY);
 
-    if (moved < 0.35) {
+    if (moved < 0.45) {
       h.stuckTicks = (h.stuckTicks || 0) + 1;
-      const sideSign = (Math.floor(h.stuckTicks / 12) % 2 === 0) ? 1 : -1;
-      moveWithSlide(h, (-dy / dist) * spd * sideSign, (dx / dist) * spd * sideSign);
-      if (h.stuckTicks > 30) {
+      // Try 8 escape directions smoothly around blocking props/generators
+      const baseAng = Math.atan2(dy, dx);
+      const offsets = [Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, (3 * Math.PI) / 4, -(3 * Math.PI) / 4, Math.PI];
+      for (const off of offsets) {
+        const ax = Math.cos(baseAng + off) * spd;
+        const ay = Math.sin(baseAng + off) * spd;
+        const bx = h.x;
+        const by = h.y;
+        moveWithSlide(h, ax, ay);
+        if (Math.hypot(h.x - bx, h.y - by) >= 0.6) {
+          moved = 1;
+          break;
+        }
+      }
+      if (h.stuckTicks > 24) {
         h.stuckTicks = 0;
-        h.aiPatrolIdx += 1;
+        h.chaseMemory = 0;
+        const nodes = getNavNodes();
+        if (nodes.length) {
+          h.aiPatrolIdx = Math.floor(Math.random() * nodes.length);
+        }
       }
     } else {
       h.stuckTicks = 0;
@@ -2009,7 +2112,8 @@
         forcedMapId: payload.mapId,
         forcedExitId: payload.exitId,
         forcedAssignments: payload.assignments,
-        forcedAiHunterCharId: payload.aiHunterCharacterId
+        forcedAiHunterCharId: payload.aiHunterCharacterId,
+        forcedGenerators: payload.generators
       });
     });
 
@@ -2140,7 +2244,7 @@
       if (state.roomChannel) await state.roomChannel.track({ id: myClientId, name: state.myName, role: 'hunter', isHost: state.isHost });
     });
 
-    document.getElementById('btn-start-room').addEventListener('click', () => {
+    document.getElementById('btn-start-room').addEventListener('click', async () => {
       const list = Object.values(state.lobbyPlayers);
       if (!list.length) return;
       const mapId = state.selectedMapPick === 'random'
@@ -2149,12 +2253,14 @@
       const hasHumanHunter = list.some((p) => p.role === 'hunter');
       const { assignments, aiHunterCharacterId } = Registry.assignMatchCharacters(list, !hasHumanHunter);
       const exitId = mapId === 'wood_maze' ? (Math.random() < 0.5 ? 'oeste' : 'este') : (Math.random() < 0.5 ? 'norte' : 'sur');
+      const bundle = await loadMapBundle(mapId);
+      const generators = pickMatchGenerators(bundle.data, null).map((g) => ({ room: g.room, x: g.x, y: g.y }));
 
       if (state.roomChannel) {
         state.roomChannel.send({
           type: 'broadcast',
           event: 'start_match',
-          payload: { players: list, mapId, exitId, assignments, aiHunterCharacterId }
+          payload: { players: list, mapId, exitId, assignments, aiHunterCharacterId, generators }
         });
       }
       startMatch({
@@ -2163,7 +2269,8 @@
         forcedMapId: mapId,
         forcedExitId: exitId,
         forcedAssignments: assignments,
-        forcedAiHunterCharId: aiHunterCharacterId
+        forcedAiHunterCharId: aiHunterCharacterId,
+        forcedGenerators: generators
       });
     });
 

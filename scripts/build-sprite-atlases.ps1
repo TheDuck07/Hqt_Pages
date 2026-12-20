@@ -83,15 +83,23 @@ public class SpriteProcessorV2 {
                 }
             }
 
-            // 1px de-fringe pass on JPEG grey halo touching transparent bg
+            // 1px de-fringe pass ONLY on neutral grey JPEG halo (never eat dark outlines/black hair!)
             bool[] fringe = new bool[W * H];
-            int fringeTol = tolerance + 14;
+            int bgLum = (bgR + bgG + bgB) / 3;
+            int fringeTol = tolerance + 5;
             for (int y = 1; y < H - 1; y++) {
                 for (int x = 1; x < W - 1; x++) {
                     int p = y * W + x;
                     if (isBg[p]) continue;
                     if (isBg[p - 1] || isBg[p + 1] || isBg[p - W] || isBg[p + W]) {
-                        if (matchBg(x, y, fringeTol)) fringe[p] = true;
+                        int idx = y * stride + x * 4;
+                        int b = buf[idx], gr = buf[idx + 1], r = buf[idx + 2];
+                        int lum = (r + gr + b) / 3;
+                        int sat = Math.Max(r, Math.Max(gr, b)) - Math.Min(r, Math.Min(gr, b));
+                        // Preserve pixels darker than background (black hair/outlines) and colored pixels
+                        if (lum >= bgLum - 4 && sat <= 10 && matchBg(x, y, fringeTol)) {
+                            fringe[p] = true;
+                        }
                     }
                 }
             }
@@ -198,7 +206,7 @@ foreach ($s in $sheets) {
     $outPng = Join-Path $baseDir ($baseName + ".png")
     $outAtlas = Join-Path $baseDir ($baseName + ".atlas.json")
 
-    $rows = [SpriteProcessorV2]::ProcessSheetGrid($fullIn, $outPng, [int[]]$s.grid, 14)
+    $rows = [SpriteProcessorV2]::ProcessSheetGrid($fullIn, $outPng, [int[]]$s.grid, 9)
     $rowSummary = ($rows | ForEach-Object { "$($_.Count)($($_[0].w)x$($_[0].h))" }) -join ", "
     Write-Output ("Processed {0} -> [{1}]" -f $baseName, $rowSummary)
 

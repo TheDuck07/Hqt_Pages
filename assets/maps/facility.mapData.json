@@ -5,6 +5,7 @@
   "width": 2000,
   "height": 1125,
   "gensNeeded": 5,
+  "generatorCount": 7,
   "fog": false,
   "ambientDarkness": 0.72,
   "bounds": { "left": 80, "top": 80, "right": 1920, "bottom": 1045 },
@@ -20,14 +21,23 @@
     { "id": "norte", "name": "SALIDA NORTE", "x": 910, "y": 32, "w": 180, "h": 56, "switchX": 1000, "switchY": 122 },
     { "id": "sur", "name": "SALIDA SUR", "x": 910, "y": 1038, "w": 180, "h": 56, "switchX": 1000, "switchY": 1000 }
   ],
-  "generators": [
-    { "id": 0, "room": "ARCADE", "x": 230, "y": 335 },
-    { "id": 1, "room": "PASILLO NORTE", "x": 850, "y": 190 },
-    { "id": 2, "room": "PASILLO CENTRO", "x": 1000, "y": 565 },
-    { "id": 3, "room": "GARAJE", "x": 510, "y": 950 },
-    { "id": 4, "room": "ALMACÉN", "x": 1760, "y": 210 },
-    { "id": 5, "room": "SALA NAVIDEÑA", "x": 1785, "y": 570 },
-    { "id": 6, "room": "BIBLIOTECA", "x": 1520, "y": 945 }
+  "generatorSpots": [
+    { "room": "ARCADE OESTE", "x": 165, "y": 160 },
+    { "room": "ARCADE SUR", "x": 240, "y": 345 },
+    { "room": "ARCADE ESTE", "x": 545, "y": 150 },
+    { "room": "COMEDOR OESTE", "x": 160, "y": 495 },
+    { "room": "COMEDOR SUR", "x": 365, "y": 655 },
+    { "room": "GARAJE OESTE", "x": 140, "y": 980 },
+    { "room": "GARAJE ESTE", "x": 520, "y": 965 },
+    { "room": "PASILLO NORTE", "x": 850, "y": 175 },
+    { "room": "PASILLO NORESTE", "x": 1150, "y": 175 },
+    { "room": "PASILLO CENTRO-O", "x": 900, "y": 565 },
+    { "room": "PASILLO CENTRO-E", "x": 1100, "y": 565 },
+    { "room": "ALMACÉN NORTE", "x": 1775, "y": 165 },
+    { "room": "ALMACÉN SUR", "x": 1525, "y": 345 },
+    { "room": "SALA NAVIDEÑA", "x": 1815, "y": 570 },
+    { "room": "BIBLIOTECA SUR", "x": 1540, "y": 965 },
+    { "room": "BIBLIOTECA ESTE", "x": 1835, "y": 795 }
   ],
   "lights": [
     { "x": 1000, "y": 155, "radius": 185, "color": "#FFB86C", "flicker": 0.12 },

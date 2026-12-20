@@ -5,6 +5,7 @@
   "width": 2000,
   "height": 1125,
   "gensNeeded": 5,
+  "generatorCount": 6,
   "fog": true,
   "ambientDarkness": 0.76,
   "bounds": { "left": 90, "top": 95, "right": 1910, "bottom": 1030 },
@@ -13,12 +14,19 @@
     { "id": "norte", "name": "SALIDA NORTE", "x": 910, "y": 36, "w": 180, "h": 62, "switchX": 1000, "switchY": 135 },
     { "id": "sur", "name": "SALIDA SUR", "x": 910, "y": 1028, "w": 180, "h": 62, "switchX": 1000, "switchY": 990 }
   ],
-  "generators": [
-    { "id": 0, "room": "CLARO NOROESTE", "x": 310, "y": 240 },
-    { "id": 1, "room": "CLARO NORESTE", "x": 1690, "y": 240 },
-    { "id": 2, "room": "CLARO CENTRAL", "x": 1000, "y": 562 },
-    { "id": 3, "room": "CLARO SUROESTE", "x": 310, "y": 885 },
-    { "id": 4, "room": "CLARO SURESTE", "x": 1690, "y": 885 }
+  "generatorSpots": [
+    { "room": "CLARO NOROESTE", "x": 265, "y": 215 },
+    { "room": "NORTE OESTE", "x": 520, "y": 175 },
+    { "room": "NORTE ESTE", "x": 1480, "y": 175 },
+    { "room": "CLARO NORESTE", "x": 1735, "y": 215 },
+    { "room": "OESTE MEDIO", "x": 455, "y": 562 },
+    { "room": "CLARO CENTRAL-O", "x": 885, "y": 562 },
+    { "room": "CLARO CENTRAL-E", "x": 1115, "y": 562 },
+    { "room": "ESTE MEDIO", "x": 1545, "y": 562 },
+    { "room": "CLARO SUROESTE", "x": 265, "y": 905 },
+    { "room": "SUR OESTE", "x": 520, "y": 945 },
+    { "room": "SUR ESTE", "x": 1480, "y": 945 },
+    { "room": "CLARO SURESTE", "x": 1735, "y": 905 }
   ],
   "lights": [
     { "x": 1000, "y": 165, "radius": 185, "color": "#FF9E64", "flicker": 0.14 },
