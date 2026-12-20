@@ -375,11 +375,7 @@
     }
     .dpad-btn:active { background: #FFD65A; color: #05060a; }
 
-    @media (max-width: 768px) {
-      html, body { overflow-y: auto; height: auto; }
-      .esquiva-fullscreen { position: relative; inset: auto; width: 100%; height: auto; min-height: 100dvh; }
-      .dbd-lobby { padding: 56px 12px 24px; justify-content: flex-start; }
-      .map-selector-row {
+    .map-selector-row {
       width: 100%;
       max-width: 960px;
       display: flex;
@@ -412,40 +408,105 @@
       letter-spacing: 0.06em;
     }
 
-    .dbd-mode-grid { grid-template-columns: 1fr; }
+    /* Mobile Portrait (Vertical): Clean 3-band layout — HUD top (never covers map), Canvas middle, Controls bottom */
+    @media (max-width: 900px) and (orientation: portrait) {
+      html, body { overflow-y: auto; height: auto; }
+      .esquiva-fullscreen { position: relative; inset: auto; width: 100%; height: auto; min-height: 100dvh; }
+      .dbd-lobby { padding: 56px 12px 24px; justify-content: flex-start; }
+      .dbd-mode-grid { grid-template-columns: 1fr; }
+
       .dbd-game-wrap {
-        position: relative;
-        inset: auto;
-        width: 100%;
-        height: auto;
-        min-height: 100dvh;
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
         flex-direction: column;
-        justify-content: flex-start;
-        padding: 48px 8px 16px;
-        gap: 10px;
+        justify-content: space-between;
+        align-items: center;
+        padding: 46px 6px 10px;
+        gap: 6px;
+        overflow: hidden;
       }
       .hud-overlay-top {
-        position: static;
+        position: static !important;
         width: 100%;
         right: auto;
+        top: auto;
+        left: auto;
+        justify-content: center;
+        gap: 4px;
         pointer-events: auto;
+        flex-shrink: 0;
       }
+      .hud-chip { font-size: 0.56rem; padding: 3px 6px; }
+      #dbd-room-tag { display: none !important; }
       #dbd-canvas {
         width: 100%;
         height: auto;
+        max-height: 50dvh;
+        aspect-ratio: 16 / 9;
         border: 2px solid #EA5252;
+        flex-shrink: 1;
       }
       .hud-overlay-bottom {
-        position: static;
+        position: static !important;
         width: 100%;
         pointer-events: auto;
-        flex-direction: column;
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
+        flex-shrink: 0;
+        padding: 2px 4px;
       }
-      .mobile-dpad { display: grid; }
-      .hud-chip { font-size: 0.65rem; padding: 4px 8px; }
-      .dbd-action-btn { font-size: 0.52rem; padding: 9px 10px; }
+      .mobile-dpad {
+        display: grid;
+        grid-template-columns: repeat(3, 44px);
+        grid-template-rows: repeat(2, 42px);
+        gap: 5px;
+      }
+      .dbd-action-btn { font-size: 0.5rem; padding: 8px 9px; }
+    }
+
+    /* Mobile Landscape (Horizontal): Full PC-like 16:9 viewport with translucent corner touch controls */
+    @media (max-height: 540px) and (orientation: landscape), (pointer: coarse) and (orientation: landscape) {
+      .dbd-lobby { padding: 48px 14px 20px; justify-content: flex-start; }
+      .dbd-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dbd-game-wrap {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
+      }
+      #dbd-canvas {
+        width: min(100vw, calc(100dvh * 16 / 9));
+        height: min(100dvh, calc(100vw * 9 / 16));
+      }
+      .hud-overlay-top {
+        top: 6px;
+        left: 8px;
+        right: 170px;
+        gap: 4px;
+      }
+      .hud-chip { font-size: 0.56rem; padding: 3px 7px; background: rgba(5, 6, 12, 0.72); }
+      #dbd-room-tag { display: none !important; }
+      .hud-overlay-bottom {
+        bottom: 6px;
+        left: 8px;
+        right: 8px;
+        gap: 6px;
+        align-items: flex-end;
+      }
+      .mobile-dpad {
+        display: grid;
+        grid-template-columns: repeat(3, 40px);
+        grid-template-rows: repeat(2, 38px);
+        gap: 4px;
+        opacity: 0.86;
+      }
+      .dpad-btn { font-size: 0.62rem; background: rgba(10, 14, 24, 0.78); }
+      .dbd-action-btn { font-size: 0.48rem; padding: 7px 9px; opacity: 0.9; }
     }
 
     .hud-overlay-top {

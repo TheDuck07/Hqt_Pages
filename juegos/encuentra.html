@@ -16,13 +16,18 @@
       position: relative;
       overflow: hidden;
       border-color: #FF4FD8 !important;
-      animation: discoBorderPulse 0.45s ease-in-out infinite alternate, discoStageBounce 0.45s ease-in-out infinite alternate;
+      animation: discoBorderPulse 0.45s ease-in-out infinite alternate;
       box-shadow: 0 0 36px rgba(255, 79, 216, 0.55), inset 0 0 40px rgba(92, 225, 230, 0.35);
     }
     .shell-table.is-disco-mode::before {
       content: '';
       position: absolute;
-      inset: -45%;
+      left: 50%;
+      top: 50%;
+      width: 220%;
+      height: 220%;
+      margin-left: -110%;
+      margin-top: -110%;
       background: repeating-conic-gradient(
         from 0deg,
         rgba(255, 79, 216, 0.24) 0deg 22deg,
@@ -34,8 +39,9 @@
       pointer-events: none;
       z-index: 0;
     }
-    .shell-table.is-disco-mode > * { position: relative; z-index: 2; }
+    .shell-table.is-disco-mode .cup-unit { z-index: 5; }
     .shell-table.is-disco-mode .shell-round-pill {
+      z-index: 20;
       background: linear-gradient(90deg, #FF4FD8, #5CE1E6, #FFD65A) !important;
       color: #0c0d0c !important;
       animation: discoPillPulse 0.45s infinite alternate;
@@ -299,7 +305,7 @@
       }
 
       function playSwapWhoosh() {
-        window.HQTGameShell.playSfx('seleccion.mp3', 0.34);
+        // Silenciado por petición del usuario (sin sonido al mover cada vaso)
       }
 
       function playQuack() {

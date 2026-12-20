@@ -504,22 +504,23 @@ window.launchRapidosPeroTonotos = function launchRapidosPeroTonotos({
 
   function nextRound() {
     clearRoundTimers();
-    if (lives <= 0 || round >= TOTAL_ROUNDS) {
+    if (lives <= 0) {
       if (window.HQTGameShell && window.HQTGameShell.stopBgm) {
         window.HQTGameShell.stopBgm();
       }
+      const reachedGood = round >= 10;
       finishMinigame(
         'rapidos',
         score,
-        lives > 0 ? `¡Completaste las ${TOTAL_ROUNDS} pruebas estilo WarioWare!` : `Aguantaste ${round} rondas a toda velocidad.`,
-        lives > 0 ? 'win' : 'lose'
+        `¡Sobreviviste ${round} rondas en modo infinito hasta quedarte sin vidas!`,
+        reachedGood ? 'win' : 'lose'
       );
       return;
     }
 
     round += 1;
     const prevSpeed = speedLevel;
-    speedLevel = 1 + Math.floor((round - 1) / 3);
+    speedLevel = Math.min(6, 1 + Math.floor((round - 1) / 4));
     if (speedLevel > prevSpeed) {
       showSpeedUpBanner(() => launchMicrogame(pickNextMicrogame(round)));
       return;
@@ -529,10 +530,10 @@ window.launchRapidosPeroTonotos = function launchRapidosPeroTonotos({
 
   function launchMicrogame(game) {
     let resolved = false;
-    const durationSec = Math.max(2.6, game.baseSeconds - (speedLevel - 1) * 0.65);
+    const durationSec = Math.max(2.4, game.baseSeconds - (speedLevel - 1) * 0.55);
     const startTs = performance.now();
 
-    statusEl.textContent = `RONDA ${round}/${TOTAL_ROUNDS} · ${renderLives()}`;
+    statusEl.textContent = `RONDA ${round} · ∞ · ${renderLives()}`;
 
     stage.innerHTML = `
       <div class="wario-frame ${game.theme}">
@@ -562,7 +563,7 @@ window.launchRapidosPeroTonotos = function launchRapidosPeroTonotos({
         playFailSfx();
       }
 
-      statusEl.textContent = `RONDA ${round}/${TOTAL_ROUNDS} · ${renderLives()}`;
+      statusEl.textContent = `RONDA ${round} · ∞ · ${renderLives()}`;
       stage.innerHTML = `
         <div class="wario-intro-screen ${won ? 'wario-win-stamp' : 'wario-fail-stamp'}">
           <div class="wario-shout-banner">${won ? '✓ ¡BIEN!' : '✕ ¡TONOTO!'}</div>
