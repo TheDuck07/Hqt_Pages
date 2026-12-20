@@ -126,25 +126,180 @@
   const chaseAudio = new ChaseAudioEngine();
 
   /* =========================================================
-     MAP LOADER & PRECACHE (mapData.json + background image)
+     64-BIT PROCEDURAL PIXEL-ART MAP BAKER (EXACT COLLISION = VISUAL)
   ========================================================= */
   const mapCache = new Map();
 
-  function loadImage(url) {
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
-      img.src = url;
+  function seededRand(seed) {
+    let s = seed % 2147483647;
+    if (s <= 0) s += 2147483646;
+    return () => {
+      s = (s * 16807) % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+  }
+
+  function bakeMapCanvas(data) {
+    const ww = data.width || 2000;
+    const wh = data.height || 1125;
+    const c = document.createElement('canvas');
+    c.width = ww;
+    c.height = wh;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const rnd = seededRand(data.id === 'facility' ? 101 : data.id === 'wood_maze' ? 202 : 303);
+    const theme = data.theme || data.id;
+
+    // 1. Base ground texture (crisp 64-bit pixel art)
+    if (theme === 'facility') {
+      g.fillStyle = '#181c22';
+      g.fillRect(0, 0, ww, wh);
+      // Concrete tiles 40x40
+      for (let y = 0; y < wh; y += 40) {
+        for (let x = 0; x < ww; x += 40) {
+          const shade = Math.floor(rnd() * 10) - 5;
+          g.fillStyle = `rgb(${28 + shade}, ${32 + shade}, ${39 + shade})`;
+          g.fillRect(x + 1, y + 1, 38, 38);
+          if (rnd() < 0.16) {
+            g.fillStyle = 'rgba(0,0,0,0.22)';
+            g.fillRect(x + 6 + Math.floor(rnd() * 20), y + 8 + Math.floor(rnd() * 20), 8, 2);
+          }
+        }
+      }
+      // Room floor variations
+      (data.rooms || []).forEach((rm) => {
+        if (rm.floor === 'carpet_purple') {
+          g.fillStyle = '#231b30';
+          g.fillRect(rm.x, rm.y, rm.w, rm.h);
+          for (let y = rm.y; y < rm.y + rm.h; y += 24) {
+            for (let x = rm.x; x < rm.x + rm.w; x += 24) {
+              if ((x + y) % 48 === 0) {
+                g.fillStyle = '#2c223c';
+                g.fillRect(x + 4, y + 4, 8, 8);
+              }
+            }
+          }
+        } else if (rm.floor === 'checker') {
+          for (let y = rm.y; y < rm.y + rm.h; y += 32) {
+            for (let x = rm.x; x < rm.x + rm.w; x += 32) {
+              const odd = (((x - rm.x) / 32) + ((y - rm.y) / 32)) % 2 === 0;
+              g.fillStyle = odd ? '#2a2d33' : '#1b1d22';
+              g.fillRect(x, y, 32, 32);
+            }
+          }
+        } else if (rm.floor === 'wood_warm' || rm.floor === 'wood_dark') {
+          const base = rm.floor === 'wood_warm' ? [48, 31, 24] : [36, 26, 22];
+          for (let y = rm.y; y < rm.y + rm.h; y += 16) {
+            const d = Math.floor(rnd() * 8) - 4;
+            g.fillStyle = `rgb(${base[0] + d},${base[1] + d},${base[2] + d})`;
+            g.fillRect(rm.x, y, rm.w, 15);
+            g.fillStyle = 'rgba(0,0,0,0.3)';
+            g.fillRect(rm.x, y + 15, rm.w, 1);
+          }
+        } else if (rm.floor === 'concrete_oil') {
+          g.fillStyle = '#1e2228';
+          g.fillRect(rm.x, rm.y, rm.w, rm.h);
+          for (let i = 0; i < 6; i++) {
+            g.fillStyle = 'rgba(8, 10, 14, 0.45)';
+            g.beginPath();
+            g.ellipse(rm.x + 80 + rnd() * (rm.w - 160), rm.y + 60 + rnd() * (rm.h - 120), 26 + rnd() * 24, 14 + rnd() * 14, 0, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+        // Subtle room label stenciled on floor
+        g.font = 'bold 12px "DM Mono", monospace';
+        g.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        g.textAlign = 'left';
+        g.fillText(rm.name, rm.x + 12, rm.y + 20);
+      });
+    } else if (theme === 'wood_maze') {
+      g.fillStyle = '#1d1a16';
+      g.fillRect(0, 0, ww, wh);
+      for (let i = 0; i < 1600; i++) {
+        const px = Math.floor(rnd() * ww);
+        const py = Math.floor(rnd() * wh);
+        g.fillStyle = rnd() < 0.5 ? '#26211b' : '#161310';
+        g.fillRect(px, py, 6 + Math.floor(rnd() * 10), 4 + Math.floor(rnd() * 6));
+      }
+      // Muddy puddles
+      for (let i = 0; i < 28; i++) {
+        g.fillStyle = 'rgba(20, 32, 42, 0.42)';
+        g.beginPath();
+        g.ellipse(140 + rnd() * (ww - 280), 140 + rnd() * (wh - 280), 22 + rnd() * 34, 12 + rnd() * 18, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+    } else {
+      // haunted_forest
+      g.fillStyle = '#141d17';
+      g.fillRect(0, 0, ww, wh);
+      for (let i = 0; i < 2200; i++) {
+        const px = Math.floor(rnd() * ww);
+        const py = Math.floor(rnd() * wh);
+        g.fillStyle = rnd() < 0.55 ? '#1b281f' : '#101812';
+        g.fillRect(px, py, 8, 6);
+      }
+      // Dirt footpaths connecting exits & center
+      g.strokeStyle = '#2d251d';
+      g.lineWidth = 72;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(1000, 120); g.lineTo(1000, 1005);
+      g.moveTo(310, 240); g.lineTo(1690, 240);
+      g.moveTo(310, 885); g.lineTo(1690, 885);
+      g.moveTo(380, 240); g.lineTo(380, 885);
+      g.moveTo(1620, 240); g.lineTo(1620, 885);
+      g.stroke();
+      g.strokeStyle = '#382e24';
+      g.lineWidth = 42;
+      g.stroke();
+    }
+
+    // 2. Floor power cables linking generators toward exits
+    const ex0 = (data.exits && data.exits[0]) || { switchX: 1000, switchY: 120 };
+    g.strokeStyle = '#3c1f1f';
+    g.lineWidth = 3;
+    (data.generators || []).forEach((gen) => {
+      g.beginPath();
+      g.moveTo(gen.x, gen.y);
+      g.lineTo(gen.x, (gen.y + ex0.switchY) / 2);
+      g.lineTo(ex0.switchX, ex0.switchY);
+      g.stroke();
     });
+
+    // 3. Outer perimeter walls matching data.bounds EXACTLY
+    const b = data.bounds || { left: 80, top: 80, right: ww - 80, bottom: wh - 80 };
+    g.fillStyle = '#090b0f';
+    g.fillRect(0, 0, ww, b.top);
+    g.fillRect(0, b.bottom, ww, wh - b.bottom);
+    g.fillRect(0, 0, b.left, wh);
+    g.fillRect(b.right, 0, ww - b.right, wh);
+
+    // Crisp wall trim along bounds
+    g.strokeStyle = theme === 'wood_maze' ? '#5c422c' : (theme === 'haunted_forest' ? '#2c4232' : '#4a5568');
+    g.lineWidth = 6;
+    g.strokeRect(b.left - 3, b.top - 3, (b.right - b.left) + 6, (b.bottom - b.top) + 6);
+
+    // Light fixture plates on the floor/ceiling
+    (data.lights || []).forEach((l) => {
+      g.fillStyle = 'rgba(255, 220, 140, 0.12)';
+      g.beginPath();
+      g.arc(l.x, l.y, 14, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#2d333d';
+      g.fillRect(l.x - 4, l.y - 4, 8, 8);
+      g.fillStyle = l.color || '#FFD65A';
+      g.fillRect(l.x - 2, l.y - 2, 4, 4);
+    });
+
+    return c;
   }
 
   async function loadMapBundle(mapId) {
     if (mapCache.has(mapId)) return mapCache.get(mapId);
-    const res = await fetch(`../assets/maps/${mapId}.mapData.json?v=28`);
+    const res = await fetch(`../assets/maps/${mapId}.mapData.json?v=29`);
     if (!res.ok) throw new Error(`No se pudo cargar ${mapId}.mapData.json`);
     const data = await res.json();
-    const image = await loadImage(data.imageUrl);
+    const image = bakeMapCanvas(data);
     const bundle = { data, image };
     mapCache.set(mapId, bundle);
     return bundle;
@@ -160,6 +315,12 @@
   tintCanvas.width = 160;
   tintCanvas.height = 160;
   const tintCtx = tintCanvas.getContext('2d');
+
+  // Offscreen dynamic lighting canvas (VIEW_W x VIEW_H)
+  const lightCanvas = document.createElement('canvas');
+  lightCanvas.width = VIEW_W;
+  lightCanvas.height = VIEW_H;
+  const lightCtx = lightCanvas.getContext('2d');
 
   const state = {
     screen: 'lobby', // 'lobby' | 'playing'
@@ -324,8 +485,10 @@
       y: spawnY,
       facing: 1,
       dir: 'front', // 'front' | 'back' | 'side'
-      anim: 'idle', // idle | walk | run | repair | hunt | throw
+      lookAngle: role === 'hunter' ? Math.PI / 2 : 0,
+      anim: 'idle', // idle | walk | run | repair | hunt | throw | death
       hp: role === 'hunter' ? 99 : 2,
+      deathTick: 0,
       stamina: 100,
       hurtTimer: 0,
       escaped: false,
@@ -334,7 +497,10 @@
       attackCd: 0,
       throwCd: 0,
       aiPatrolIdx: 0,
-      stuckTicks: 0
+      stuckTicks: 0,
+      chaseMemory: 0,
+      lastSeenX: spawnX,
+      lastSeenY: spawnY
     };
   }
 
@@ -480,6 +646,10 @@
     if (s.hurtTimer > 0 || s.hp <= 0 || s.escaped) return;
     s.hp = Math.max(0, s.hp - 1);
     s.hurtTimer = 95;
+    if (s.hp <= 0) {
+      s.anim = 'death';
+      s.deathTick = 1;
+    }
     spawnParticles(s.x, s.y - 16, '#EA5252', 16);
     window.HQTGameShell.playSfx('Explosion.mp3', 0.55);
 
@@ -606,6 +776,7 @@
       const spd = baseSpd * runMult * hurtBoost;
 
       moveWithSlide(me, (kx / len) * spd, (ky / len) * spd);
+      me.lookAngle = Math.atan2(ky, kx);
 
       if (kx !== 0) {
         me.facing = kx > 0 ? 1 : -1;
@@ -715,6 +886,32 @@
     return { x: nodes[startIdx].x, y: nodes[startIdx].y };
   }
 
+  function angleDiff(a, b) {
+    let d = b - a;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+
+  function lerpAngle(a, b, t) {
+    return a + angleDiff(a, b) * t;
+  }
+
+  function isInHunterVision(h, target) {
+    const dx = target.x - h.x;
+    const dy = target.y - h.y;
+    const dist = Math.hypot(dx, dy);
+    // Point-blank hearing radius if survivor is running right behind hunter
+    if (dist < 62 && target.anim === 'run' && hasClearLine(h.x, h.y, target.x, target.y, 12)) {
+      return true;
+    }
+    if (dist > 430) return false;
+    const angToTarget = Math.atan2(dy, dx);
+    // Strict 30-degree frontal vision cone (±15 deg = Math.PI / 12)
+    if (Math.abs(angleDiff(h.lookAngle || 0, angToTarget)) > Math.PI / 12) return false;
+    return hasClearLine(h.x, h.y, target.x, target.y, 12);
+  }
+
   function updateAIHunter() {
     if (!state.useAIHunter || !state.aiHunter) return;
     if (state.mode === 'room' && !state.isHost) return;
@@ -724,23 +921,34 @@
     if (h.throwTimer > 0) h.throwTimer -= 1;
     if (h.attackCd > 0) h.attackCd -= 1;
     if (h.throwCd > 0) h.throwCd -= 1;
+    if (h.chaseMemory > 0) h.chaseMemory -= 1;
 
     const targets = getAliveSurvivors();
-    let closest = null;
+    let seenTarget = null;
     let bestDist = Infinity;
     targets.forEach((s) => {
-      const d = Math.hypot(s.x - h.x, s.y - h.y);
-      if (d < bestDist) { bestDist = d; closest = s; }
+      if (isInHunterVision(h, s)) {
+        const d = Math.hypot(s.x - h.x, s.y - h.y);
+        if (d < bestDist) { bestDist = d; seenTarget = s; }
+      }
     });
 
     let goalX = getWorldW() / 2;
     let goalY = getWorldH() / 2;
     let chasing = false;
 
-    if (closest && bestDist < 480) {
+    if (seenTarget) {
       chasing = true;
-      goalX = closest.x;
-      goalY = closest.y;
+      h.chaseMemory = 135;
+      h.lastSeenX = seenTarget.x;
+      h.lastSeenY = seenTarget.y;
+      goalX = seenTarget.x;
+      goalY = seenTarget.y;
+    } else if (h.chaseMemory > 0) {
+      chasing = true;
+      goalX = h.lastSeenX;
+      goalY = h.lastSeenY;
+      if (Math.hypot(goalX - h.x, goalY - h.y) < 36) h.chaseMemory = 0;
     } else if (state.noiseAlert && state.noiseAlert.timer > 0) {
       chasing = true;
       goalX = state.noiseAlert.x;
@@ -763,6 +971,10 @@
     const dy = wp.y - h.y;
     const dist = Math.hypot(dx, dy) || 1;
     const spd = (chasing ? 2.15 : 1.62) * (h.speedModifier || 1.0);
+
+    // Smoothly rotate hunter facing/vision cone toward travel direction
+    const desiredAngle = Math.atan2(dy, dx);
+    h.lookAngle = lerpAngle(h.lookAngle || 0, desiredAngle, chasing ? 0.16 : 0.08);
 
     const prevX = h.x;
     const prevY = h.y;
@@ -792,10 +1004,10 @@
       h.anim = chasing ? 'run' : 'walk';
     }
 
-    if (closest && bestDist < 54 && h.attackCd <= 0) {
+    if (seenTarget && bestDist < 54 && h.attackCd <= 0) {
       performHunterAttack(h);
-    } else if (closest && bestDist > 120 && bestDist < 330 && h.throwCd <= 0 && hasClearLine(h.x, h.y, closest.x, closest.y) && Math.random() < 0.03) {
-      performHunterThrow(h, Math.atan2(closest.y - h.y, closest.x - h.x));
+    } else if (seenTarget && bestDist > 120 && bestDist < 340 && h.throwCd <= 0 && Math.random() < 0.025) {
+      performHunterThrow(h, Math.atan2(seenTarget.y - h.y, seenTarget.x - h.x));
     }
   }
 
@@ -846,6 +1058,30 @@
       });
     }
 
+    // Advance death animation timer for downed survivors
+    Object.values(state.players).forEach((p) => {
+      if (p.role === 'survivor' && p.hp <= 0) {
+        p.deathTick = (p.deathTick || 0) + 1;
+        p.anim = 'death';
+      }
+    });
+
+    // Ambient electrical sparks from sparkNodes & unfinished generators
+    if (state.tick % 24 === 0 && state.mapData) {
+      const nodes = state.mapData.sparkNodes || [];
+      if (nodes.length) {
+        const sn = nodes[Math.floor(Math.random() * nodes.length)];
+        spawnParticles(sn.x, sn.y - 6, Math.random() < 0.55 ? '#5CE1E6' : '#FFD65A', 5);
+      }
+    }
+    if (state.tick % 32 === 0) {
+      const unfin = state.generators.filter((g) => !g.done);
+      if (unfin.length) {
+        const g = unfin[Math.floor(Math.random() * unfin.length)];
+        spawnParticles(g.x + (Math.random() - 0.5) * 20, g.y - 12, '#7CE8FF', 4);
+      }
+    }
+
     if (state.noiseAlert && state.noiseAlert.timer > 0) state.noiseAlert.timer -= 1;
   }
 
@@ -858,8 +1094,9 @@
     const escapedCount = allSurvs.filter((p) => p.escaped).length;
     const aliveCount = allSurvs.filter((p) => p.hp > 0 && !p.escaped).length;
 
-    if (me.role === 'survivor' && (me.escaped || me.hp <= 0)) {
-      finishMatch(me.escaped);
+    if (me.role === 'survivor') {
+      if (me.escaped) finishMatch(true);
+      else if (me.hp <= 0 && (me.deathTick || 0) >= 78) finishMatch(false);
     } else if (me.role === 'hunter' && aliveCount === 0) {
       finishMatch(escapedCount === 0);
     }
@@ -891,54 +1128,126 @@
   }
 
   /* =========================================================
-     64-BIT SPRITE ATLAS RENDERER + Y-SORTING + ATMOSPHERE
+     64-BIT SPRITE ATLAS RENDERER + Y-SORTING + DYNAMIC LIGHTS
   ========================================================= */
-  function pickAnimationFrames(atlas, ent) {
-    if (!atlas || !atlas.animations) return null;
-    const a = atlas.animations;
-    const isMoving = ent.anim === 'run' || ent.anim === 'walk' || ent.anim === 'hunt';
-    if (isMoving) {
-      if (ent.dir === 'front' && a.run_front && a.run_front.length) return a.run_front;
-      if (ent.dir === 'back' && a.idle_back && a.idle_back.length) return a.idle_back;
-      if (a.run_side && a.run_side.length) return a.run_side;
+  function pickAnimationAndSheet(assets, ent) {
+    const { image, atlas, repairImage, repairAtlas, extraImage, extraAtlas } = assets;
+
+    // 1. Death animation (plays once, holds final skull frame)
+    if (ent.role === 'survivor' && (ent.hp <= 0 || ent.anim === 'death')) {
+      if (extraImage && extraAtlas && extraAtlas.animations && extraAtlas.animations.death && extraAtlas.animations.death.length) {
+        return { sheet: extraImage, frames: extraAtlas.animations.death, loop: false, fpsDiv: 10 };
+      }
     }
-    if (ent.dir === 'back' && a.idle_back && a.idle_back.length) return a.idle_back;
-    if (ent.dir === 'side' && a.idle_side && a.idle_side.length) return a.idle_side;
-    return a.idle_front || a.run_side || null;
+
+    // 2. Repair animation (wrench sheet)
+    if (ent.role === 'survivor' && ent.anim === 'repair') {
+      if (repairImage && repairAtlas && repairAtlas.animations && repairAtlas.animations.repair && repairAtlas.animations.repair.length) {
+        return { sheet: repairImage, frames: repairAtlas.animations.repair, loop: true, fpsDiv: 7 };
+      }
+    }
+
+    // 3. Up / Down movement animations from _extra sheet
+    const isMoving = ent.anim === 'run' || ent.anim === 'walk' || ent.anim === 'hunt';
+    if (ent.role === 'survivor' && isMoving && extraImage && extraAtlas && extraAtlas.animations) {
+      if (ent.dir === 'back' && extraAtlas.animations.run_back && extraAtlas.animations.run_back.length) {
+        return { sheet: extraImage, frames: extraAtlas.animations.run_back, loop: true, fpsDiv: ent.anim === 'run' ? 5 : 8 };
+      }
+      if (ent.dir === 'front' && extraAtlas.animations.run_front && extraAtlas.animations.run_front.length) {
+        return { sheet: extraImage, frames: extraAtlas.animations.run_front, loop: true, fpsDiv: ent.anim === 'run' ? 5 : 8 };
+      }
+    }
+
+    // 4. Default base sheet animations
+    if (!atlas || !atlas.animations) return { sheet: image, frames: null, loop: true, fpsDiv: 8 };
+    const a = atlas.animations;
+    if (isMoving) {
+      if (ent.dir === 'front' && a.run_front && a.run_front.length) return { sheet: image, frames: a.run_front, loop: true, fpsDiv: ent.anim === 'run' ? 5 : 8 };
+      if (ent.dir === 'back' && a.idle_back && a.idle_back.length) return { sheet: image, frames: a.idle_back, loop: true, fpsDiv: 8 };
+      if (a.run_side && a.run_side.length) return { sheet: image, frames: a.run_side, loop: true, fpsDiv: ent.anim === 'run' ? 5 : 8 };
+    }
+    if (ent.dir === 'back' && a.idle_back && a.idle_back.length) return { sheet: image, frames: a.idle_back, loop: true, fpsDiv: 11 };
+    if (ent.dir === 'side' && a.idle_side && a.idle_side.length) return { sheet: image, frames: a.idle_side, loop: true, fpsDiv: 11 };
+    return { sheet: image, frames: a.idle_front || a.run_side || null, loop: true, fpsDiv: 11 };
+  }
+
+  function drawHunterVisionAndAura(ctx, h, tick) {
+    const x = Math.round(h.x);
+    const y = Math.round(h.y);
+    const ang = h.lookAngle || 0;
+    const halfCone = Math.PI / 12; // 15 deg each side = 30 deg total
+    const coneRange = 360;
+    const pulse = 0.24 + Math.sin(tick / 7) * 0.08;
+
+    // 1. Hunter Crimson Aura on floor
+    const aura = ctx.createRadialGradient(x, y, 8, x, y, 68 + Math.sin(tick / 6) * 6);
+    aura.addColorStop(0, `rgba(255, 36, 36, ${pulse + 0.16})`);
+    aura.addColorStop(0.55, `rgba(210, 20, 35, ${pulse * 0.65})`);
+    aura.addColorStop(1, 'rgba(180, 0, 20, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(x, y, 74, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. 30-Degree Red Stain Vision Cone (raycasted against walls!)
+    const rays = 14;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let i = 0; i <= rays; i++) {
+      const ra = (ang - halfCone) + (i / rays) * (halfCone * 2);
+      const ca = Math.cos(ra);
+      const sa = Math.sin(ra);
+      let hitD = coneRange;
+      for (let d = 24; d <= coneRange; d += 14) {
+        if (isBlocked(x + ca * d, y + sa * d, 4)) {
+          hitD = d;
+          break;
+        }
+      }
+      ctx.lineTo(x + ca * hitD, y + sa * hitD);
+    }
+    ctx.closePath();
+
+    const coneGrad = ctx.createRadialGradient(x, y, 10, x, y, coneRange);
+    coneGrad.addColorStop(0, 'rgba(255, 45, 45, 0.34)');
+    coneGrad.addColorStop(0.65, 'rgba(220, 30, 30, 0.14)');
+    coneGrad.addColorStop(1, 'rgba(200, 10, 10, 0)');
+    ctx.fillStyle = coneGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 70, 70, 0.24)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawSpriteCharacter(ctx, ent, tick) {
     const x = Math.round(ent.x);
     const y = Math.round(ent.y);
     const isHunter = ent.role === 'hunter';
-    const { def, image, atlas } = Registry.getAssets(ent.characterId);
+    const assets = Registry.getAssets(ent.characterId);
+    const { def } = assets;
 
     // Foot ground shadow (centered on hitbox at feet!)
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
     ctx.beginPath();
     ctx.ellipse(x, y + 2, isHunter ? 18 : 13, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    if (isHunter) {
-      ctx.strokeStyle = 'rgba(234, 82, 82, 0.34)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x, y + 1, 24 + Math.sin(tick / 8) * 3, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    const frames = pickAnimationFrames(atlas, ent);
-    if (image && frames && frames.length) {
-      const fpsDiv = ent.anim === 'run' ? 5 : (ent.anim === 'walk' ? 8 : (ent.anim === 'repair' ? 7 : 11));
-      const frame = frames[Math.floor(tick / fpsDiv) % frames.length];
-      const drawH = def.visualHeight || (isHunter ? 68 : 56);
+    const { sheet, frames, loop, fpsDiv } = pickAnimationAndSheet(assets, ent);
+    if (sheet && frames && frames.length) {
+      const idx = loop
+        ? Math.floor(tick / fpsDiv) % frames.length
+        : Math.min(frames.length - 1, Math.floor((ent.deathTick || 0) / fpsDiv));
+      const frame = frames[idx];
+      const baseH = def.visualHeight || (isHunter ? 68 : 56);
+      const drawH = (!loop && ent.hp <= 0) ? Math.round(baseH * 0.88) : baseH;
       const drawW = Math.round((frame.w / frame.h) * drawH);
-      const flipH = ent.facing < 0;
-      const hurtFlash = ent.hurtTimer > 0 && Math.floor(tick / 4) % 2 === 0;
-      const repairBob = ent.anim === 'repair' ? Math.round(Math.sin(tick / 3) * 2) : 0;
+      const flipH = (ent.dir === 'side' || ent.anim === 'repair') && ent.facing < 0;
+      const hurtFlash = ent.hp > 0 && ent.hurtTimer > 0 && Math.floor(tick / 4) % 2 === 0;
 
       ctx.save();
-      ctx.translate(x, y + 5 + repairBob);
+      ctx.translate(x, y + 5);
       if (flipH) ctx.scale(-1, 1);
       if (hurtFlash) ctx.globalAlpha = 0.55;
 
@@ -946,7 +1255,7 @@
         tintCtx.clearRect(0, 0, tintCanvas.width, tintCanvas.height);
         tintCtx.imageSmoothingEnabled = false;
         tintCtx.globalCompositeOperation = 'source-over';
-        tintCtx.drawImage(image, frame.x, frame.y, frame.w, frame.h, 0, 0, drawW, drawH);
+        tintCtx.drawImage(sheet, frame.x, frame.y, frame.w, frame.h, 0, 0, drawW, drawH);
         tintCtx.globalCompositeOperation = 'source-atop';
         tintCtx.fillStyle = ent.tint;
         tintCtx.globalAlpha = 0.24;
@@ -955,11 +1264,10 @@
         tintCtx.globalCompositeOperation = 'source-over';
         ctx.drawImage(tintCanvas, 0, 0, drawW, drawH, -Math.round(drawW / 2), -drawH, drawW, drawH);
       } else {
-        ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h, -Math.round(drawW / 2), -drawH, drawW, drawH);
+        ctx.drawImage(sheet, frame.x, frame.y, frame.w, frame.h, -Math.round(drawW / 2), -drawH, drawW, drawH);
       }
       ctx.restore();
     } else {
-      // Crisp fallback silhouette if sprite image is still loading
       ctx.fillStyle = isHunter ? '#EA5252' : '#5CE1E6';
       ctx.fillRect(x - 10, y - 34, 20, 34);
     }
@@ -969,61 +1277,360 @@
       ctx.strokeStyle = '#ff2a2a';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(x + ent.facing * 20, y - 24, 24, -Math.PI * 0.45, Math.PI * 0.45, ent.facing < 0);
+      ctx.arc(x + Math.cos(ent.lookAngle || 0) * 20, y - 20 + Math.sin(ent.lookAngle || 0) * 14, 24, (ent.lookAngle || 0) - 0.8, (ent.lookAngle || 0) + 0.8);
       ctx.stroke();
     }
 
     // Name Tag + HP hearts above head
-    const tagY = y - (def.visualHeight || 56) - 6;
-    ctx.font = 'bold 8px "DM Mono", monospace';
-    ctx.textAlign = 'center';
-    const lbl = isHunter ? def.name.toUpperCase() : `${ent.name.slice(0, 10)} ${'♥'.repeat(ent.hp)}`;
-    const tw = Math.max(48, lbl.length * 5.1 + 8);
-    ctx.fillStyle = 'rgba(8, 10, 14, 0.84)';
-    ctx.fillRect(Math.round(x - tw / 2), Math.round(tagY - 9), Math.round(tw), 11);
-    ctx.fillStyle = isHunter ? '#ff6b6b' : '#FFD65A';
-    ctx.fillText(lbl, x, Math.round(tagY - 1));
+    if (ent.hp > 0 || isHunter) {
+      const tagY = y - (def.visualHeight || 56) - 6;
+      ctx.font = 'bold 8px "DM Mono", monospace';
+      ctx.textAlign = 'center';
+      const lbl = isHunter ? def.name.toUpperCase() : `${ent.name.slice(0, 10)} ${'♥'.repeat(ent.hp)}`;
+      const tw = Math.max(48, lbl.length * 5.1 + 8);
+      ctx.fillStyle = 'rgba(8, 10, 14, 0.84)';
+      ctx.fillRect(Math.round(x - tw / 2), Math.round(tagY - 9), Math.round(tw), 11);
+      ctx.fillStyle = isHunter ? '#ff6b6b' : '#FFD65A';
+      ctx.fillText(lbl, x, Math.round(tagY - 1));
+    }
   }
 
-  function drawGeneratorOverlay(ctx, g, tick) {
+  function drawObstacle64(ctx, o, tick) {
+    const st = o.style || 'wall';
+
+    if (o.type === 'circle') {
+      const x = Math.round(o.x);
+      const y = Math.round(o.y);
+      const r = Math.round(o.r || 30);
+
+      // Ground cast shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(x + 6, y + 8, r + 4, Math.round(r * 0.6), 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (st === 'rock') {
+        ctx.fillStyle = '#3c434d';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#535c69';
+        ctx.beginPath();
+        ctx.arc(x - 4, y - 5, Math.round(r * 0.72), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#2d4736';
+        ctx.fillRect(x - 8, y - r + 4, 14, 6);
+      } else if (st === 'xmas_tree') {
+        // Trunk & presents matching base radius
+        ctx.fillStyle = '#52341e';
+        ctx.fillRect(x - 8, y - 8, 16, 20);
+        // Layered pixel-art evergreen canopy rising above
+        const layers = [
+          { dy: -8, w: r * 1.15, h: 32, c: '#164a2c' },
+          { dy: -32, w: r * 0.92, h: 30, c: '#1d613a' },
+          { dy: -54, w: r * 0.65, h: 28, c: '#267847' }
+        ];
+        layers.forEach((l) => {
+          ctx.fillStyle = l.c;
+          ctx.beginPath();
+          ctx.moveTo(x, y + l.dy - l.h);
+          ctx.lineTo(x - l.w, y + l.dy + 8);
+          ctx.lineTo(x + l.w, y + l.dy + 8);
+          ctx.closePath();
+          ctx.fill();
+        });
+        // Blinking ornaments & star
+        const orn = [[-16, -8, '#ff4d4d'], [14, -12, '#FFD65A'], [-10, -34, '#5CE1E6'], [10, -30, '#ff4d4d'], [0, -52, '#FFD65A']];
+        orn.forEach(([ox, oy, col], i) => {
+          ctx.fillStyle = ((Math.floor(tick / 15) + i) % 2 === 0) ? col : '#ffffff';
+          ctx.fillRect(x + ox - 2, y + oy - 2, 4, 4);
+        });
+        ctx.fillStyle = '#FFD65A';
+        ctx.fillRect(x - 4, y - 86, 8, 8);
+      } else {
+        // Pine tree: trunk at exact collision circle, canopy rises above for Y-sorting
+        ctx.fillStyle = '#422c1b';
+        ctx.fillRect(x - 8, y - 10, 16, 22);
+        const tiers = [
+          { dy: -6, w: r * 1.25, h: 34, c: '#162d20' },
+          { dy: -30, w: r * 0.98, h: 32, c: '#1e3c2b' },
+          { dy: -52, w: r * 0.66, h: 28, c: '#274d38' }
+        ];
+        tiers.forEach((t) => {
+          ctx.fillStyle = t.c;
+          ctx.beginPath();
+          ctx.moveTo(x, y + t.dy - t.h);
+          ctx.lineTo(x - t.w, y + t.dy + 8);
+          ctx.lineTo(x + t.w, y + t.dy + 8);
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
+      return;
+    }
+
+    // Rectangular obstacles (exact match to collision rect o.x, o.y, o.w, o.h!)
+    const x = Math.round(o.x);
+    const y = Math.round(o.y);
+    const w = Math.round(o.w);
+    const h = Math.round(o.h);
+
+    // Cast shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+    ctx.fillRect(x + 6, y + 8, w, h);
+
+    if (st === 'fence') {
+      ctx.fillStyle = '#3b281a';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#5a3e28';
+      ctx.fillRect(x + 2, y + 2, w - 4, Math.max(6, h - 10));
+      // Wooden fence posts
+      ctx.fillStyle = '#735034';
+      if (w >= h) {
+        for (let px = x + 4; px < x + w - 4; px += 22) {
+          ctx.fillRect(px, y - 4, 8, h + 2);
+        }
+      } else {
+        for (let py = y + 4; py < y + h - 4; py += 22) {
+          ctx.fillRect(x - 2, py, w + 4, 8);
+        }
+      }
+    } else if (st === 'crate') {
+      ctx.fillStyle = '#47311e';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#6b4a2d';
+      ctx.fillRect(x + 3, y + 3, w - 6, h - 10);
+      ctx.strokeStyle = '#2d1e12';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 4, y + 4, w - 8, h - 12);
+      ctx.beginPath();
+      ctx.moveTo(x + 4, y + 4); ctx.lineTo(x + w - 4, y + h - 8);
+      ctx.moveTo(x + w - 4, y + 4); ctx.lineTo(x + 4, y + h - 8);
+      ctx.stroke();
+    } else if (st === 'table') {
+      ctx.fillStyle = '#2b201b';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#543c2f';
+      ctx.fillRect(x + 2, y + 2, w - 4, h - 10);
+      ctx.fillStyle = '#705140';
+      ctx.fillRect(x + 4, y + 4, w - 8, 4);
+    } else if (st === 'car') {
+      ctx.fillStyle = '#26303d';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#495a70';
+      ctx.fillRect(x + 4, y + 6, w - 8, h - 12);
+      // Windshield & rear window
+      ctx.fillStyle = '#18222e';
+      ctx.fillRect(x + 10, y + 22, w - 20, 20);
+      ctx.fillRect(x + 10, y + h - 38, w - 20, 16);
+      // Headlights
+      ctx.fillStyle = '#FFD65A';
+      ctx.fillRect(x + 8, y + 4, 12, 4);
+      ctx.fillRect(x + w - 20, y + 4, 12, 4);
+    } else if (st === 'cabin') {
+      ctx.fillStyle = '#2c2018';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#473326';
+      ctx.fillRect(x + 4, y + 4, w - 8, h - 16);
+      for (let py = y + 8; py < y + h - 16; py += 14) {
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.fillRect(x + 4, py, w - 8, 2);
+      }
+      ctx.fillStyle = '#1c1510';
+      ctx.fillRect(x + Math.round(w / 2) - 16, y + h - 14, 32, 14);
+    } else {
+      // Concrete industrial wall / pillar
+      ctx.fillStyle = '#1d222b';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#363f4f';
+      ctx.fillRect(x + 2, y + 2, w - 4, Math.max(8, h - 12));
+      ctx.fillStyle = '#4d596e';
+      ctx.fillRect(x + 2, y + 2, w - 4, 4);
+      ctx.strokeStyle = '#12151c';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, w, h);
+    }
+  }
+
+  function drawGenerator64(ctx, g, tick) {
     const x = Math.round(g.x);
     const y = Math.round(g.y);
-    const blink = Math.floor(tick / 12) % 2 === 0;
+    const blink = Math.floor(tick / 10) % 2 === 0;
+    const shake = g.state === 'repairing' ? Math.round(Math.sin(tick * 0.9) * 1.5) : 0;
 
-    // Warm amber/green light halo around generator
-    const haloColor = g.done
-      ? 'rgba(77, 255, 136, 0.28)'
-      : (g.state === 'repairing'
-        ? (blink ? 'rgba(255, 214, 90, 0.34)' : 'rgba(255, 157, 35, 0.22)')
-        : (blink ? 'rgba(255, 190, 60, 0.16)' : 'rgba(255, 190, 60, 0.08)'));
-    const grad = ctx.createRadialGradient(x, y - 8, 6, x, y - 8, g.done ? 68 : 54);
-    grad.addColorStop(0, haloColor);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(x, y - 8, g.done ? 68 : 54, 0, Math.PI * 2);
-    ctx.fill();
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+    ctx.fillRect(x - 20, y - 8, 44, 24);
 
-    // Compact 64-bit status beacon + progress bar
-    ctx.fillStyle = 'rgba(10, 12, 16, 0.88)';
-    ctx.fillRect(x - 24, y - 34, 48, 8);
+    // Industrial generator chassis (matches 40x28 collision box!)
+    ctx.fillStyle = '#1e2229';
+    ctx.fillRect(x - 20 + shake, y - 16, 40, 28);
+    ctx.fillStyle = g.done ? '#2b5e40' : '#7d2828';
+    ctx.fillRect(x - 18 + shake, y - 14, 36, 16);
+
+    // Animated pistons
+    const pOff = (g.done || g.state === 'repairing') ? Math.round(Math.sin(tick * (g.done ? 0.45 : 0.25)) * 3) : 0;
+    ctx.fillStyle = '#a0aec0';
+    ctx.fillRect(x - 12 + shake, y - 22 + pOff, 6, 9);
+    ctx.fillRect(x + 6 + shake, y - 22 - pOff, 6, 9);
+
+    // Tall light mast + lamp bulb (glows bright when done!)
+    ctx.fillStyle = '#4a5568';
+    ctx.fillRect(x - 2, y - 42, 4, 28);
+    ctx.fillStyle = g.done ? '#4DFF88' : (g.state === 'repairing' ? (blink ? '#FFD65A' : '#FF9D23') : '#523434');
+    ctx.fillRect(x - 5, y - 46, 10, 6);
+
+    // Progress bar & prompt
+    ctx.fillStyle = 'rgba(10, 12, 16, 0.9)';
+    ctx.fillRect(x - 24, y - 58, 48, 8);
     ctx.strokeStyle = g.done ? '#4DFF88' : '#FFD65A';
     ctx.lineWidth = 1;
-    ctx.strokeRect(x - 24, y - 34, 48, 8);
+    ctx.strokeRect(x - 24, y - 58, 48, 8);
     ctx.fillStyle = g.done ? '#4DFF88' : (g.state === 'repairing' ? '#FF9D23' : '#FFD65A');
-    ctx.fillRect(x - 23, y - 33, Math.round((46 * g.progress) / 100), 6);
+    ctx.fillRect(x - 23, y - 57, Math.round((46 * g.progress) / 100), 6);
 
     if (!g.done) {
       ctx.font = 'bold 7px "DM Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#FFD65A';
-      ctx.fillText(g.state === 'repairing' ? `${Math.round(g.progress)}%` : '[E] GEN', x, y - 38);
+      ctx.fillText(g.state === 'repairing' ? `${Math.round(g.progress)}%` : '[E] GEN', x, y - 62);
     }
+  }
+
+  function drawDynamicLighting(ctx, me, hunter) {
+    if (!lightCtx || !state.mapData) return;
+
+    // Collect all active light sources in world coordinates
+    const activeLights = [];
+    (state.mapData.lights || []).forEach((l, idx) => {
+      const fl = l.flicker ? (Math.sin(state.tick * 0.25 + idx * 1.9) * l.flicker * 0.5 + (Math.sin(state.tick * 0.9 + idx * 3.1) > 0.92 ? -0.18 : 0)) : 0;
+      activeLights.push({
+        x: l.x,
+        y: l.y,
+        r: Math.max(70, (l.radius || 170) * (1 + fl)),
+        color: l.color || '#FFB86C',
+        strength: 0.9
+      });
+    });
+
+    // Completed generators emit a huge bright beacon light!
+    state.generators.forEach((g) => {
+      if (g.done) {
+        activeLights.push({ x: g.x, y: g.y - 26, r: 270, color: '#6BFF9C', strength: 1.0 });
+      } else if (g.state === 'repairing') {
+        activeLights.push({ x: g.x, y: g.y - 20, r: 135, color: '#FFD65A', strength: 0.78 });
+      }
+    });
+
+    // Exit gates emit red (locked) or bright green (open) light
+    getExits().forEach((g) => {
+      const isActive = state.activeExitId === g.id;
+      const isOpen = isActive && state.exitOpen;
+      activeLights.push({
+        x: g.x + g.w / 2,
+        y: g.y + g.h / 2,
+        r: isOpen ? 250 : (isActive ? 190 : 120),
+        color: isOpen ? '#4DFF88' : (isActive ? '#FFD65A' : '#EA5252'),
+        strength: isOpen ? 1.0 : 0.75
+      });
+    });
+
+    // Distance from player to nearest light source drives dynamic darkness & personal visibility!
+    let nearestDist = 9999;
+    activeLights.forEach((l) => {
+      const d = Math.hypot(l.x - me.x, l.y - me.y);
+      if (d < nearestDist) nearestDist = d;
+    });
+    const lightProx = Math.max(0, Math.min(1, 1 - nearestDist / 340));
+    const baseDark = state.mapData.ambientDarkness || 0.72;
+    const dynamicDark = Math.max(0.36, baseDark - lightProx * 0.24);
+
+    // 1. Fill offscreen darkness mask
+    lightCtx.globalCompositeOperation = 'source-over';
+    lightCtx.clearRect(0, 0, VIEW_W, VIEW_H);
+    lightCtx.fillStyle = `rgba(3, 5, 11, ${dynamicDark.toFixed(3)})`;
+    lightCtx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    // 2. Carve smooth light holes using destination-out
+    lightCtx.globalCompositeOperation = 'destination-out';
+
+    // Player personal vision halo (expands when near a light, tightens in darkness)
+    const pSx = Math.round(me.x - state.camX);
+    const pSy = Math.round(me.y - state.camY - 12);
+    const pRad = Math.round(145 + lightProx * 105);
+    const pGrad = lightCtx.createRadialGradient(pSx, pSy, 20, pSx, pSy, pRad);
+    pGrad.addColorStop(0, 'rgba(0,0,0,0.96)');
+    pGrad.addColorStop(0.55, 'rgba(0,0,0,0.58)');
+    pGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    lightCtx.fillStyle = pGrad;
+    lightCtx.beginPath();
+    lightCtx.arc(pSx, pSy, pRad, 0, Math.PI * 2);
+    lightCtx.fill();
+
+    // Carve all world light sources
+    activeLights.forEach((l) => {
+      const sx = l.x - state.camX;
+      const sy = l.y - state.camY;
+      if (sx < -l.r || sx > VIEW_W + l.r || sy < -l.r || sy > VIEW_H + l.r) return;
+      const lg = lightCtx.createRadialGradient(sx, sy, 8, sx, sy, l.r);
+      lg.addColorStop(0, `rgba(0,0,0,${l.strength})`);
+      lg.addColorStop(0.6, `rgba(0,0,0,${(l.strength * 0.45).toFixed(2)})`);
+      lg.addColorStop(1, 'rgba(0,0,0,0)');
+      lightCtx.fillStyle = lg;
+      lightCtx.beginPath();
+      lightCtx.arc(sx, sy, l.r, 0, Math.PI * 2);
+      lightCtx.fill();
+    });
+
+    // Hunter red aura cuts through darkness slightly so you can spot the crimson glow!
+    if (hunter) {
+      const hx = hunter.x - state.camX;
+      const hy = hunter.y - state.camY - 10;
+      const hg = lightCtx.createRadialGradient(hx, hy, 8, hx, hy, 115);
+      hg.addColorStop(0, 'rgba(0,0,0,0.75)');
+      hg.addColorStop(1, 'rgba(0,0,0,0)');
+      lightCtx.fillStyle = hg;
+      lightCtx.beginPath();
+      lightCtx.arc(hx, hy, 115, 0, Math.PI * 2);
+      lightCtx.fill();
+    }
+
+    // Composite darkness layer onto main canvas
+    ctx.drawImage(lightCanvas, 0, 0);
+
+    // 3. Additive color bloom for lit generators, lamps & hunter red aura
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    activeLights.forEach((l) => {
+      const sx = l.x - state.camX;
+      const sy = l.y - state.camY;
+      if (sx < -l.r || sx > VIEW_W + l.r || sy < -l.r || sy > VIEW_H + l.r) return;
+      const bloom = ctx.createRadialGradient(sx, sy, 4, sx, sy, l.r * 0.72);
+      bloom.addColorStop(0, l.color + '38');
+      bloom.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = bloom;
+      ctx.beginPath();
+      ctx.arc(sx, sy, l.r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    if (hunter) {
+      const hx = hunter.x - state.camX;
+      const hy = hunter.y - state.camY - 12;
+      const hb = ctx.createRadialGradient(hx, hy, 6, hx, hy, 92);
+      hb.addColorStop(0, 'rgba(255, 35, 35, 0.32)');
+      hb.addColorStop(1, 'rgba(255, 0, 0, 0)');
+      ctx.fillStyle = hb;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 92, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   function drawWorld(ctx) {
     const me = getMyEntity();
     if (!me || !state.mapData) return;
+    const hunter = getHunterEntity();
 
     const ww = getWorldW();
     const wh = getWorldH();
@@ -1036,7 +1643,7 @@
     ctx.save();
     ctx.translate(-Math.round(state.camX), -Math.round(state.camY));
 
-    // 1. Base 64-Bit Pixel Art Map Image
+    // 1. Baked 64-Bit Pixel Art Floor & Perimeter Canvas
     if (state.mapImage) {
       ctx.drawImage(state.mapImage, 0, 0, ww, wh);
     } else {
@@ -1044,28 +1651,17 @@
       ctx.fillRect(0, 0, ww, wh);
     }
 
-    // 2. Exit Gate Lighting & Switch Overlays (Red locked -> Amber opening -> Green open)
+    // 2. Exit Gates (exact visuals)
     getExits().forEach((g) => {
       const isActive = state.activeExitId === g.id;
       const isOpen = isActive && state.exitOpen;
-      const pulse = 0.22 + Math.sin(state.tick / 10) * 0.1;
       const gx = g.x + g.w / 2;
       const gy = g.y + g.h / 2;
 
-      const lightColor = isOpen
-        ? `rgba(77, 255, 136, ${pulse + 0.18})`
-        : (isActive ? `rgba(255, 214, 90, ${pulse + 0.12})` : `rgba(234, 82, 82, ${pulse * 0.7})`);
-
-      const grad = ctx.createRadialGradient(gx, gy, 10, gx, gy, 110);
-      grad.addColorStop(0, lightColor);
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(gx, gy, 110, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = isOpen ? '#4DFF88' : (isActive ? '#FFD65A' : 'rgba(234,82,82,0.55)');
-      ctx.lineWidth = isActive ? 3 : 1.5;
+      ctx.fillStyle = isOpen ? '#123a24' : '#241a1d';
+      ctx.fillRect(g.x, g.y, g.w, g.h);
+      ctx.strokeStyle = isOpen ? '#4DFF88' : (isActive ? '#FFD65A' : '#EA5252');
+      ctx.lineWidth = isActive ? 3 : 2;
       ctx.strokeRect(g.x, g.y, g.w, g.h);
 
       ctx.font = 'bold 11px "DM Mono", monospace';
@@ -1090,13 +1686,22 @@
       ctx.fillRect(Math.round(m.x - 2), Math.round(m.y + 2), 7, 2);
     });
 
-    // 4. Y-SORTED RENDERING (Characters + Generators sorted by foot Y coordinate!)
+    // 4. Hunter Red Aura & 30-Degree Frontal Vision Cone (on floor below sprites)
+    if (hunter) {
+      drawHunterVisionAndAura(ctx, hunter, state.tick);
+    }
+
+    // 5. TRUE Y-SORTED RENDERING (Obstacles + Generators + Living & Dying Characters!)
     const drawables = [];
+    getObstacles().forEach((o) => {
+      const sortY = o.type === 'circle' ? (o.y + (o.r || 24) * 0.4) : (o.y + o.h);
+      drawables.push({ y: sortY, draw: () => drawObstacle64(ctx, o, state.tick) });
+    });
     state.generators.forEach((g) => {
-      drawables.push({ y: g.y, draw: () => drawGeneratorOverlay(ctx, g, state.tick) });
+      drawables.push({ y: g.y + 12, draw: () => drawGenerator64(ctx, g, state.tick) });
     });
     Object.values(state.players).forEach((p) => {
-      if (!p.escaped && p.hp > 0) {
+      if (!p.escaped) {
         drawables.push({ y: p.y, draw: () => drawSpriteCharacter(ctx, p, state.tick) });
       }
     });
@@ -1106,7 +1711,7 @@
     drawables.sort((a, b) => a.y - b.y);
     drawables.forEach((d) => d.draw());
 
-    // 5. Thrown Projectiles & Sparks & Floating Feedback
+    // 6. Thrown Projectiles & Electrical Sparks & Floating Feedback
     state.projectiles.forEach((p) => {
       ctx.fillStyle = '#FFD65A';
       ctx.fillRect(Math.round(p.x - 6), Math.round(p.y - 6), 12, 12);
@@ -1130,7 +1735,7 @@
       ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
     });
 
-    // 6. Drifting Soft Fog Layer (wood_maze & haunted_forest)
+    // 7. Drifting Soft Fog Layer (wood_maze & haunted_forest)
     if (state.mapData.fog) {
       state.fogClouds.forEach((f) => {
         const fg = ctx.createRadialGradient(f.x, f.y, 10, f.x, f.y, f.r);
@@ -1145,15 +1750,8 @@
 
     ctx.restore();
 
-    // 7. 64-Bit Dark Survival Atmosphere Vignette Centered on Player
-    const pxScreen = Math.round(me.x - state.camX);
-    const pyScreen = Math.round(me.y - state.camY);
-    const darkAlpha = state.mapData.ambientDarkness || 0.44;
-    const vig = ctx.createRadialGradient(pxScreen, pyScreen - 14, 115, pxScreen, pyScreen - 14, 460);
-    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vig.addColorStop(1, `rgba(4, 6, 12, ${darkAlpha})`);
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    // 8. Dynamic Lighting & Proximity Darkness Layer
+    drawDynamicLighting(ctx, me, hunter);
 
     // Terror Radius Crimson Heartbeat Vignette
     const layer = chaseAudio.activeLayer;
@@ -1228,7 +1826,6 @@
     ctx.fillStyle = '#5CE1E6';
     ctx.fillRect(mx + (me.x / ww) * mw - 2, my + (me.y / wh) * mh - 2, 5, 5);
 
-    const hunter = getHunterEntity();
     if (hunter && (state.myRole === 'hunter' || Math.hypot(hunter.x - me.x, hunter.y - me.y) < 380)) {
       ctx.fillStyle = '#EA5252';
       ctx.fillRect(mx + (hunter.x / ww) * mw - 2, my + (hunter.y / wh) * mh - 2, 5, 5);
@@ -1301,6 +1898,7 @@
       y: Math.round(me.y),
       dir: me.dir,
       facing: me.facing,
+      lookAngle: Math.round((me.lookAngle || 0) * 100) / 100,
       anim: me.anim,
       hp: me.hp,
       escaped: me.escaped,
@@ -1314,6 +1912,7 @@
         y: Math.round(state.aiHunter.y),
         dir: state.aiHunter.dir,
         facing: state.aiHunter.facing,
+        lookAngle: Math.round((state.aiHunter.lookAngle || 0) * 100) / 100,
         anim: state.aiHunter.anim,
         attackTimer: state.aiHunter.attackTimer,
         throwTimer: state.aiHunter.throwTimer
@@ -1422,6 +2021,7 @@
         ent.y = payload.y;
         ent.dir = payload.dir || ent.dir;
         ent.facing = payload.facing;
+        if (typeof payload.lookAngle === 'number') ent.lookAngle = payload.lookAngle;
         ent.anim = payload.anim;
         ent.hp = payload.hp;
         ent.escaped = payload.escaped;

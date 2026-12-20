@@ -1,12 +1,12 @@
 /* =========================================================
    CHARACTER REGISTRY — 64-BIT SURVIVAL HORROR ROSTER
-   4 Survivors + 3 Infected Hunters + No-Repeat Random Assignment
+   4 Survivors (base + repair + extra: run_back/run_front/death)
+   + 3 Infected Hunters + No-Repeat Random Assignment
    + Subtle Tint Fallback for Extra Players/Bots
 ========================================================= */
 'use strict';
 
 window.EsquivaCharacterRegistry = (() => {
-  /** @type {Array<{id:string, name:string, role:'survivor'|'hunter', sheetUrl:string, atlasUrl:string, hitboxRadius:number, speedModifier:number, visualHeight:number, defaultFacing:'right'|'left'}>} */
   const CHARACTERS = [
     // === 4 SURVIVORS ===
     {
@@ -15,6 +15,10 @@ window.EsquivaCharacterRegistry = (() => {
       role: 'survivor',
       sheetUrl: '../assets/sprites/survivors/hooded_shadow.png',
       atlasUrl: '../assets/sprites/survivors/hooded_shadow.atlas.json',
+      repairSheetUrl: '../assets/sprites/survivors/hooded_shadow_repair.png',
+      repairAtlasUrl: '../assets/sprites/survivors/hooded_shadow_repair.atlas.json',
+      extraSheetUrl: '../assets/sprites/survivors/hooded_shadow_extra.png',
+      extraAtlasUrl: '../assets/sprites/survivors/hooded_shadow_extra.atlas.json',
       hitboxRadius: 13,
       speedModifier: 1.0,
       visualHeight: 54,
@@ -26,6 +30,10 @@ window.EsquivaCharacterRegistry = (() => {
       role: 'survivor',
       sheetUrl: '../assets/sprites/survivors/cat_mech.png',
       atlasUrl: '../assets/sprites/survivors/cat_mech.atlas.json',
+      repairSheetUrl: '../assets/sprites/survivors/cat_mech_repair.png',
+      repairAtlasUrl: '../assets/sprites/survivors/cat_mech_repair.atlas.json',
+      extraSheetUrl: '../assets/sprites/survivors/cat_mech_extra.png',
+      extraAtlasUrl: '../assets/sprites/survivors/cat_mech_extra.atlas.json',
       hitboxRadius: 14,
       speedModifier: 0.98,
       visualHeight: 60,
@@ -37,6 +45,10 @@ window.EsquivaCharacterRegistry = (() => {
       role: 'survivor',
       sheetUrl: '../assets/sprites/survivors/fur_jacket.png',
       atlasUrl: '../assets/sprites/survivors/fur_jacket.atlas.json',
+      repairSheetUrl: '../assets/sprites/survivors/fur_jacket_repair.png',
+      repairAtlasUrl: '../assets/sprites/survivors/fur_jacket_repair.atlas.json',
+      extraSheetUrl: '../assets/sprites/survivors/fur_jacket_extra.png',
+      extraAtlasUrl: '../assets/sprites/survivors/fur_jacket_extra.atlas.json',
       hitboxRadius: 13,
       speedModifier: 1.02,
       visualHeight: 56,
@@ -48,6 +60,10 @@ window.EsquivaCharacterRegistry = (() => {
       role: 'survivor',
       sheetUrl: '../assets/sprites/survivors/sky_cap.png',
       atlasUrl: '../assets/sprites/survivors/sky_cap.atlas.json',
+      repairSheetUrl: '../assets/sprites/survivors/sky_cap_repair.png',
+      repairAtlasUrl: '../assets/sprites/survivors/sky_cap_repair.atlas.json',
+      extraSheetUrl: '../assets/sprites/survivors/sky_cap_extra.png',
+      extraAtlasUrl: '../assets/sprites/survivors/sky_cap_extra.atlas.json',
       hitboxRadius: 13,
       speedModifier: 1.01,
       visualHeight: 56,
@@ -112,12 +128,6 @@ window.EsquivaCharacterRegistry = (() => {
     return copy;
   }
 
-  /**
-   * Assigns random non-repeating characterIds for a match roster:
-   * - 1 hunter chosen from the 3 infected hunters
-   * - up to 4 survivors chosen without repeat from the 4 base survivors
-   * - extra players/bots reuse a base survivor with a subtle tint filter
-   */
   function assignMatchCharacters(playersList, useAIHunter) {
     const survPool = shuffle(getByRole('survivor'));
     const huntPool = shuffle(getByRole('hunter'));
@@ -154,23 +164,38 @@ window.EsquivaCharacterRegistry = (() => {
     });
   }
 
+  async function loadJson(url) {
+    try {
+      const res = await fetch(url);
+      return res.ok ? await res.json() : null;
+    } catch {
+      return null;
+    }
+  }
+
   async function preloadAll(onProgress) {
+    const tasks = [];
+    CHARACTERS.forEach((c) => {
+      tasks.push({ key: c.id, imgUrl: c.sheetUrl, atlasUrl: c.atlasUrl });
+      if (c.repairSheetUrl && c.repairAtlasUrl) {
+        tasks.push({ key: `${c.id}_repair`, imgUrl: c.repairSheetUrl, atlasUrl: c.repairAtlasUrl });
+      }
+      if (c.extraSheetUrl && c.extraAtlasUrl) {
+        tasks.push({ key: `${c.id}_extra`, imgUrl: c.extraSheetUrl, atlasUrl: c.extraAtlasUrl });
+      }
+    });
+
     let done = 0;
-    const total = CHARACTERS.length;
+    const total = tasks.length;
     await Promise.all(
-      CHARACTERS.map(async (c) => {
-        if (!loadedSheets.has(c.id)) {
-          const img = await loadImage(c.sheetUrl);
-          if (img) loadedSheets.set(c.id, img);
+      tasks.map(async (t) => {
+        if (!loadedSheets.has(t.key)) {
+          const img = await loadImage(t.imgUrl);
+          if (img) loadedSheets.set(t.key, img);
         }
-        if (!loadedAtlases.has(c.id)) {
-          try {
-            const res = await fetch(c.atlasUrl);
-            if (res.ok) {
-              const json = await res.json();
-              loadedAtlases.set(c.id, json);
-            }
-          } catch { /* fallback handled in renderer */ }
+        if (!loadedAtlases.has(t.key)) {
+          const json = await loadJson(t.atlasUrl);
+          if (json) loadedAtlases.set(t.key, json);
         }
         done += 1;
         if (onProgress) onProgress(done, total);
@@ -182,7 +207,11 @@ window.EsquivaCharacterRegistry = (() => {
     return {
       def: getById(characterId),
       image: loadedSheets.get(characterId) || null,
-      atlas: loadedAtlases.get(characterId) || null
+      atlas: loadedAtlases.get(characterId) || null,
+      repairImage: loadedSheets.get(`${characterId}_repair`) || null,
+      repairAtlas: loadedAtlases.get(`${characterId}_repair`) || null,
+      extraImage: loadedSheets.get(`${characterId}_extra`) || null,
+      extraAtlas: loadedAtlases.get(`${characterId}_extra`) || null
     };
   }
 

@@ -158,7 +158,7 @@ public class SpriteProcessorV2 {
                             }
                         }
                     }
-                    if (maxY - minY >= 60) {
+                    if (maxY - minY >= 40) {
                         rowFrames.Add(new Box { x = x0, y = minY, w = (x1 - x0 + 1), h = (maxY - minY + 1) });
                     }
                 }
@@ -174,13 +174,21 @@ public class SpriteProcessorV2 {
 Add-Type -TypeDefinition $csCode -ReferencedAssemblies System.Drawing
 
 $sheets = @(
-    @{ path = "assets/sprites/survivors/hooded_shadow.jpg"; layout = "4row";     grid = @(6, 6, 6, 6) },
-    @{ path = "assets/sprites/survivors/fur_jacket.jpg";    layout = "4row";     grid = @(6, 6, 6, 8) },
-    @{ path = "assets/sprites/survivors/cat_mech.jpg";      layout = "cat_mech"; grid = @(4, 6) },
-    @{ path = "assets/sprites/survivors/sky_cap.jpg";       layout = "sky_cap";  grid = @(6, 6, 6) },
-    @{ path = "assets/sprites/hunters/plague_doctor.jpg";   layout = "4row";     grid = @(6, 6, 6, 6) },
-    @{ path = "assets/sprites/hunters/flame_fiend.jpg";     layout = "4row";     grid = @(6, 6, 6, 6) },
-    @{ path = "assets/sprites/hunters/crt_stalker.jpg";     layout = "4row";     grid = @(6, 6, 6, 6) }
+    @{ path = "assets/sprites/survivors/hooded_shadow.jpg";        layout = "4row";       grid = @(6, 6, 6, 6) },
+    @{ path = "assets/sprites/survivors/hooded_shadow_repair.jpg"; layout = "repair1row"; grid = @(6) },
+    @{ path = "assets/sprites/survivors/hooded_shadow_extra.jpg";  layout = "extra3row";  grid = @(6, 6, 6) },
+    @{ path = "assets/sprites/survivors/fur_jacket.jpg";           layout = "4row";       grid = @(6, 6, 6, 8) },
+    @{ path = "assets/sprites/survivors/fur_jacket_repair.jpg";    layout = "repair1row"; grid = @(6) },
+    @{ path = "assets/sprites/survivors/fur_jacket_extra.jpg";     layout = "extra3row";  grid = @(6, 6, 6) },
+    @{ path = "assets/sprites/survivors/cat_mech.jpg";             layout = "cat_mech";   grid = @(4, 6) },
+    @{ path = "assets/sprites/survivors/cat_mech_repair.jpg";      layout = "repair1row"; grid = @(6) },
+    @{ path = "assets/sprites/survivors/cat_mech_extra.jpg";       layout = "extra3row";  grid = @(6, 6, 6) },
+    @{ path = "assets/sprites/survivors/sky_cap.jpg";              layout = "sky_cap";    grid = @(6, 6, 6) },
+    @{ path = "assets/sprites/survivors/sky_cap_repair.jpg";       layout = "repair1row"; grid = @(6) },
+    @{ path = "assets/sprites/survivors/sky_cap_extra.jpg";        layout = "extra3row";  grid = @(6, 6, 6) },
+    @{ path = "assets/sprites/hunters/plague_doctor.jpg";          layout = "4row";       grid = @(6, 6, 6, 6) },
+    @{ path = "assets/sprites/hunters/flame_fiend.jpg";            layout = "4row";       grid = @(6, 6, 6, 6) },
+    @{ path = "assets/sprites/hunters/crt_stalker.jpg";            layout = "4row";       grid = @(6, 6, 6, 6) }
 )
 
 foreach ($s in $sheets) {
@@ -217,6 +225,12 @@ foreach ($s in $sheets) {
         $anims["idle_back"]  = @(@{ x = $r0[3].x; y = $r0[3].y; w = $r0[3].w; h = $r0[3].h })
         $anims["run_side"]   = & $toArr $rows[1]
         $anims["run_front"]  = & $toArr $rows[2]
+    } elseif ($s.layout -eq "repair1row") {
+        $anims["repair"]     = & $toArr $rows[0]
+    } elseif ($s.layout -eq "extra3row") {
+        $anims["run_back"]   = & $toArr $rows[0]
+        $anims["run_front"]  = & $toArr $rows[1]
+        $anims["death"]      = & $toArr $rows[2]
     }
 
     $atlasObj = @{
@@ -226,6 +240,7 @@ foreach ($s in $sheets) {
         sheetHeight = 1125
         animations = $anims
     }
-    $atlasObj | ConvertTo-Json -Depth 6 | Set-Content -Path $outAtlas -Encoding UTF8
+    $jsonOut = $atlasObj | ConvertTo-Json -Depth 6
+    [System.IO.File]::WriteAllText($outAtlas, $jsonOut, [System.Text.UTF8Encoding]::new($false))
 }
-Write-Output "ALL 7 SPRITE ATLASES GENERATED CLEANLY."
+Write-Output "ALL 15 SPRITE ATLASES GENERATED CLEANLY."

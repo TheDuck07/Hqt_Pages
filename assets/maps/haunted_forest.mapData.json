@@ -1,59 +1,77 @@
 {
   "id": "haunted_forest",
-  "name": "BOSQUE MALDITO",
-  "imageUrl": "../assets/maps/haunted_forest.jpg",
+  "theme": "haunted_forest",
+  "name": "BOSQUE NOCTURNO",
   "width": 2000,
   "height": 1125,
   "gensNeeded": 5,
   "fog": true,
-  "ambientDarkness": 0.45,
-  "bounds": { "left": 95, "top": 145, "right": 1905, "bottom": 975 },
+  "ambientDarkness": 0.76,
+  "bounds": { "left": 90, "top": 95, "right": 1910, "bottom": 1030 },
+  "rooms": [],
   "exits": [
-    { "id": "norte", "name": "SALIDA NORTE", "x": 925, "y": 60, "w": 150, "h": 85, "switchX": 1000, "switchY": 168 },
-    { "id": "sur", "name": "SALIDA SUR", "x": 925, "y": 980, "w": 150, "h": 85, "switchX": 1000, "switchY": 952 }
+    { "id": "norte", "name": "SALIDA NORTE", "x": 910, "y": 36, "w": 180, "h": 62, "switchX": 1000, "switchY": 135 },
+    { "id": "sur", "name": "SALIDA SUR", "x": 910, "y": 1028, "w": 180, "h": 62, "switchX": 1000, "switchY": 990 }
   ],
   "generators": [
-    { "id": 0, "room": "NOROESTE", "x": 332, "y": 268 },
-    { "id": 1, "room": "NORESTE", "x": 1662, "y": 268 },
-    { "id": 2, "room": "CENTRO", "x": 1135, "y": 518 },
-    { "id": 3, "room": "SUROESTE", "x": 325, "y": 868 },
-    { "id": 4, "room": "SURESTE", "x": 1672, "y": 868 }
+    { "id": 0, "room": "CLARO NOROESTE", "x": 310, "y": 240 },
+    { "id": 1, "room": "CLARO NORESTE", "x": 1690, "y": 240 },
+    { "id": 2, "room": "CLARO CENTRAL", "x": 1000, "y": 562 },
+    { "id": 3, "room": "CLARO SUROESTE", "x": 310, "y": 885 },
+    { "id": 4, "room": "CLARO SURESTE", "x": 1690, "y": 885 }
+  ],
+  "lights": [
+    { "x": 1000, "y": 165, "radius": 185, "color": "#FF9E64", "flicker": 0.14 },
+    { "x": 1000, "y": 955, "radius": 185, "color": "#FF9E64", "flicker": 0.14 },
+    { "x": 1000, "y": 562, "radius": 190, "color": "#8CE6FF", "flicker": 0.12 },
+    { "x": 310, "y": 240, "radius": 160, "color": "#FFD17A", "flicker": 0.18 },
+    { "x": 1690, "y": 240, "radius": 160, "color": "#FFD17A", "flicker": 0.18 },
+    { "x": 310, "y": 885, "radius": 160, "color": "#FFD17A", "flicker": 0.18 },
+    { "x": 1690, "y": 885, "radius": 160, "color": "#FFD17A", "flicker": 0.18 }
+  ],
+  "sparkNodes": [
+    { "x": 310, "y": 240 },
+    { "x": 1690, "y": 240 },
+    { "x": 1000, "y": 562 },
+    { "x": 310, "y": 885 },
+    { "x": 1690, "y": 885 }
   ],
   "spawnPoints": {
     "survivors": [
-      { "x": 920, "y": 885 },
-      { "x": 1080, "y": 885 },
-      { "x": 1000, "y": 820 },
-      { "x": 640, "y": 600 }
+      { "x": 930, "y": 910 },
+      { "x": 1070, "y": 910 },
+      { "x": 1000, "y": 845 },
+      { "x": 560, "y": 562 }
     ],
     "hunter": { "x": 1000, "y": 225 }
   },
   "obstacles": [
-    { "type": "rect", "x": 45, "y": 515, "w": 185, "h": 100, "label": "Ruina Oeste" },
-    { "type": "rect", "x": 1775, "y": 485, "w": 190, "h": 110, "label": "Cabaña Este" },
-    { "type": "circle", "x": 472, "y": 452, "r": 26, "label": "Pino NO" },
-    { "type": "circle", "x": 850, "y": 428, "r": 28, "label": "Pino Centro-N" },
-    { "type": "circle", "x": 1196, "y": 396, "r": 26, "label": "Pino NE-1" },
-    { "type": "circle", "x": 1286, "y": 420, "r": 24, "label": "Pino NE-2" },
-    { "type": "circle", "x": 1502, "y": 422, "r": 26, "label": "Pino Este" },
-    { "type": "circle", "x": 470, "y": 690, "r": 26, "label": "Pino SO-1" },
-    { "type": "circle", "x": 540, "y": 745, "r": 26, "label": "Pino SO-2" },
-    { "type": "circle", "x": 882, "y": 692, "r": 26, "label": "Pino Centro-S" },
-    { "type": "circle", "x": 1272, "y": 742, "r": 26, "label": "Pino SE-1" },
-    { "type": "circle", "x": 1435, "y": 722, "r": 26, "label": "Pino SE-2" }
+    { "type": "rect", "style": "cabin", "x": 135, "y": 490, "w": 165, "h": 130, "label": "Ruina Oeste" },
+    { "type": "rect", "style": "cabin", "x": 1700, "y": 490, "w": 165, "h": 130, "label": "Cabaña Este" },
+    { "type": "circle", "style": "tree", "x": 540, "y": 380, "r": 30, "label": "Pino NO" },
+    { "type": "circle", "style": "tree", "x": 830, "y": 380, "r": 30, "label": "Pino CN-O" },
+    { "type": "circle", "style": "tree", "x": 1170, "y": 380, "r": 30, "label": "Pino CN-E" },
+    { "type": "circle", "style": "tree", "x": 1460, "y": 380, "r": 30, "label": "Pino NE" },
+    { "type": "circle", "style": "tree", "x": 540, "y": 745, "r": 30, "label": "Pino SO" },
+    { "type": "circle", "style": "tree", "x": 830, "y": 745, "r": 30, "label": "Pino CS-O" },
+    { "type": "circle", "style": "tree", "x": 1170, "y": 745, "r": 30, "label": "Pino CS-E" },
+    { "type": "circle", "style": "tree", "x": 1460, "y": 745, "r": 30, "label": "Pino SE" },
+    { "type": "circle", "style": "rock", "x": 685, "y": 562, "r": 26, "label": "Roca Oeste" },
+    { "type": "circle", "style": "rock", "x": 1315, "y": 562, "r": 26, "label": "Roca Este" }
   ],
   "navNodes": [
-    { "x": 1000, "y": 215, "adj": [1, 2] },
-    { "x": 480, "y": 250, "adj": [0, 3, 5] },
-    { "x": 1380, "y": 270, "adj": [0, 4, 6] },
-    { "x": 310, "y": 495, "adj": [1, 5, 7] },
-    { "x": 1650, "y": 440, "adj": [2, 6, 8] },
-    { "x": 690, "y": 545, "adj": [1, 3, 6, 9] },
-    { "x": 1340, "y": 545, "adj": [2, 4, 5, 10] },
-    { "x": 320, "y": 720, "adj": [3, 9] },
-    { "x": 1650, "y": 720, "adj": [4, 10] },
-    { "x": 700, "y": 860, "adj": [5, 7, 11] },
-    { "x": 1340, "y": 860, "adj": [6, 8, 11] },
-    { "x": 1000, "y": 890, "adj": [9, 10] }
+    { "x": 1000, "y": 215, "adj": [1, 2, 5] },
+    { "x": 685, "y": 240, "adj": [0, 6] },
+    { "x": 1315, "y": 240, "adj": [0, 7] },
+    { "x": 380, "y": 465, "adj": [6, 8] },
+    { "x": 1620, "y": 465, "adj": [7, 9] },
+    { "x": 1000, "y": 465, "adj": [0, 6, 7] },
+    { "x": 685, "y": 465, "adj": [1, 3, 5] },
+    { "x": 1315, "y": 465, "adj": [2, 4, 5] },
+    { "x": 380, "y": 710, "adj": [3, 10] },
+    { "x": 1620, "y": 710, "adj": [4, 11] },
+    { "x": 685, "y": 885, "adj": [8, 12] },
+    { "x": 1315, "y": 885, "adj": [9, 12] },
+    { "x": 1000, "y": 885, "adj": [10, 11] }
   ]
 }
