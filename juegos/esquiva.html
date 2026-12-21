@@ -331,6 +331,33 @@
       z-index: 1;
     }
 
+    /* Spectator Bar (when escaped or eliminated while teammates are still alive) */
+    .spectator-bar {
+      position: absolute;
+      bottom: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      background: rgba(6, 8, 16, 0.92);
+      border: 2px solid #5CE1E6;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .spectator-bar[hidden] { display: none !important; }
+    .spectator-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      color: #f8fafc;
+      letter-spacing: 0.05em;
+    }
+    .spectator-label strong { color: #FFD65A; }
+
     /* 100% FULL-SCREEN GAMEPLAY VIEWPORT */
     .dbd-game-wrap {
       position: fixed;
@@ -696,6 +723,13 @@
         <button type="button" class="dbd-action-btn is-red" id="btn-back-lobby">MENÚ</button>
       </div>
 
+      <!-- Spectator Mode Overlay Bar -->
+      <div class="spectator-bar" id="spectator-bar" hidden>
+        <button type="button" class="dbd-action-btn" id="btn-spec-prev" style="padding:6px 10px; font-size:0.55rem;">◄ ANT</button>
+        <span class="spectator-label" id="spectator-label">👁️ ESPECTANDO A: <strong>JUGADOR</strong></span>
+        <button type="button" class="dbd-action-btn" id="btn-spec-next" style="padding:6px 10px; font-size:0.55rem;">SIG ►</button>
+      </div>
+
       <!-- Among Us Style Wire Puzzle Modal -->
       <div class="wire-modal" id="wire-puzzle-modal" hidden>
         <div class="wire-panel">
@@ -721,6 +755,6 @@
   <script src="../supabase-config.js?v=27"></script>
   <script src="./game-shell.js?v=35"></script>
   <script src="./characterRegistry.js?v=34"></script>
-  <script src="./esquiva-dbd.js?v=35"></script>
+  <script src="./esquiva-dbd.js?v=36"></script>
 </body>
 </html>

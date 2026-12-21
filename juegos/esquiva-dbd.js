@@ -363,6 +363,8 @@
     generators: [],
     doors: [],
     wirePuzzleDoor: null,
+    spectating: false,
+    spectateIdx: 0,
     staticTimer: 0,
     staticCooldown: 560,
     activeExitId: null,
@@ -407,6 +409,28 @@
   }
   function getAliveSurvivors() {
     return Object.values(state.players).filter((p) => p.role === 'survivor' && p.hp > 0 && !p.escaped);
+  }
+  function getViewTarget() {
+    const me = getMyEntity();
+    if (!state.spectating) return me;
+    const alive = getAliveSurvivors();
+    if (!alive.length) return me;
+    return alive[((state.spectateIdx % alive.length) + alive.length) % alive.length];
+  }
+  function updateSpectatorUI() {
+    const bar = document.getElementById('spectator-bar');
+    const lbl = document.getElementById('spectator-label');
+    if (!bar || !lbl) return;
+    if (!state.spectating) {
+      bar.hidden = true;
+      return;
+    }
+    const me = getMyEntity();
+    const target = getViewTarget();
+    const aliveCount = getAliveSurvivors().length;
+    bar.hidden = false;
+    const myTag = me && me.escaped ? '✅ ESCAPASTE' : '💀 ELIMINADO';
+    lbl.innerHTML = `${myTag} · 👁️ ESPECTANDO A: <strong>${target ? target.name.toUpperCase() : '---'}</strong> (${aliveCount} VIVOS)`;
   }
   function getCompletedGenCount() {
     return state.generators.filter((g) => g.done).length;
@@ -757,6 +781,9 @@
     state.screen = 'playing';
     state.mode = mode;
     state.tick = 0;
+    state.spectating = false;
+    state.spectateIdx = 0;
+    updateSpectatorUI();
     state.introTimer = state.introMax;
     state.staticTimer = 0;
     state.staticCooldown = 540 + Math.floor(Math.random() * 240);
@@ -830,6 +857,8 @@
 
   function returnToLobby() {
     closeWirePuzzle();
+    state.spectating = false;
+    updateSpectatorUI();
     chaseAudio.stop();
     state.screen = 'lobby';
     state.matchOver = true;
@@ -1393,8 +1422,21 @@
     const aliveCount = allSurvs.filter((p) => p.hp > 0 && !p.escaped).length;
 
     if (me.role === 'survivor') {
-      if (me.escaped) finishMatch(true);
-      else if (me.hp <= 0 && (me.deathTick || 0) >= 78) finishMatch(false);
+      const doneForMe = me.escaped || (me.hp <= 0 && (me.deathTick || 0) >= 78);
+      if (doneForMe) {
+        if (aliveCount > 0) {
+          if (!state.spectating) {
+            state.spectating = true;
+            state.spectateIdx = 0;
+            closeWirePuzzle();
+          }
+          updateSpectatorUI();
+        } else {
+          state.spectating = false;
+          updateSpectatorUI();
+          finishMatch(me.escaped);
+        }
+      }
     } else if (me.role === 'hunter' && aliveCount === 0) {
       finishMatch(escapedCount === 0);
     }
@@ -1987,12 +2029,13 @@
   function drawWorld(ctx) {
     const me = getMyEntity();
     if (!me || !state.mapData) return;
+    const viewEnt = getViewTarget() || me;
     const hunter = getHunterEntity();
 
     const ww = getWorldW();
     const wh = getWorldH();
-    const targetCamX = Math.max(0, Math.min(ww - VIEW_W, me.x - VIEW_W / 2));
-    const targetCamY = Math.max(0, Math.min(wh - VIEW_H, me.y - VIEW_H / 2));
+    const targetCamX = Math.max(0, Math.min(ww - VIEW_W, viewEnt.x - VIEW_W / 2));
+    const targetCamY = Math.max(0, Math.min(wh - VIEW_H, viewEnt.y - VIEW_H / 2));
 
     if (state.introTimer > 0) {
       // Atmospheric intro pan from map center / hunter zone smoothly gliding to the player
@@ -2146,7 +2189,7 @@
     ctx.restore();
 
     // 8. Dynamic Lighting & Proximity Darkness Layer
-    drawDynamicLighting(ctx, me, hunter);
+    drawDynamicLighting(ctx, viewEnt, hunter);
 
     // 8b. Haunted Forest Full-Screen VHS Static Glitch Overlay
     if (state.activeMapId === 'haunted_forest' && state.staticTimer > 0) {
@@ -2246,9 +2289,9 @@
     }
 
     ctx.fillStyle = '#5CE1E6';
-    ctx.fillRect(mx + (me.x / ww) * mw - 2, my + (me.y / wh) * mh - 2, 5, 5);
+    ctx.fillRect(mx + (viewEnt.x / ww) * mw - 2, my + (viewEnt.y / wh) * mh - 2, 5, 5);
 
-    if (hunter && (state.myRole === 'hunter' || Math.hypot(hunter.x - me.x, hunter.y - me.y) < 380)) {
+    if (hunter && (state.myRole === 'hunter' || Math.hypot(hunter.x - viewEnt.x, hunter.y - viewEnt.y) < 380)) {
       ctx.fillStyle = '#EA5252';
       ctx.fillRect(mx + (hunter.x / ww) * mw - 2, my + (hunter.y / wh) * mh - 2, 5, 5);
     }
@@ -2349,14 +2392,15 @@
     document.getElementById('dbd-stamina-hud').textContent = `${Math.round(me.stamina)}%`;
 
     let refDist = 9999;
+    const refEnt = getViewTarget() || me;
     if (state.myRole === 'survivor' && hunter) {
-      refDist = Math.hypot(hunter.x - me.x, hunter.y - me.y);
+      refDist = Math.hypot(hunter.x - refEnt.x, hunter.y - refEnt.y);
     } else if (state.myRole === 'hunter') {
       getAliveSurvivors().forEach((s) => {
         refDist = Math.min(refDist, Math.hypot(s.x - me.x, s.y - me.y));
       });
     }
-    const isRepairing = state.myRole === 'survivor' && me.anim === 'repair';
+    const isRepairing = state.myRole === 'survivor' && refEnt.anim === 'repair';
     const isChasing = !!(hunter && (hunter.chaseMemory > 0 || hunter.anim === 'run'));
     chaseAudio.updateState({ dist: refDist, isRepairing, isChasing });
 
@@ -2673,6 +2717,10 @@
     document.getElementById('btn-back-lobby').addEventListener('click', returnToLobby);
     const btnWireClose = document.getElementById('btn-wire-close');
     if (btnWireClose) btnWireClose.addEventListener('click', closeWirePuzzle);
+    const btnSpecPrev = document.getElementById('btn-spec-prev');
+    const btnSpecNext = document.getElementById('btn-spec-next');
+    if (btnSpecPrev) btnSpecPrev.addEventListener('click', () => { state.spectateIdx -= 1; updateSpectatorUI(); });
+    if (btnSpecNext) btnSpecNext.addEventListener('click', () => { state.spectateIdx += 1; updateSpectatorUI(); });
 
     // Mobile Touch D-Pad + Action Buttons
     document.querySelectorAll('[data-dpad]').forEach((btn) => {
@@ -2715,6 +2763,11 @@
       if (!me) return;
       if (e.code === 'Escape' && state.wirePuzzleDoor) {
         closeWirePuzzle();
+        return;
+      }
+      if (state.spectating) {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') { state.spectateIdx -= 1; updateSpectatorUI(); }
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') { state.spectateIdx += 1; updateSpectatorUI(); }
         return;
       }
       if (e.code === 'Space') {
