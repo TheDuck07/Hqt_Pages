@@ -2486,7 +2486,7 @@
       const pres = ch.presenceState();
       const next = {};
       Object.entries(pres).forEach(([key, arr]) => {
-        if (arr && arr[0] && Object.keys(next).length < 5) {
+        if (arr && arr[0] && Object.keys(next).length < 6) {
           next[key] = arr[0];
         }
       });
