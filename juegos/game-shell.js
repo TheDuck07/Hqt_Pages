@@ -236,12 +236,14 @@ window.HQTGameShell = (() => {
 
   function normalizeGameReward(gameKey, rawScore, outcome) {
     const n = Math.max(0, Number(rawScore) || 0);
+    if (gameKey === 'adivina') {
+      return Math.max(0, Math.min(150, Math.round(n)));
+    }
     // Scale legacy high-number minigame scores into a balanced 10..100 pts range
     const scaleMax = gameKey === 'esquiva' ? 950
       : gameKey === 'rapidos' ? 750
         : gameKey === 'encuentra' ? 850
-          : gameKey === 'adivina' ? 500
-            : 100;
+          : 100;
     let scaled;
     if (n <= 0) {
       scaled = 10;
@@ -258,7 +260,9 @@ window.HQTGameShell = (() => {
   }
 
   async function saveScore(gameKey, score) {
-    const pts = Math.max(10, Math.min(100, Math.round(Number(score) || 10)));
+    const pts = gameKey === 'adivina'
+      ? Math.max(0, Math.min(150, Math.round(Number(score) || 0)))
+      : Math.max(10, Math.min(100, Math.round(Number(score) || 10)));
     const prevBest = getBestScore(gameKey);
     const isRecord = pts > prevBest;
 
