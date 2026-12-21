@@ -392,6 +392,47 @@
       cursor: pointer;
     }
     .fnf-btn-home:hover { border-color: #FFD65A; color: #FFD65A; }
+
+    /* 100% FC Fullscreen Video Wrapper */
+    .fnf-fc-video-wrap {
+      position: relative;
+      z-index: 3;
+      width: 100vw;
+      height: 100dvh;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .fnf-fc-video-wrap[hidden] { display: none !important; }
+    .fnf-fc-video-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+    .fnf-fc-skip-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 5;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.6rem;
+      padding: 10px 14px;
+      background: rgba(10, 10, 14, 0.78);
+      color: #FFD65A;
+      border: 2px solid #FFD65A;
+      cursor: pointer;
+    }
+    .fnf-fc-bonus-banner {
+      background: rgba(77, 255, 136, 0.14);
+      border: 2px solid #4DFF88;
+      color: #dcfce7;
+      padding: 10px 14px;
+      font-size: 0.76rem;
+      max-width: 720px;
+      width: 100%;
+    }
   </style>
 </head>
 <body>
@@ -459,10 +500,19 @@
         <p class="fnf-lose-phrase">esto nunca debio pasar...</p>
       </div>
 
+      <div class="fnf-fc-video-wrap" id="fnf-fc-video-wrap" hidden>
+        <video id="fnf-fc-video" playsinline preload="auto"></video>
+        <button type="button" class="fnf-fc-skip-btn" id="btn-fc-skip">SALTAR ⏭</button>
+      </div>
+
       <div class="fnf-win-view" id="fnf-win-view" hidden>
-        <div class="fnf-win-kicker">★ ESPECIAL 200 SUBS DE HQT · RECOMPENSA DESBLOQUEADA ★</div>
-        <h2 class="fnf-win-title">UNA HISTORIA LEGENDARIA</h2>
+        <div class="fnf-win-kicker" id="fnf-win-kicker">★ ESPECIAL 200 SUBS DE HQT · RECOMPENSA DESBLOQUEADA ★</div>
+        <h2 class="fnf-win-title" id="fnf-win-title">UNA HISTORIA LEGENDARIA</h2>
         <div class="fnf-win-stats" id="fnf-win-stats"></div>
+        <div class="fnf-fc-bonus-banner" id="fnf-fc-bonus-banner" hidden>
+          🎁 <strong>¡100% SIN FALLOS!</strong> Has desbloqueado 2 recompensas exclusivas en la <strong>Isla Navideña</strong>:
+          la vestidura 8-bit <strong>Casco + Armadura Trooper</strong> y el cuadro <strong>"Dibujos.."</strong>.
+        </div>
         <div class="fnf-reward-frame">
           <img id="fnf-reward-img" src="" alt="Fondo desbloqueado HQT" />
           <div class="fnf-reward-caption" id="fnf-reward-caption"></div>
@@ -478,6 +528,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js?v=40"></script>
   <script src="./game-shell.js?v=40"></script>
-  <script src="./fnf-engine.js?v=7"></script>
+  <script src="./fnf-engine.js?v=8"></script>
 </body>
 </html>

@@ -470,6 +470,21 @@
     </div>
   </div>
 
+  <!-- Secret 100% FNF FC Unlock Notification Modal -->
+  <div id="isla-fc-unlock-modal" class="mailbox-backdrop" hidden>
+    <div class="mailbox-card" style="max-width:520px; text-align:center; border-color:#FFD65A;">
+      <div class="mailbox-header" style="justify-content:center;">
+        <h2 class="mailbox-title" style="color:#FFD65A;">🏆 ¡RECOMPENSAS SECRETAS DESBLOQUEADAS!</h2>
+      </div>
+      <div class="mono-label" style="color:#4DFF88; font-size:0.74rem;">POR COMPLETAR UNBEATABLE AL 100% SIN FALLOS</div>
+      <div style="display:grid; gap:10px; text-align:left; font-family:'DM Mono',monospace; font-size:0.78rem; color:#e5e7eb; background:rgba(12,13,12,0.82); border:2px solid #FFD65A; border-radius:10px; padding:14px;">
+        <div><strong style="color:#FFD65A;">1. NUEVA VESTIDURA 8-BIT:</strong> <strong>★ Casco Trooper</strong> (Cabeza) y <strong>★ Armadura Trooper</strong> (Cuerpo) ya disponibles en <strong>PERSONAJE</strong>.</div>
+        <div><strong style="color:#FFD65A;">2. NUEVO MUEBLE EXCLUSIVO:</strong> Cuadro <strong>"Dibujos.."</strong> ya disponible en <strong>MI CASA → DECORAR → MUEBLES</strong>.</div>
+      </div>
+      <button type="button" class="px-btn" id="btn-close-fc-unlock" style="width:100%; padding:12px; font-size:0.74rem;">★ ¡GENIAL!</button>
+    </div>
+  </div>
+
   <!-- Character Customizer Modal -->
   <div id="customizer-modal" class="mailbox-backdrop" hidden>
     <div class="mailbox-card">
@@ -511,8 +526,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js?v=26"></script>
-  <script src="./game-shell.js?v=35"></script>
-  <script src="./isla-pixel.js?v=26"></script>
+  <script src="./game-shell.js?v=40"></script>
+  <script src="./isla-pixel.js?v=27"></script>
   <script>
     document.getElementById('btn-close-isla-tutorial')?.addEventListener('click', () => {
       const m = document.getElementById('isla-tutorial-modal');

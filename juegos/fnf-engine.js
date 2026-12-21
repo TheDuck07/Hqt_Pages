@@ -428,11 +428,134 @@
     }, 900);
   }
 
+  const FC_REWARD = {
+    file: `${ASSET_BASE}/rewards/fondo-hqt-fc-100.jpg`,
+    downloadName: 'HQT-100-Perfecto-Legendario.jpg',
+    label: 'RECOMPENSA 100% SIN FALLOS · PANTALLAS HQT',
+    video: `${ASSET_BASE}/rewards/frase.mp4`
+  };
+
+  async function savePerfectFCUnlock() {
+    try {
+      localStorage.setItem('hqt_fnf_fc_unlocked', '1');
+      // Clear noticed flag only if not previously unlocked so Isla shows the celebration modal!
+      if (!localStorage.getItem('hqt_fnf_fc_noticed')) {
+        localStorage.setItem('hqt_fnf_fc_pending_notice', '1');
+      }
+    } catch { /* ignore */ }
+
+    try {
+      const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+      if (!sb) return;
+      const { data: sess } = await sb.auth.getSession();
+      const user = sess && sess.session ? sess.session.user : null;
+      if (!user) return;
+      const { data: prof } = await sb.from('profiles').select('best_scores').eq('id', user.id).maybeSingle();
+      const nextBest = { ...((prof && prof.best_scores) || {}), fnf_fc: 1 };
+      await sb.from('profiles').update({ best_scores: nextBest }).eq('id', user.id);
+    } catch { /* ignore */ }
+  }
+
+  function wireDownloadButton(dlBtn, fileUrl, downloadName) {
+    if (!dlBtn) return;
+    dlBtn.href = fileUrl;
+    dlBtn.setAttribute('download', downloadName);
+    dlBtn.onclick = async (e) => {
+      e.preventDefault();
+      try {
+        const res = await fetch(fileUrl);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = downloadName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } catch {
+        window.open(fileUrl, '_blank');
+      }
+    };
+  }
+
+  function triggerPerfectFCSequence(acc, normalizedScore) {
+    const overlay = document.getElementById('fnf-ending-overlay');
+    const loseView = document.getElementById('fnf-lose-view');
+    const winView = document.getElementById('fnf-win-view');
+    const fcVidWrap = document.getElementById('fnf-fc-video-wrap');
+    const fcVid = document.getElementById('fnf-fc-video');
+    const skipBtn = document.getElementById('btn-fc-skip');
+    if (loseView) loseView.hidden = true;
+    if (winView) winView.hidden = true;
+
+    savePerfectFCUnlock();
+    if (window.HQTGameShell && typeof window.HQTGameShell.saveScore === 'function') {
+      window.HQTGameShell.saveScore('fnf', normalizedScore).catch(() => {});
+    }
+
+    if (overlay) {
+      overlay.classList.remove('is-calm-static');
+      overlay.hidden = false;
+      startStaticNoise();
+    }
+
+    let revealed = false;
+    const showFcRewardCard = () => {
+      if (revealed) return;
+      revealed = true;
+      if (fcVid) {
+        try { fcVid.pause(); } catch { /* ignore */ }
+      }
+      if (fcVidWrap) fcVidWrap.hidden = true;
+      if (overlay) overlay.classList.add('is-calm-static');
+
+      const kickerEl = document.getElementById('fnf-win-kicker');
+      const titleEl = document.getElementById('fnf-win-title');
+      const statsEl = document.getElementById('fnf-win-stats');
+      const bonusEl = document.getElementById('fnf-fc-bonus-banner');
+      const imgEl = document.getElementById('fnf-reward-img');
+      const capEl = document.getElementById('fnf-reward-caption');
+      const dlBtn = document.getElementById('btn-download-reward');
+
+      if (kickerEl) kickerEl.textContent = '★ 100% PERFECTO · 0 FALLOS · FULL COMBO ★';
+      if (titleEl) titleEl.textContent = '¡IMPOSIBLE COMPLETADO!';
+      if (statsEl) statsEl.textContent = `PRECISIÓN: ${acc}% · COMBO MÁX: ${state.maxCombo} · 0 MISSES · +${normalizedScore} PTS`;
+      if (bonusEl) bonusEl.hidden = false;
+      if (imgEl) imgEl.src = FC_REWARD.file;
+      if (capEl) capEl.textContent = FC_REWARD.label;
+      if (dlBtn) {
+        dlBtn.textContent = '⬇ DESCARGAR IMAGEN 100%';
+        wireDownloadButton(dlBtn, FC_REWARD.file, FC_REWARD.downloadName);
+      }
+      if (winView) winView.hidden = false;
+    };
+
+    if (fcVid && fcVidWrap) {
+      fcVidWrap.hidden = false;
+      fcVid.src = FC_REWARD.video;
+      fcVid.muted = !!(window.HQTGameShell && window.HQTGameShell.isMuted());
+      fcVid.currentTime = 0;
+      fcVid.onended = showFcRewardCard;
+      fcVid.onerror = showFcRewardCard;
+      if (skipBtn) skipBtn.onclick = showFcRewardCard;
+      fcVid.play().catch(() => {
+        // Fallback: try muted if browser blocks unmuted video
+        fcVid.muted = true;
+        fcVid.play().catch(showFcRewardCard);
+      });
+    } else {
+      showFcRewardCard();
+    }
+  }
+
   function triggerWinSequence(acc, normalizedScore) {
     const overlay = document.getElementById('fnf-ending-overlay');
     const loseView = document.getElementById('fnf-lose-view');
     const winView = document.getElementById('fnf-win-view');
+    const bonusEl = document.getElementById('fnf-fc-bonus-banner');
     if (loseView) loseView.hidden = true;
+    if (bonusEl) bonusEl.hidden = true;
 
     // Save score silently in Supabase/localStorage
     if (window.HQTGameShell && typeof window.HQTGameShell.saveScore === 'function') {
@@ -459,27 +582,7 @@
     if (statsEl) {
       statsEl.textContent = `PRECISIÓN: ${acc}% · COMBO MÁX: ${state.maxCombo} · MISSES: ${state.misses} · +${normalizedScore} PTS`;
     }
-    if (dlBtn) {
-      dlBtn.href = pick.file;
-      dlBtn.setAttribute('download', pick.downloadName);
-      dlBtn.onclick = async (e) => {
-        e.preventDefault();
-        try {
-          const res = await fetch(pick.file);
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = pick.downloadName;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1500);
-        } catch {
-          window.open(pick.file, '_blank');
-        }
-      };
-    }
+    wireDownloadButton(dlBtn, pick.file, pick.downloadName);
 
     setTimeout(() => {
       if (overlay) overlay.classList.add('is-calm-static');
@@ -500,7 +603,9 @@
       ? Math.max(40, Math.min(100, Math.round(30 + acc * 0.7)))
       : 10;
 
-    if (won) {
+    if (won && state.misses === 0) {
+      triggerPerfectFCSequence(acc, normalizedScore);
+    } else if (won) {
       triggerWinSequence(acc, normalizedScore);
     } else {
       triggerLoseSequence();

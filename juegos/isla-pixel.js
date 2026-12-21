@@ -32,7 +32,8 @@
       { id: 'navideno', label: 'GORRO NAVIDEÑO' },
       { id: 'punk', label: 'PUNK' },
       { id: 'pelon', label: 'PELÓN' },
-      { id: 'redbull', label: 'GORRO REDBULL' }
+      { id: 'redbull', label: 'GORRO REDBULL' },
+      { id: 'casco_trooper', label: '★ CASCO TROOPER', reqFc: true }
     ],
     face: [
       { id: 'kawaii', label: 'OJOS KAWAII' },
@@ -46,7 +47,8 @@
       { id: 'polera_pato', label: 'POLERA PATOS' },
       { id: 'polera_blanca', label: 'POLERA BLANCA' },
       { id: 'santa', label: 'TRAJE SANTA' },
-      { id: 'gnomo', label: 'GNOMO' }
+      { id: 'gnomo', label: 'GNOMO' },
+      { id: 'armadura_trooper', label: '★ ARMADURA TROOPER', reqFc: true }
     ],
     pants: [
       { id: 'jean', label: 'JEAN' },
@@ -80,6 +82,7 @@
     { id: 'bocinas', name: 'Bocinas', cat: 'muebles', reqPts: 200, w: 30, h: 24 },
     { id: 'dj_booth', name: 'Sitio de DJ', cat: 'muebles', reqPts: 500, w: 44, h: 24 },
     { id: 'corolla', name: 'Toyota Corolla', cat: 'muebles', reqPts: 800, w: 50, h: 24 },
+    { id: 'cuadro_dibujos', name: 'Dibujos..', cat: 'muebles', reqPts: 0, reqFc: true, w: 28, h: 26 },
 
     // Navidad y Decoración Pared/Luz
     { id: 'calcetines', name: 'Calcetines', cat: 'navidad', reqPts: 0, w: 20, h: 14 },
@@ -116,6 +119,25 @@
     return CATALOG.find((c) => c.id === id) || CATALOG[0];
   }
 
+  const cuadroDibujosImg = new Image();
+  cuadroDibujosImg.src = '../assets/fnf-unbeatable/rewards/cuadro-dibujos.png';
+
+  function hasFnfFcUnlocked() {
+    try {
+      if (localStorage.getItem('hqt_fnf_fc_unlocked') === '1') return true;
+    } catch { /* ignore */ }
+    return Boolean(state.myProfile && state.myProfile.best_scores && state.myProfile.best_scores.fnf_fc);
+  }
+
+  function maybeShowFcUnlockModal() {
+    if (!hasFnfFcUnlocked()) return;
+    try {
+      if (localStorage.getItem('hqt_fnf_fc_noticed') === '1') return;
+    } catch { /* ignore */ }
+    const modal = document.getElementById('isla-fc-unlock-modal');
+    if (modal) modal.hidden = false;
+  }
+
   /* =========================================================
      PIXEL ART DRAWING PRIMITIVES
   ========================================================= */
@@ -142,6 +164,22 @@
         px(ctx, ox - 16, oy - 7, 32, 14, '#EA5252');
         px(ctx, ox - 14, oy - 5, 28, 10, '#FFD65A');
         px(ctx, ox - 12, oy - 3, 24, 6, '#EA5252');
+        break;
+      case 'cuadro_dibujos':
+        // Framed 8-bit painting "Dibujos.."
+        px(ctx, ox - 14, oy - 13, 28, 26, '#0C0D0C');
+        px(ctx, ox - 13, oy - 12, 26, 24, '#8D5524');
+        px(ctx, ox - 12, oy - 11, 24, 22, '#FFD65A');
+        px(ctx, ox - 11, oy - 10, 22, 20, '#ECEAE4');
+        if (cuadroDibujosImg.complete && cuadroDibujosImg.naturalWidth > 0) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(cuadroDibujosImg, ox - 11, oy - 10, 22, 20);
+        } else {
+          px(ctx, ox - 5, oy - 8, 10, 7, '#4B5563');
+          px(ctx, ox - 4, oy - 7, 8, 5, '#0C0D0C');
+          px(ctx, ox - 2, oy - 5, 4, 1, '#4DFF88');
+          px(ctx, ox - 5, oy, 10, 8, '#00A8FF');
+        }
         break;
       case 'mesa':
         px(ctx, ox - 13, oy - 8, 26, 10, '#8D5524');
@@ -651,6 +689,20 @@
       px(ctx, ox + 5, oy - 9 + bob + armSwingR, 2, 7, '#1D6FE2');
       px(ctx, ox - 7, oy - 2 + bob + armSwing, 2, 2, skin);
       px(ctx, ox + 5, oy - 2 + bob + armSwingR, 2, 2, skin);
+    } else if (outfit === 'armadura_trooper') {
+      // 8-bit White Trooper Barrel Torso + Floating Round Hands
+      px(ctx, ox - 6, oy - 10 + bob, 12, 10, '#0C0D0C');
+      px(ctx, ox - 5, oy - 9 + bob, 10, 8, '#FFFFFF');
+      px(ctx, ox - 5, oy - 9 + bob, 3, 8, '#D7D4E6'); // subtle left shade
+      px(ctx, ox - 4, oy - 2 + bob, 8, 1, '#E5E7EB');
+      // Floating round left hand
+      px(ctx, ox - 10, oy - 5 + bob + armSwing, 4, 4, '#0C0D0C');
+      px(ctx, ox - 9, oy - 4 + bob + armSwing, 2, 2, '#FFFFFF');
+      px(ctx, ox - 9, oy - 4 + bob + armSwing, 1, 2, '#D7D4E6');
+      // Floating round right hand
+      px(ctx, ox + 6, oy - 5 + bob + armSwingR, 4, 4, '#0C0D0C');
+      px(ctx, ox + 7, oy - 4 + bob + armSwingR, 2, 2, '#FFFFFF');
+      px(ctx, ox + 7, oy - 4 + bob + armSwingR, 1, 2, '#D7D4E6');
     } else if (outfit === 'polera_pato') {
       // Polera Amante de Patos (dark tee with cute yellow pixel duck on chest)
       px(ctx, ox - 5, oy - 10 + bob, 10, 10, '#222629');
@@ -685,6 +737,20 @@
       px(ctx, ox + 5, oy - 9 + bob + armSwingR, 2, 7, '#3B7A28');
       px(ctx, ox - 7, oy - 2 + bob + armSwing, 2, 2, skin);
       px(ctx, ox + 5, oy - 2 + bob + armSwingR, 2, 2, skin);
+    } else if (outfit === 'armadura_trooper') {
+      // 8-bit White Trooper Barrel Torso + Floating Round Hands
+      px(ctx, ox - 6, oy - 10 + bob, 12, 10, '#0C0D0C');
+      px(ctx, ox - 5, oy - 9 + bob, 10, 8, '#FFFFFF');
+      px(ctx, ox - 5, oy - 9 + bob, 3, 8, '#D7D4E6'); // subtle left shade
+      px(ctx, ox - 4, oy - 2 + bob, 8, 1, '#E5E7EB');
+      // Floating round left hand
+      px(ctx, ox - 10, oy - 5 + bob + armSwing, 4, 4, '#0C0D0C');
+      px(ctx, ox - 9, oy - 4 + bob + armSwing, 2, 2, '#FFFFFF');
+      px(ctx, ox - 9, oy - 4 + bob + armSwing, 1, 2, '#D7D4E6');
+      // Floating round right hand
+      px(ctx, ox + 6, oy - 5 + bob + armSwingR, 4, 4, '#0C0D0C');
+      px(ctx, ox + 7, oy - 4 + bob + armSwingR, 2, 2, '#FFFFFF');
+      px(ctx, ox + 7, oy - 4 + bob + armSwingR, 1, 2, '#D7D4E6');
     }
 
     // ===== HUMAN HEAD (with crisp 1px dark outline + cheek shading) =====
@@ -750,6 +816,21 @@
       px(ctx, ox + (effFacing >= 0 ? 1 : -8), oy - 20 + bob, 7, 2, '#14244B'); // brim
       px(ctx, ox - 2, oy - 22 + bob, 4, 2, '#FFD65A'); // sun
       px(ctx, ox - 3, oy - 21 + bob, 6, 1, '#EA5252'); // bull red
+    } else if (hair === 'casco_trooper') {
+      // 8-bit White Stormtrooper Helmet (covers head cleanly with visor, grey eyes & vents)
+      px(ctx, ox - 6, oy - 22 + bob, 12, 12, '#0C0D0C');
+      px(ctx, ox - 5, oy - 21 + bob, 10, 10, '#FFFFFF');
+      px(ctx, ox - 5, oy - 21 + bob, 2, 10, '#D7D4E6'); // left helmet shade
+      px(ctx, ox - 4, oy - 22 + bob, 8, 1, '#FFFFFF'); // top dome highlight
+      // Black brow & visor
+      px(ctx, ox - 4 + dirShift, oy - 18 + bob, 8, 1, '#0C0D0C');
+      px(ctx, ox - 4 + dirShift, oy - 17 + bob, 3, 2, '#6B7280'); // left eye lens
+      px(ctx, ox + 1 + dirShift, oy - 17 + bob, 3, 2, '#6B7280'); // right eye lens
+      px(ctx, ox - 1 + dirShift, oy - 17 + bob, 2, 1, '#0C0D0C'); // bridge
+      // Mouth frown & cheek aerator vents
+      px(ctx, ox - 2 + dirShift, oy - 14 + bob, 4, 1, '#0C0D0C');
+      px(ctx, ox - 5, oy - 13 + bob, 2, 2, '#6B7280');
+      px(ctx, ox + 3, oy - 13 + bob, 2, 2, '#6B7280');
     }
 
     if (dancing) {
@@ -965,7 +1046,7 @@
 
     const { data: allProfiles } = await sb
       .from('profiles')
-      .select('id, username, extra_pts, found_eggs, island_items')
+      .select('id, username, extra_pts, found_eggs, island_items, best_scores')
       .order('updated_at', { ascending: false })
       .limit(12);
 
@@ -993,6 +1074,7 @@
     updateHud();
     renderCatalog();
     renderNeighborsList();
+    maybeShowFcUnlockModal();
   }
 
   async function loadLetters() {
@@ -1533,11 +1615,12 @@
     const grid = document.getElementById('pixel-catalog-grid');
     if (!grid) return;
     const pts = getMyTotalPoints();
-    const filtered = CATALOG.filter((c) => c.cat === state.selectedCat);
+    const fcUnlocked = hasFnfFcUnlocked();
+    const filtered = CATALOG.filter((c) => c.cat === state.selectedCat && (!c.reqFc || fcUnlocked));
 
     grid.innerHTML = '';
     filtered.forEach((item) => {
-      const unlocked = pts >= item.reqPts;
+      const unlocked = item.reqFc ? fcUnlocked : pts >= item.reqPts;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `px-cat-item ${!unlocked ? 'is-locked' : ''} ${state.placingItemId === item.id ? 'is-selected' : ''}`;
@@ -1562,7 +1645,7 @@
 
       const req = document.createElement('span');
       req.className = 'px-req-tag';
-      req.textContent = unlocked ? 'LISTO' : `${item.reqPts} PTS`;
+      req.textContent = item.reqFc ? '★ 100% FC' : (unlocked ? 'LISTO' : `${item.reqPts} PTS`);
 
       btn.appendChild(miniCanvas);
       btn.appendChild(label);
@@ -1613,6 +1696,7 @@
       { key: 'pants', title: 'PANTALONES' }
     ];
 
+    const fcUnlocked = hasFnfFcUnlocked();
     function renderOpts() {
       col.innerHTML = groups
         .map(
@@ -1621,6 +1705,7 @@
           <span class="mono-label text-gold">${g.title}</span>
           <div class="char-opt-row">
             ${CHAR_OPTIONS[g.key]
+              .filter((opt) => !opt.reqFc || fcUnlocked)
               .map(
                 (opt) => `
               <button type="button" class="char-chip ${state.draftCharacter[g.key] === opt.id ? 'is-active' : ''}" data-ckey="${g.key}" data-cval="${opt.id}">
@@ -1868,6 +1953,23 @@
       feedback.textContent = 'Carta enviada al buzón de tu vecino.';
       document.getElementById('letter-message').value = '';
     });
+
+    const closeFcUnlockBtn = document.getElementById('btn-close-fc-unlock');
+    if (closeFcUnlockBtn) {
+      closeFcUnlockBtn.addEventListener('click', () => {
+        const m = document.getElementById('isla-fc-unlock-modal');
+        if (m) m.hidden = true;
+        try { localStorage.setItem('hqt_fnf_fc_noticed', '1'); } catch { /* ignore */ }
+        window.HQTGameShell.playSfx('seleccion.mp3', 0.45);
+      });
+    }
+
+    const closeTutBtn = document.getElementById('btn-close-isla-tutorial');
+    if (closeTutBtn) {
+      closeTutBtn.addEventListener('click', () => {
+        maybeShowFcUnlockModal();
+      });
+    }
 
     const toggleCatBtn = document.getElementById('btn-toggle-catalog');
     if (toggleCatBtn) {
