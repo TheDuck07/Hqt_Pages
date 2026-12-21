@@ -1624,8 +1624,8 @@
         <div class="ach-card ${isFound ? 'is-unlocked' : ''} ${!egg.active ? 'is-disabled' : ''}">
           <span class="mono-label" style="font-size:0.65rem; color:var(--brand-gold);">EGG #${String(i + 1).padStart(2, '0')}</span>
           <span class="ach-icon">${isFound ? egg.icon : '🔒'}</span>
-          <div class="ach-title">${escapeHtml(egg.title)}</div>
-          <div class="ach-hint">${isFound ? '✓ DESBLOQUEADO · +30 PTS' : !egg.active ? 'DESACTIVADO' : escapeHtml(egg.hint)}</div>
+          <div class="ach-title">${isFound ? escapeHtml(egg.title) : '???'}</div>
+          <div class="ach-hint">${isFound ? '✓ DESBLOQUEADO · +30 PTS' : !egg.active ? 'NO DISPONIBLE' : 'SECRETO SIN DESCUBRIR'}</div>
         </div>
       `;
       })
