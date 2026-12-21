@@ -1,16 +1,36 @@
 /* =========================================================
    HQT FNF WEB ENGINE — UNBEATABLE (SYNCED VIDEO BACKGROUND MODE)
-   - Ultra-lightweight: plays exact 0ms-trimmed Psych Engine recording
-     (gameplay-bg.mp4) synced tightly to Inst.ogg + voices.ogg
-   - Official chart.json (148 BPM, 2,524 notes) + 5 Dynamic NoteSkins
-   - Live healthbar + BPM-bumping icons + PC & Mobile 4-Lane Controls
+   - Direct launch after 5-second controls title (no lobby menu)
+   - Note-accurate HUD hide/show windows calculated from chart.json
+   - Game Over: violent tab glitch -> CRT static + vacio.mp3 +
+     "esto nunca debio pasar..." -> redirect to landing page
+   - Victory: CRT static + win_ornot.mp3 -> random downloadable wallpaper
 ========================================================= */
 'use strict';
 
 (() => {
   const ASSET_BASE = '../assets/fnf-unbeatable';
+  const EFFECTS_BASE = '../assets/effects';
   const W = 1280;
   const H = 720;
+
+  const REWARD_WALLPAPERS = [
+    {
+      file: `${ASSET_BASE}/rewards/fondo-hqt-amongus.jpg`,
+      downloadName: 'HQT-200Subs-AmongUs.jpg',
+      label: 'FONDO #01 · AMONG US CON AMIGOS 5'
+    },
+    {
+      file: `${ASSET_BASE}/rewards/fondo-hqt-plaza.jpg`,
+      downloadName: 'HQT-200Subs-PlazaNevada.jpg',
+      label: 'FONDO #02 · LA PLAZA NEVADA'
+    },
+    {
+      file: `${ASSET_BASE}/rewards/fondo-hqt-minecraft.jpg`,
+      downloadName: 'HQT-200Subs-ServerMinecraft.jpg',
+      label: 'FONDO #03 · NOCHE EN EL SERVER'
+    }
+  ];
 
   const LANE_DIRS = ['left', 'down', 'up', 'right'];
   const LANE_COLORS = ['purple', 'blue', 'green', 'red'];
@@ -28,7 +48,8 @@
     noteFrames: {},
     noteSkins: {},
     icons: {},
-    introSounds: {}
+    introSounds: {},
+    ready: false
   };
 
   const cfg = {
@@ -68,6 +89,8 @@
     judgement: { text: '', color: '#FFD65A', timer: 0 }
   };
 
+  let staticAnimId = null;
+
   function loadImage(url) {
     return new Promise((resolve) => {
       const img = new Image();
@@ -100,47 +123,36 @@
   }
 
   async function preloadAll() {
-    const statusEl = document.getElementById('fnf-load-status');
-    const startBtn = document.getElementById('btn-fnf-start');
-    try {
-      statusEl.textContent = 'CARGANDO CHART, FLECHAS Y VIDEO...';
-      const [chartRes] = await Promise.all([
-        fetch(`${ASSET_BASE}/chart.json`),
-        loadNoteSkin('default', `${ASSET_BASE}/NOTE_assets.png`, `${ASSET_BASE}/NOTE_assets.xml`),
-        loadNoteSkin('red', `${ASSET_BASE}/noteSkins/red.png`, `${ASSET_BASE}/noteSkins/red.xml`),
-        loadNoteSkin('Pixel', `${ASSET_BASE}/noteSkins/Pixel.png`, `${ASSET_BASE}/noteSkins/Pixel.xml`),
-        loadNoteSkin('redPixel', `${ASSET_BASE}/noteSkins/redPixel.png`, `${ASSET_BASE}/noteSkins/redPixel.xml`),
-        loadNoteSkin('Walter', `${ASSET_BASE}/noteSkins/Walter.png`, `${ASSET_BASE}/noteSkins/Walter.xml`),
-        loadImage(`${ASSET_BASE}/icons/icon-sys.png`).then((i) => { assets.icons.mrSYS = i; }),
-        loadImage(`${ASSET_BASE}/icons/icon-bfcommercial.png`).then((i) => { assets.icons.bf = i; }),
-        loadImage(`${ASSET_BASE}/icons/icon-hunt.png`).then((i) => { assets.icons.dog = i; }),
-        loadImage(`${ASSET_BASE}/icons/icon-bowser.png`).then((i) => { assets.icons.bowser = i; })
-      ]);
-      assets.chart = await chartRes.json();
-      assets.noteImg = assets.noteSkins.default.img;
-      assets.noteFrames = assets.noteSkins.default.frames;
+    const [chartRes] = await Promise.all([
+      fetch(`${ASSET_BASE}/chart.json`),
+      loadNoteSkin('default', `${ASSET_BASE}/NOTE_assets.png`, `${ASSET_BASE}/NOTE_assets.xml`),
+      loadNoteSkin('red', `${ASSET_BASE}/noteSkins/red.png`, `${ASSET_BASE}/noteSkins/red.xml`),
+      loadNoteSkin('Pixel', `${ASSET_BASE}/noteSkins/Pixel.png`, `${ASSET_BASE}/noteSkins/Pixel.xml`),
+      loadNoteSkin('redPixel', `${ASSET_BASE}/noteSkins/redPixel.png`, `${ASSET_BASE}/noteSkins/redPixel.xml`),
+      loadNoteSkin('Walter', `${ASSET_BASE}/noteSkins/Walter.png`, `${ASSET_BASE}/noteSkins/Walter.xml`),
+      loadImage(`${ASSET_BASE}/icons/icon-sys.png`).then((i) => { assets.icons.mrSYS = i; }),
+      loadImage(`${ASSET_BASE}/icons/icon-bfcommercial.png`).then((i) => { assets.icons.bf = i; }),
+      loadImage(`${ASSET_BASE}/icons/icon-hunt.png`).then((i) => { assets.icons.dog = i; }),
+      loadImage(`${ASSET_BASE}/icons/icon-bowser.png`).then((i) => { assets.icons.bowser = i; })
+    ]);
+    assets.chart = await chartRes.json();
+    assets.noteImg = assets.noteSkins.default.img;
+    assets.noteFrames = assets.noteSkins.default.frames;
 
-      ['intro3', 'intro2', 'intro1', 'introGo'].forEach((k) => {
-        const a = new Audio(`${ASSET_BASE}/sounds/${k}.ogg`);
-        a.preload = 'auto';
-        assets.introSounds[k] = a;
-      });
+    ['intro3', 'intro2', 'intro1', 'introGo'].forEach((k) => {
+      const a = new Audio(`${ASSET_BASE}/sounds/${k}.ogg`);
+      a.preload = 'auto';
+      assets.introSounds[k] = a;
+    });
 
-      // Preload synced background video
-      const vid = document.getElementById('fnf-bg-video');
-      if (vid) {
-        vid.src = `${ASSET_BASE}/gameplay-bg.mp4`;
-        vid.muted = true;
-        vid.load();
-      }
-
-      const song = assets.chart.song;
-      statusEl.textContent = `✓ LISTO · ${song.song.toUpperCase()} (${song.bpm} BPM) · PRESIONA JUGAR`;
-      startBtn.disabled = false;
-    } catch (err) {
-      console.error(err);
-      statusEl.textContent = `ERROR CARGANDO ASSETS: ${err.message}`;
+    const vid = document.getElementById('fnf-bg-video');
+    if (vid) {
+      vid.src = `${ASSET_BASE}/gameplay-bg.mp4`;
+      vid.muted = true;
+      vid.load();
     }
+
+    assets.ready = true;
   }
 
   function buildNotesFromChart() {
@@ -176,13 +188,39 @@
     state.notes = out;
   }
 
-  function buildHideHudWindows(bpm) {
-    const stepMs = (60000 / bpm) / 4;
-    return [
-      { start: 0, end: 6450 },
-      { start: 2300 * stepMs, end: 2301 * stepMs + 9210 },
-      { start: 3424 * stepMs, end: 3424 * stepMs + 5500 }
-    ];
+  // Exact note-driven HUD hide windows:
+  // Arrows ALWAYS reappear at least 1,500ms BEFORE the next note hits!
+  function buildHideHudWindows(notes) {
+    const LEAD_IN_MS = 1500;
+    const windows = [];
+    if (!notes || !notes.length) return windows;
+
+    // 1. Opening intro cutscene before first note
+    const firstTime = notes[0].time;
+    if (firstTime > LEAD_IN_MS + 400) {
+      windows.push({ start: 0, end: firstTime - LEAD_IN_MS });
+    }
+
+    // 2. Final phase transition cutscene (long silence > 9s in second half of song)
+    for (let i = 1; i < notes.length; i++) {
+      const prevEnd = notes[i - 1].time + (notes[i - 1].sustain || 0);
+      const nextTime = notes[i].time;
+      const gap = nextTime - prevEnd;
+      if (prevEnd > 180000 && gap >= 9000) {
+        const winStart = prevEnd + 650;
+        const winEnd = nextTime - LEAD_IN_MS;
+        if (winEnd > winStart + 500) {
+          windows.push({ start: winStart, end: winEnd });
+        }
+      }
+    }
+
+    // 3. Outro after the very last note finishes
+    const lastNote = notes[notes.length - 1];
+    const lastEnd = lastNote.time + (lastNote.sustain || 0);
+    windows.push({ start: lastEnd + 1100, end: 99999999 });
+
+    return windows;
   }
 
   function stopAudio() {
@@ -199,6 +237,18 @@
     }
   }
 
+  function playEffect(fileName, vol = 0.72) {
+    if (window.HQTGameShell && window.HQTGameShell.isMuted()) return null;
+    try {
+      const a = new Audio(`${EFFECTS_BASE}/${encodeURIComponent(fileName)}`);
+      a.volume = Math.max(0, Math.min(1, vol));
+      a.play().catch(() => {});
+      return a;
+    } catch {
+      return null;
+    }
+  }
+
   function playIntroSound(key) {
     if (window.HQTGameShell && window.HQTGameShell.isMuted()) return;
     const a = assets.introSounds[key];
@@ -206,6 +256,65 @@
       a.currentTime = 0;
       a.volume = 0.55;
       a.play().catch(() => {});
+    }
+  }
+
+  function startStaticNoise() {
+    const canvas = document.getElementById('fnf-static-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const sw = (canvas.width = 240);
+    const sh = (canvas.height = 150);
+    const img = ctx.createImageData(sw, sh);
+    const buf = new Uint32Array(img.data.buffer);
+    let tick = 0;
+
+    if (staticAnimId) cancelAnimationFrame(staticAnimId);
+    function step() {
+      tick += 1;
+      if (tick % 2 === 0) {
+        for (let i = 0; i < buf.length; i++) {
+          const v = (Math.random() * 255) | 0;
+          buf[i] = (255 << 24) | (v << 16) | (v << 8) | v;
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+      staticAnimId = requestAnimationFrame(step);
+    }
+    staticAnimId = requestAnimationFrame(step);
+  }
+
+  function launchMediaWithAutoplayFallback() {
+    if (!state.inst) return;
+    const playPromise = state.inst.play();
+    if (state.voices) state.voices.play().catch(() => {});
+    if (state.videoEl) {
+      state.videoEl.currentTime = 0;
+      state.videoEl.play().catch(() => {});
+    }
+
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Browser blocked unmuted autoplay without a click on this document
+        const gate = document.getElementById('fnf-autoplay-gate');
+        if (!gate) return;
+        state.playing = false;
+        if (state.voices) state.voices.pause();
+        if (state.videoEl) state.videoEl.pause();
+        gate.hidden = false;
+
+        const resumeNow = () => {
+          gate.hidden = true;
+          window.removeEventListener('keydown', resumeNow);
+          gate.removeEventListener('pointerdown', resumeNow);
+          state.playing = true;
+          if (state.inst) { state.inst.currentTime = 0; state.inst.play().catch(() => {}); }
+          if (state.voices) { state.voices.currentTime = 0; state.voices.play().catch(() => {}); }
+          if (state.videoEl) { state.videoEl.currentTime = 0; state.videoEl.play().catch(() => {}); }
+        };
+        window.addEventListener('keydown', resumeNow, { once: true });
+        gate.addEventListener('pointerdown', resumeNow, { once: true });
+      });
     }
   }
 
@@ -229,7 +338,7 @@
     state.activeNoteSkin = 'default';
     state.curStep = 0;
     state.lastStep = -1;
-    state.hideHudWindows = buildHideHudWindows(state.bpm);
+    state.hideHudWindows = buildHideHudWindows(state.notes);
     state.hideHud = false;
     state.judgement = { text: '', color: '#FFD65A', timer: 0 };
 
@@ -255,10 +364,10 @@
       if (state.playing && !state.finished) finishSong(true);
     });
 
-    document.getElementById('fnf-lobby').hidden = true;
+    const splash = document.getElementById('fnf-controls-splash');
+    if (splash) splash.hidden = true;
     document.getElementById('fnf-stage-wrap').hidden = false;
 
-    // 3-2-1-GO countdown synced to BPM; video + Inst + Voices all launch at t=0.000s together!
     const beatMs = 60000 / state.bpm;
     state.countdownPhase = 4;
     state.songTimeMs = -beatMs * 4;
@@ -275,40 +384,127 @@
       else {
         clearInterval(cdTimer);
         state.countdownPhase = 0;
-        if (state.videoEl) {
-          state.videoEl.currentTime = 0;
-          state.videoEl.play().catch(() => {});
-        }
-        if (state.inst) state.inst.play().catch(() => {});
-        if (state.voices) state.voices.play().catch(() => {});
+        launchMediaWithAutoplayFallback();
       }
     }, beatMs);
   }
 
+  function triggerLoseSequence() {
+    const overlay = document.getElementById('fnf-ending-overlay');
+    const loseView = document.getElementById('fnf-lose-view');
+    const winView = document.getElementById('fnf-win-view');
+    if (winView) winView.hidden = true;
+
+    // 1. Violent tab glitch + glitch audio
+    document.body.classList.add('is-fnf-glitching');
+    document.title = 'EЯR0R // N0 D3B10 P4S4R';
+    playEffect('glitch.mp3', 0.65);
+
+    if (overlay) {
+      overlay.classList.remove('is-calm-static');
+      overlay.hidden = false;
+      startStaticNoise();
+    }
+
+    // 2. After glitch burst, play vacio.mp3 + static + "esto nunca debio pasar..."
+    setTimeout(() => {
+      document.body.classList.remove('is-fnf-glitching');
+      document.title = 'esto nunca debio pasar...';
+      if (loseView) loseView.hidden = false;
+
+      const vacioAudio = playEffect('vacio.mp3', 0.85);
+      let redirected = false;
+      const goHome = () => {
+        if (redirected) return;
+        redirected = true;
+        window.location.href = '../index.html';
+      };
+
+      if (vacioAudio) {
+        vacioAudio.addEventListener('ended', () => setTimeout(goHome, 700));
+      }
+      // Guarantee redirect back to landing page even if audio is muted or long
+      setTimeout(goHome, 5500);
+    }, 900);
+  }
+
+  function triggerWinSequence(acc, normalizedScore) {
+    const overlay = document.getElementById('fnf-ending-overlay');
+    const loseView = document.getElementById('fnf-lose-view');
+    const winView = document.getElementById('fnf-win-view');
+    if (loseView) loseView.hidden = true;
+
+    // Save score silently in Supabase/localStorage
+    if (window.HQTGameShell && typeof window.HQTGameShell.saveScore === 'function') {
+      window.HQTGameShell.saveScore('fnf', normalizedScore).catch(() => {});
+    }
+
+    // 1. Static + win_ornot.mp3
+    playEffect('win_ornot.mp3', 0.85);
+    if (overlay) {
+      overlay.classList.remove('is-calm-static');
+      overlay.hidden = false;
+      startStaticNoise();
+    }
+
+    // 2. Reveal random downloadable background wallpaper
+    const pick = REWARD_WALLPAPERS[Math.floor(Math.random() * REWARD_WALLPAPERS.length)];
+    const imgEl = document.getElementById('fnf-reward-img');
+    const capEl = document.getElementById('fnf-reward-caption');
+    const statsEl = document.getElementById('fnf-win-stats');
+    const dlBtn = document.getElementById('btn-download-reward');
+
+    if (imgEl) imgEl.src = pick.file;
+    if (capEl) capEl.textContent = `${pick.label} · ESPECIAL 200 SUBS`;
+    if (statsEl) {
+      statsEl.textContent = `PRECISIÓN: ${acc}% · COMBO MÁX: ${state.maxCombo} · MISSES: ${state.misses} · +${normalizedScore} PTS`;
+    }
+    if (dlBtn) {
+      dlBtn.href = pick.file;
+      dlBtn.setAttribute('download', pick.downloadName);
+      dlBtn.onclick = async (e) => {
+        e.preventDefault();
+        try {
+          const res = await fetch(pick.file);
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = pick.downloadName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        } catch {
+          window.open(pick.file, '_blank');
+        }
+      };
+    }
+
+    setTimeout(() => {
+      if (overlay) overlay.classList.add('is-calm-static');
+      if (winView) winView.hidden = false;
+    }, 2000);
+  }
+
   function finishSong(won) {
+    if (state.finished) return;
     state.finished = true;
     state.playing = false;
     stopAudio();
 
     const acc = state.hits + state.misses > 0
       ? Math.round((state.ratingSum / (state.hits + state.misses)) * 100)
-      : 0;
+      : 100;
     const normalizedScore = won
-      ? Math.max(35, Math.min(100, Math.round(30 + acc * 0.7)))
-      : Math.max(10, Math.min(45, Math.round(10 + (state.hits / 40))));
+      ? Math.max(40, Math.min(100, Math.round(30 + acc * 0.7)))
+      : 10;
 
-    const stage = document.getElementById('arcade-stage');
-    window.HQTGameShell.renderFinishScreen({
-      stage,
-      statusEl: null,
-      gameKey: 'fnf',
-      score: normalizedScore,
-      outcome: won ? 'win' : 'lose',
-      message: won
-        ? `¡VENCISTE UNBEATABLE! Precisión: ${acc}% · Combo Máx: ${state.maxCombo} · Misses: ${state.misses}`
-        : `WE ARE NINTENDO — YOU CANNOT BEAT US. Precisión: ${acc}% · Misses: ${state.misses}`,
-      onReplay: () => window.location.reload()
-    });
+    if (won) {
+      triggerWinSequence(acc, normalizedScore);
+    } else {
+      triggerLoseSequence();
+    }
   }
 
   function triggerPlayerLane(lane) {
@@ -363,11 +559,9 @@
       const masterSec = state.inst.currentTime;
       state.songTimeMs = masterSec * 1000;
 
-      // Tight sync of voices.ogg to Inst.ogg
       if (state.voices && !state.voices.paused && Math.abs(state.voices.currentTime - masterSec) > 0.045) {
         state.voices.currentTime = masterSec;
       }
-      // Tight sync of gameplay-bg.mp4 to Inst.ogg (trimmed to exact 0ms offset!)
       if (state.videoEl && state.videoEl.readyState >= 1) {
         if (state.videoEl.paused && !state.inst.paused) state.videoEl.play().catch(() => {});
         const drift = state.videoEl.currentTime - masterSec;
@@ -465,7 +659,7 @@
   function render(ctx) {
     ctx.clearRect(0, 0, W, H);
 
-    // 1. Full-screen 0ms-synced recorded Psych Engine gameplay video!
+    // 1. Full-screen 0ms-synced recorded Psych Engine gameplay video
     if (state.videoEl && state.videoEl.readyState >= 2) {
       ctx.drawImage(state.videoEl, 0, 0, W, H);
     } else {
@@ -498,7 +692,6 @@
     const oppStartX = 108;
     const plyStartX = 760;
 
-    // Subtle dark lane strip behind player notes for crystal-clear readability
     ctx.fillStyle = 'rgba(5, 4, 10, 0.28)';
     ctx.fillRect(plyStartX - 58, 0, spacing * 4 + 16, H);
 
@@ -617,7 +810,7 @@
     ctx.textAlign = 'center';
     ctx.lineWidth = 4;
     ctx.strokeStyle = '#050308';
-    const hudLine = `SCORE: ${state.score}  |  MISSES: ${state.misses}  |  PRECISIÓN: ${acc}%  |  COMBO: ${state.combo}  |  ${mm}:${ss} / 05:36${cfg.botplay ? '  [BOTPLAY]' : ''}`;
+    const hudLine = `SCORE: ${state.score}  |  MISSES: ${state.misses}  |  PRECISIÓN: ${acc}%  |  COMBO: ${state.combo}  |  ${mm}:${ss} / 05:36`;
     ctx.strokeText(hudLine, W / 2, cfg.downscroll ? 30 : 704);
     ctx.fillStyle = '#ffffff';
     ctx.fillText(hudLine, W / 2, cfg.downscroll ? 30 : 704);
@@ -632,29 +825,38 @@
     requestAnimationFrame(loop);
   }
 
+  function runFiveSecondSplashAndStart() {
+    const statusEl = document.getElementById('fnf-load-status');
+    const barEl = document.getElementById('fnf-splash-bar');
+    const TOTAL_MS = 5000;
+    const startedAt = performance.now();
+
+    const timer = setInterval(() => {
+      const elapsed = performance.now() - startedAt;
+      const remainingMs = Math.max(0, TOTAL_MS - elapsed);
+      const secLeft = Math.ceil(remainingMs / 1000);
+      if (barEl) barEl.style.width = `${Math.max(0, (remainingMs / TOTAL_MS) * 100)}%`;
+
+      if (remainingMs > 0) {
+        if (statusEl) statusEl.textContent = `COMENZANDO EN ${secLeft}...`;
+      } else if (!assets.ready) {
+        if (statusEl) statusEl.textContent = 'SINCRONIZANDO SEÑAL...';
+      } else {
+        clearInterval(timer);
+        startSong();
+      }
+    }, 80);
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
     if (window.HQTGameShell) await window.HQTGameShell.initSession();
-    preloadAll();
 
-    const upBtn = document.getElementById('btn-scroll-up');
-    const dnBtn = document.getElementById('btn-scroll-down');
-    const botBtn = document.getElementById('btn-botplay');
-
-    upBtn.addEventListener('click', () => {
-      cfg.downscroll = false;
-      upBtn.classList.add('is-active');
-      dnBtn.classList.remove('is-active');
+    // Start preloading and 5-second controls intro immediately (no menu)
+    preloadAll().catch((err) => {
+      const statusEl = document.getElementById('fnf-load-status');
+      if (statusEl) statusEl.textContent = `ERROR: ${err.message}`;
     });
-    dnBtn.addEventListener('click', () => {
-      cfg.downscroll = true;
-      dnBtn.classList.add('is-active');
-      upBtn.classList.remove('is-active');
-    });
-    botBtn.addEventListener('click', () => {
-      cfg.botplay = !cfg.botplay;
-      botBtn.classList.toggle('is-active', cfg.botplay);
-      botBtn.textContent = cfg.botplay ? 'BOTPLAY: ON' : 'BOTPLAY: OFF';
-    });
+    runFiveSecondSplashAndStart();
 
     document.getElementById('btn-fnf-mute').addEventListener('click', () => {
       const next = !window.HQTGameShell.isMuted();
@@ -664,15 +866,12 @@
       if (state.voices) state.voices.volume = next ? 0 : 0.88;
     });
 
-    document.getElementById('btn-fnf-start').addEventListener('click', startSong);
-
     window.addEventListener('keydown', (e) => {
       if (!state.playing) return;
       if (e.code === 'Escape') {
         state.playing = false;
         stopAudio();
-        document.getElementById('fnf-stage-wrap').hidden = true;
-        document.getElementById('fnf-lobby').hidden = false;
+        window.location.href = '../index.html';
         return;
       }
       const lane = KEY_TO_LANE[e.code];
