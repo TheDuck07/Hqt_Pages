@@ -416,7 +416,7 @@
           <div style="color:#5CE1E6; font-weight:700;">🎮 TUTORIAL DE CONTROLES</div>
           <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px;">
             <span><strong style="color:#FFD65A;">▶ PLAY</strong> ESCUCHAR FRAGMENTO</span>
-            <span><strong style="color:#FFD65A;">ESCRIBIR / SUGERENCIA</strong> ADIVINAR TEMA</span>
+            <span><strong style="color:#FFD65A;">ESCRIBIR</strong> TEMA O AUTOR</span>
             <span><strong style="color:#FF4FD8;">+SEGUNDOS</strong> DESBLOQUEAR MÁS AUDIO</span>
           </div>
         </div>
@@ -624,9 +624,9 @@
                 type="text"
                 id="heardle-input"
                 class="heardle-input"
-                placeholder="Escribe el nombre de la canción o artista/juego..."
+                autocomplete="off"
+                placeholder="Escribe el nombre del tema o el autor..."
               />
-              <div id="heardle-suggestions" class="heardle-suggestions"></div>
               <div class="heardle-btn-row">
                 <button type="submit" class="arcade-btn arcade-btn-gold">ADIVINAR ★</button>
                 <button type="button" class="arcade-btn arcade-btn-outline" id="btn-heardle-skip">
@@ -640,34 +640,7 @@
         document.getElementById('btn-heardle-play').addEventListener('click', playCurrentClip);
 
         const input = document.getElementById('heardle-input');
-        const sugBox = document.getElementById('heardle-suggestions');
-
-        input.addEventListener('input', () => {
-          const val = normalizeText(input.value);
-          if (val.length < 2) {
-            sugBox.classList.remove('is-open');
-            return;
-          }
-          const hits = SONG_CATALOG.filter((s) =>
-            normalizeText(`${s.title} ${s.artist} ${(s.aliases || []).join(' ')}`).includes(val)
-          ).slice(0, 6);
-
-          if (!hits.length) {
-            sugBox.classList.remove('is-open');
-            return;
-          }
-          sugBox.innerHTML = hits
-            .map((h) => `<button type="button" class="suggestion-item" data-pick="${h.title} — ${h.artist}"><strong>${h.title}</strong> · ${h.artist}</button>`)
-            .join('');
-          sugBox.classList.add('is-open');
-          sugBox.querySelectorAll('.suggestion-item').forEach((b) => {
-            b.addEventListener('click', () => {
-              input.value = b.dataset.pick;
-              sugBox.classList.remove('is-open');
-              input.focus();
-            });
-          });
-        });
+        input.focus();
 
         document.getElementById('heardle-guess-form').addEventListener('submit', (e) => {
           e.preventDefault();
