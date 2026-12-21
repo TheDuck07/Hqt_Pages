@@ -1,10 +1,9 @@
 /* =========================================================
-   HQT FNF WEB ENGINE — PSYCH ENGINE CHART PLAYER
-   Dedicated Single-Song Build: UNBEATABLE (VIP)
-   - Reads official Psych Engine chart.json + NOTE_assets.xml
-   - Synced Inst.ogg + voices.ogg with beat-bumping stage & icons
-   - Compact Web Character Atlases (Mr. SYS, Duck Hunt Dog, Bowser, BF)
-   - PC (Arrows / DFJK / ASWD) + Mobile 4-Lane Touch Pads
+   HQT FNF WEB ENGINE — UNBEATABLE (SYNCED VIDEO BACKGROUND MODE)
+   - Ultra-lightweight: plays exact 0ms-trimmed Psych Engine recording
+     (gameplay-bg.mp4) synced tightly to Inst.ogg + voices.ogg
+   - Official chart.json (148 BPM, 2,524 notes) + 5 Dynamic NoteSkins
+   - Live healthbar + BPM-bumping icons + PC & Mobile 4-Lane Controls
 ========================================================= */
 'use strict';
 
@@ -25,14 +24,10 @@
 
   const assets = {
     chart: null,
-    events: [],
     noteImg: null,
     noteFrames: {},
     noteSkins: {},
-    chars: {},
     icons: {},
-    bgs: {},
-    animBgs: {},
     introSounds: {}
   };
 
@@ -54,8 +49,7 @@
     inst: null,
     voices: null,
     videoEl: null,
-    videoWindows: [],
-    videoActive: false,
+    hideHudWindows: [],
     hideHud: false,
     score: 0,
     combo: 0,
@@ -67,25 +61,10 @@
     heldLanes: [false, false, false, false],
     playerConfirm: [0, 0, 0, 0],
     oppConfirm: [0, 0, 0, 0],
-    playerPose: { anim: 'idle', timer: 0 },
-    oppPose: { anim: 'idle', timer: 0 },
     activeOpponent: 'mrSYS',
-    activePlayer: 'bf',
     activeNoteSkin: 'default',
     curStep: 0,
     lastStep: -1,
-    eventCursor: 0,
-    lyricText: '',
-    lyricColor: '#ffffff',
-    flashAlpha: 0,
-    flashColor: '#ffffff',
-    blackBarHeight: 0,
-    targetBlackBar: 0,
-    baseCamZoom: 1.12,
-    camTarget: 0, // -1 opp, +1 bf
-    camX: 0,
-    camZoom: 1,
-    lastBeat: -1,
     judgement: { text: '', color: '#FFD65A', timer: 0 }
   };
 
@@ -109,30 +88,10 @@
         x: Number(el.getAttribute('x')) || 0,
         y: Number(el.getAttribute('y')) || 0,
         w: Number(el.getAttribute('width')) || 0,
-        h: Number(el.getAttribute('height')) || 0,
-        fx: Number(el.getAttribute('frameX')) || 0,
-        fy: Number(el.getAttribute('frameY')) || 0
+        h: Number(el.getAttribute('height')) || 0
       };
     });
     return frames;
-  }
-
-  async function loadCharacter(id) {
-    const [img, atlasRes] = await Promise.all([
-      loadImage(`${ASSET_BASE}/chars/${id}.png`),
-      fetch(`${ASSET_BASE}/chars/${id}.atlas.json`)
-    ]);
-    const atlas = atlasRes.ok ? await atlasRes.json() : null;
-    assets.chars[id] = { img, atlas };
-  }
-
-  async function loadAnimatedBg(id) {
-    const [img, res] = await Promise.all([
-      loadImage(`${ASSET_BASE}/bg/${id}.png`),
-      fetch(`${ASSET_BASE}/bg/${id}.atlas.json`)
-    ]);
-    const atlas = res.ok ? await res.json() : null;
-    assets.animBgs[id] = { img, frames: (atlas && atlas.frames) || [] };
   }
 
   async function loadNoteSkin(name, imgPath, xmlPath) {
@@ -144,52 +103,36 @@
     const statusEl = document.getElementById('fnf-load-status');
     const startBtn = document.getElementById('btn-fnf-start');
     try {
-      statusEl.textContent = 'CARGANDO CHART, EVENTS Y NOTESKINS...';
-      const [chartRes, evRes] = await Promise.all([
+      statusEl.textContent = 'CARGANDO CHART, FLECHAS Y VIDEO...';
+      const [chartRes] = await Promise.all([
         fetch(`${ASSET_BASE}/chart.json`),
-        fetch(`${ASSET_BASE}/events.json`).catch(() => null),
         loadNoteSkin('default', `${ASSET_BASE}/NOTE_assets.png`, `${ASSET_BASE}/NOTE_assets.xml`),
         loadNoteSkin('red', `${ASSET_BASE}/noteSkins/red.png`, `${ASSET_BASE}/noteSkins/red.xml`),
         loadNoteSkin('Pixel', `${ASSET_BASE}/noteSkins/Pixel.png`, `${ASSET_BASE}/noteSkins/Pixel.xml`),
         loadNoteSkin('redPixel', `${ASSET_BASE}/noteSkins/redPixel.png`, `${ASSET_BASE}/noteSkins/redPixel.xml`),
-        loadNoteSkin('Walter', `${ASSET_BASE}/noteSkins/Walter.png`, `${ASSET_BASE}/noteSkins/Walter.xml`)
-      ]);
-      assets.chart = await chartRes.json();
-      if (evRes && evRes.ok) {
-        const evJson = await evRes.json();
-        assets.events = ((evJson.song && evJson.song.events) || []).slice().sort((a, b) => a[0] - b[0]);
-      }
-      assets.noteImg = assets.noteSkins.default.img;
-      assets.noteFrames = assets.noteSkins.default.frames;
-
-      statusEl.textContent = 'CARGANDO PERSONAJES Y ESCENARIOS DE UNBEATABLE...';
-      await Promise.all([
-        loadCharacter('mrSYS'),
-        loadCharacter('bf'),
-        loadCharacter('bf-red'),
-        loadCharacter('dog'),
-        loadCharacter('bowser'),
-        loadCharacter('noob'),
-        loadCharacter('pro'),
+        loadNoteSkin('Walter', `${ASSET_BASE}/noteSkins/Walter.png`, `${ASSET_BASE}/noteSkins/Walter.xml`),
         loadImage(`${ASSET_BASE}/icons/icon-sys.png`).then((i) => { assets.icons.mrSYS = i; }),
         loadImage(`${ASSET_BASE}/icons/icon-bfcommercial.png`).then((i) => { assets.icons.bf = i; }),
         loadImage(`${ASSET_BASE}/icons/icon-hunt.png`).then((i) => { assets.icons.dog = i; }),
-        loadImage(`${ASSET_BASE}/icons/icon-bowser.png`).then((i) => { assets.icons.bowser = i; }),
-        loadAnimatedBg('sys_static'),
-        loadAnimatedBg('ycbu'),
-        loadAnimatedBg('bowser_lava'),
-        ...['sys_bar', 'vcr'].map((k) =>
-          loadImage(`${ASSET_BASE}/bg/${k}.png`).then((i) => { assets.bgs[k] = i; })
-        ),
-        loadImage(`${ASSET_BASE}/bg/dog_stage.jpg`).then((i) => { assets.bgs.dog_stage = i; }),
-        loadImage(`${ASSET_BASE}/bg/bowser_stage.jpg`).then((i) => { assets.bgs.bowser_stage = i; })
+        loadImage(`${ASSET_BASE}/icons/icon-bowser.png`).then((i) => { assets.icons.bowser = i; })
       ]);
+      assets.chart = await chartRes.json();
+      assets.noteImg = assets.noteSkins.default.img;
+      assets.noteFrames = assets.noteSkins.default.frames;
 
       ['intro3', 'intro2', 'intro1', 'introGo'].forEach((k) => {
         const a = new Audio(`${ASSET_BASE}/sounds/${k}.ogg`);
         a.preload = 'auto';
         assets.introSounds[k] = a;
       });
+
+      // Preload synced background video
+      const vid = document.getElementById('fnf-bg-video');
+      if (vid) {
+        vid.src = `${ASSET_BASE}/gameplay-bg.mp4`;
+        vid.muted = true;
+        vid.load();
+      }
 
       const song = assets.chart.song;
       statusEl.textContent = `✓ LISTO · ${song.song.toUpperCase()} (${song.bpm} BPM) · PRESIONA JUGAR`;
@@ -213,7 +156,6 @@
         const time = Number(n[0]);
         const rawLane = Number(n[1]);
         const sustain = Number(n[2]) || 0;
-        const noteType = n[3] || '';
         if (rawLane < 0 || rawLane > 7) return;
         const isPlayer = mustHit ? (rawLane < 4) : (rawLane >= 4);
         const lane = rawLane % 4;
@@ -222,7 +164,6 @@
           lane,
           isPlayer,
           sustain,
-          noteType,
           secIdx,
           hit: false,
           missed: false,
@@ -233,6 +174,15 @@
     });
     out.sort((a, b) => a.time - b.time);
     state.notes = out;
+  }
+
+  function buildHideHudWindows(bpm) {
+    const stepMs = (60000 / bpm) / 4;
+    return [
+      { start: 0, end: 6450 },
+      { start: 2300 * stepMs, end: 2301 * stepMs + 9210 },
+      { start: 3424 * stepMs, end: 3424 * stepMs + 5500 }
+    ];
   }
 
   function stopAudio() {
@@ -247,28 +197,6 @@
     if (state.videoEl) {
       try { state.videoEl.pause(); state.videoEl.currentTime = 0; } catch { /* ignore */ }
     }
-  }
-
-  function buildVideoWindows(bpm) {
-    const stepMs = (60000 / bpm) / 4;
-    const raw = [
-      { startMs: 0, durMs: 6540, hideHud: true },
-      { step: 448, durMs: 3080, hideHud: false },
-      { step: 512, durMs: 3080, hideHud: false },
-      { step: 704, durMs: 18090, hideHud: false },
-      { step: 1279, durMs: 1180, hideHud: false },
-      { step: 1331, durMs: 3070, hideHud: false },
-      { step: 1408, durMs: 1190, hideHud: false },
-      { step: 1780, durMs: 6200, hideHud: false },
-      { step: 1891, durMs: 37100, hideHud: false },
-      { step: 2301, durMs: 9210, hideHud: true },
-      { step: 2780, durMs: 24090, hideHud: false },
-      { step: 3424, durMs: 5100, hideHud: true }
-    ];
-    return raw.map((w) => {
-      const s = typeof w.startMs === 'number' ? w.startMs : w.step * stepMs;
-      return { start: s, end: s + w.durMs, hideHud: !!w.hideHud };
-    });
   }
 
   function playIntroSound(key) {
@@ -297,19 +225,12 @@
     state.heldLanes = [false, false, false, false];
     state.playerConfirm = [0, 0, 0, 0];
     state.oppConfirm = [0, 0, 0, 0];
-    state.playerPose = { anim: 'idle', timer: 0 };
-    state.oppPose = { anim: 'idle', timer: 0 };
     state.activeOpponent = 'mrSYS';
-    state.activePlayer = 'bf';
     state.activeNoteSkin = 'default';
+    state.curStep = 0;
     state.lastStep = -1;
-    state.eventCursor = 0;
-    state.lyricText = '';
-    state.flashAlpha = 0;
-    state.blackBarHeight = 0;
-    state.targetBlackBar = 0;
-    state.baseCamZoom = 1.12;
-    state.lastBeat = -1;
+    state.hideHudWindows = buildHideHudWindows(state.bpm);
+    state.hideHud = false;
     state.judgement = { text: '', color: '#FFD65A', timer: 0 };
 
     const muted = window.HQTGameShell && window.HQTGameShell.isMuted();
@@ -317,18 +238,16 @@
     state.voices = new Audio(`${ASSET_BASE}/voices.ogg`);
     state.inst.preload = 'auto';
     state.voices.preload = 'auto';
-    state.inst.volume = muted ? 0 : 0.72;
-    state.voices.volume = muted ? 0 : 0.85;
+    state.inst.volume = muted ? 0 : 0.75;
+    state.voices.volume = muted ? 0 : 0.88;
 
-    state.videoWindows = buildVideoWindows(state.bpm);
-    state.videoActive = false;
-    state.hideHud = false;
     state.videoEl = document.getElementById('fnf-bg-video');
     if (state.videoEl) {
-      if (!state.videoEl.src.includes('mmad-web.mp4')) {
-        state.videoEl.src = `${ASSET_BASE}/mmad-web.mp4`;
+      if (!state.videoEl.src.includes('gameplay-bg.mp4')) {
+        state.videoEl.src = `${ASSET_BASE}/gameplay-bg.mp4`;
       }
       state.videoEl.muted = true;
+      state.videoEl.pause();
       state.videoEl.currentTime = 0;
     }
 
@@ -339,7 +258,7 @@
     document.getElementById('fnf-lobby').hidden = true;
     document.getElementById('fnf-stage-wrap').hidden = false;
 
-    // 3-2-1-GO countdown synced to BPM
+    // 3-2-1-GO countdown synced to BPM; video + Inst + Voices all launch at t=0.000s together!
     const beatMs = 60000 / state.bpm;
     state.countdownPhase = 4;
     state.songTimeMs = -beatMs * 4;
@@ -356,12 +275,12 @@
       else {
         clearInterval(cdTimer);
         state.countdownPhase = 0;
-        if (state.inst) state.inst.play().catch(() => {});
-        if (state.voices) state.voices.play().catch(() => {});
         if (state.videoEl) {
           state.videoEl.currentTime = 0;
           state.videoEl.play().catch(() => {});
         }
+        if (state.inst) state.inst.play().catch(() => {});
+        if (state.voices) state.voices.play().catch(() => {});
       }
     }, beatMs);
   }
@@ -414,7 +333,6 @@
       bestNote.hit = true;
       if (bestNote.sustain > 0) bestNote.holdActive = true;
       state.playerConfirm[lane] = 10;
-      state.playerPose = { anim: LANE_DIRS[lane], timer: 24 };
       state.hits += 1;
       state.combo += 1;
       if (state.combo > state.maxCombo) state.maxCombo = state.combo;
@@ -429,7 +347,7 @@
       state.health = Math.min(2.0, state.health + hpGain);
       state.judgement = { text: `${judge} ${state.combo > 2 ? state.combo + 'x' : ''}`, color: col, timer: 28 };
       if (state.voices && !(window.HQTGameShell && window.HQTGameShell.isMuted())) {
-        state.voices.volume = 0.85;
+        state.voices.volume = 0.88;
       }
     }
   }
@@ -440,32 +358,31 @@
     const beatMs = 60000 / state.bpm;
     if (state.countdownPhase > 0) {
       state.songTimeMs = -beatMs * 4 + (performance.now() - state.countdownStart);
-      state.videoActive = false;
       state.hideHud = false;
     } else if (state.inst) {
-      state.songTimeMs = state.inst.currentTime * 1000;
-      if (state.voices && !state.voices.paused && Math.abs(state.voices.currentTime - state.inst.currentTime) > 0.05) {
-        state.voices.currentTime = state.inst.currentTime;
+      const masterSec = state.inst.currentTime;
+      state.songTimeMs = masterSec * 1000;
+
+      // Tight sync of voices.ogg to Inst.ogg
+      if (state.voices && !state.voices.paused && Math.abs(state.voices.currentTime - masterSec) > 0.045) {
+        state.voices.currentTime = masterSec;
       }
-      // Keep transition video synced with Inst.ogg
+      // Tight sync of gameplay-bg.mp4 to Inst.ogg (trimmed to exact 0ms offset!)
       if (state.videoEl && state.videoEl.readyState >= 1) {
         if (state.videoEl.paused && !state.inst.paused) state.videoEl.play().catch(() => {});
-        if (Math.abs(state.videoEl.currentTime - state.inst.currentTime) > 0.22) {
-          state.videoEl.currentTime = state.inst.currentTime;
+        const drift = state.videoEl.currentTime - masterSec;
+        if (Math.abs(drift) > 0.09) {
+          state.videoEl.currentTime = masterSec;
         }
       }
-      const win = state.videoWindows.find((w) => state.songTimeMs >= w.start && state.songTimeMs <= w.end);
-      state.videoActive = Boolean(win);
-      state.hideHud = Boolean(win && win.hideHud);
+      state.hideHud = state.hideHudWindows.some((w) => state.songTimeMs >= w.start && state.songTimeMs <= w.end);
     }
 
     const t = state.songTimeMs;
-
-    // Exact Psych Engine step counter (1 step = 1/4 beat)
     const stepMs = beatMs / 4;
     state.curStep = Math.max(0, Math.floor(t / stepMs));
 
-    // Fire exact step-based noteSkin switches from YOUCANNOTBEATUS.lua
+    // Dynamic NoteSkin switches matching YOUCANNOTBEATUS.lua
     if (state.curStep !== state.lastStep && state.curStep >= 0) {
       for (let st = Math.max(0, state.lastStep + 1); st <= state.curStep; st++) {
         if ([448, 512, 704, 1279, 1331, 1408, 1776, 1891, 1968, 2160, 2780, 3424].includes(st)) state.activeNoteSkin = 'red';
@@ -477,76 +394,15 @@
       state.lastStep = state.curStep;
     }
 
-    // Fire exact timestamped events from events.json (Lyrics, Zoom, Flash, Black Bars, Change Character)
-    while (state.eventCursor < assets.events.length && assets.events[state.eventCursor][0] <= t) {
-      const evGroup = assets.events[state.eventCursor][1] || [];
-      evGroup.forEach((ev) => {
-        const name = ev[0];
-        const v1 = String(ev[1] || '');
-        const v2 = String(ev[2] || '');
-        if (name === 'Lyrics') {
-          const cleanLyric = v1.trim();
-          state.lyricText = cleanLyric.length > 1 ? cleanLyric : '';
-          state.lyricColor = v2 && v2.startsWith('#') ? v2 : '#FFD65A';
-        } else if (name === 'Add Camera Zoom') {
-          const z = parseFloat(v1) || 0.035;
-          state.camZoom = Math.min(1.25, state.camZoom + z);
-        } else if (name === 'SetCamZoom') {
-          const z = parseFloat(v1);
-          if (Number.isFinite(z) && z > 0.5 && z < 2.2) state.baseCamZoom = Math.max(0.95, Math.min(1.38, z * 1.15));
-        } else if (name === 'AdvancedFlash' || name === 'FlashBoom') {
-          state.flashAlpha = 0.65;
-          state.flashColor = v1.toLowerCase().includes('ff0000') || v1.toLowerCase().includes('red') ? '#ff2a2a' : '#ffffff';
-        } else if (name === 'Black Bars') {
-          const h = parseFloat(v1);
-          state.targetBlackBar = Number.isFinite(h) ? Math.max(0, Math.min(120, h * 0.7)) : 0;
-        } else if (name === 'Change Character') {
-          const who = v1.toLowerCase();
-          const targetChar = v2.trim();
-          const mapChar = { MrSys: 'mrSYS', mrSYS: 'mrSYS', dog: 'dog', bowser: 'bowser', noob: 'noob', bf: 'bf', 'bf-red': 'bf-red', pro: 'pro' };
-          const resolved = mapChar[targetChar];
-          if (resolved && assets.chars[resolved]) {
-            if (who === 'dad' || who === 'opponent') state.activeOpponent = resolved;
-            else if (who === 'bf' || who === 'boyfriend') state.activePlayer = resolved;
-          }
-        }
-      });
-      state.eventCursor += 1;
-    }
+    // Active opponent icon on healthbar
+    if (state.curStep < 868) state.activeOpponent = 'mrSYS';
+    else if (state.curStep < 1472) state.activeOpponent = 'dog';
+    else if (state.curStep < 2184) state.activeOpponent = 'bowser';
+    else state.activeOpponent = 'mrSYS';
 
-    if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - 0.025);
-    state.blackBarHeight += (state.targetBlackBar - state.blackBarHeight) * 0.12;
-
-    const curBeat = Math.floor(t / beatMs);
-    if (curBeat > state.lastBeat && curBeat >= 0) {
-      state.lastBeat = curBeat;
-      if (curBeat % 4 === 0) state.camZoom = 1.045;
-    }
-    state.camZoom += (1 - state.camZoom) * 0.1;
-
-    // Fallback opponent sync if Change Character didn't override
-    if (state.curStep === 868) state.activeOpponent = 'dog';
-    else if (state.curStep === 1472) state.activeOpponent = 'bowser';
-    else if (state.curStep === 2184) state.activeOpponent = 'mrSYS';
-
-    // Camera target from current section
-    const secIdx = Math.max(0, Math.min(state.sections.length - 1, Math.floor(t / (beatMs * 4))));
-    const sec = state.sections[secIdx];
-    state.camTarget = sec && sec.mustHitSection ? 1 : -1;
-    state.camX += (state.camTarget * 45 - state.camX) * 0.08;
-
-    // Update timers
     for (let i = 0; i < 4; i++) {
       if (state.playerConfirm[i] > 0) state.playerConfirm[i] -= 1;
       if (state.oppConfirm[i] > 0) state.oppConfirm[i] -= 1;
-    }
-    if (state.playerPose.timer > 0) {
-      state.playerPose.timer -= 1;
-      if (state.playerPose.timer <= 0) state.playerPose.anim = 'idle';
-    }
-    if (state.oppPose.timer > 0) {
-      state.oppPose.timer -= 1;
-      if (state.oppPose.timer <= 0) state.oppPose.anim = 'idle';
     }
     if (state.judgement.timer > 0) state.judgement.timer -= 1;
 
@@ -557,7 +413,6 @@
         if (!n.hit && t >= n.time) {
           n.hit = true;
           state.oppConfirm[n.lane] = 10;
-          state.oppPose = { anim: LANE_DIRS[n.lane], timer: 24 };
           if (state.health > 0.28) state.health -= 0.012;
         }
       } else {
@@ -581,29 +436,12 @@
             n.holdDone = true;
             n.holdActive = false;
           } else if (cfg.botplay || state.heldLanes[n.lane]) {
-            state.playerPose = { anim: LANE_DIRS[n.lane], timer: 10 };
             state.playerConfirm[n.lane] = 4;
             state.health = Math.min(2.0, state.health + 0.002);
           }
         }
       }
     }
-  }
-
-  function drawCharacter(ctx, charId, pose, cx, footY, flipX, scale = 1.0) {
-    const c = assets.chars[charId];
-    if (!c || !c.img || !c.atlas || !c.atlas.animations) return;
-    const frames = c.atlas.animations[pose.anim] || c.atlas.animations.idle;
-    if (!frames || !frames.length) return;
-    const fIdx = Math.floor(performance.now() / 110) % frames.length;
-    const fr = frames[fIdx];
-    const dw = Math.round(fr.w * scale);
-    const dh = Math.round(fr.h * scale);
-    ctx.save();
-    ctx.translate(Math.round(cx), Math.round(footY));
-    if (flipX) ctx.scale(-1, 1);
-    ctx.drawImage(c.img, fr.x, fr.y, fr.w, fr.h, -Math.round(dw / 2), -dh, dw, dh);
-    ctx.restore();
   }
 
   function drawNoteFrame(ctx, name, cx, cy, size) {
@@ -624,189 +462,56 @@
     return true;
   }
 
-  function drawAnimatedBg(ctx, id, dx, dy, dw, dh, fpsMs = 85) {
-    const ab = assets.animBgs[id];
-    if (!ab || !ab.img || !ab.frames.length) return false;
-    const f = ab.frames[Math.floor(performance.now() / fpsMs) % ab.frames.length];
-    ctx.drawImage(ab.img, f.x, f.y, f.w, f.h, dx, dy, dw, dh);
-    return true;
-  }
-
-  function drawStageBackground(ctx, beatPulse) {
-    const step = state.curStep;
-    const focusBF = state.camTarget > 0; // Matches YOUCANNOTBEATUS.lua onMoveCamera close-up cut!
-
-    ctx.save();
-    ctx.translate(W / 2, H / 2);
-    ctx.scale(state.camZoom * state.baseCamZoom, state.camZoom * state.baseCamZoom);
-    ctx.translate(-W / 2 - state.camX * 0.45, -H / 2);
-
-    const pChar = state.activePlayer || 'bf';
-    const oChar = state.activeOpponent || 'mrSYS';
-
-    if (step < 868) {
-      // LEVEL 1: Mr. SYS Static Stage (opponent raised & framed cleanly)
-      ctx.fillStyle = '#090205';
-      ctx.fillRect(-160, -100, W + 320, H + 200);
-      ctx.save();
-      ctx.translate(W / 2, H / 2);
-      ctx.rotate(-0.07);
-      if (!drawAnimatedBg(ctx, 'sys_static', -W * 0.62, -H * 0.62, W * 1.24, H * 1.24, 70)) {
-        ctx.fillStyle = '#24070e';
-        ctx.fillRect(-W, -H, W * 2, H * 2);
-      }
-      ctx.restore();
-      ctx.fillStyle = `rgba(220, 30, 50, ${(0.12 + beatPulse * 0.1).toFixed(2)})`;
-      ctx.fillRect(-140, -80, W + 280, H + 160);
-      if (focusBF) {
-        drawCharacter(ctx, pChar, state.playerPose, 650, 710, false, 1.82);
-      } else {
-        drawCharacter(ctx, oChar, state.oppPose, 610, 620, false, 1.52);
-      }
-    } else if (step < 1472) {
-      // LEVEL 2: Dog Stage (clean full-screen custom background!)
-      ctx.fillStyle = '#181a20';
-      ctx.fillRect(-160, -100, W + 320, H + 200);
-      if (assets.bgs.dog_stage) {
-        ctx.drawImage(assets.bgs.dog_stage, -90, -50, W + 180, H + 100);
-      }
-      if (focusBF) {
-        drawCharacter(ctx, pChar, state.playerPose, 655, 705, false, 1.82);
-      } else {
-        drawCharacter(ctx, oChar, state.oppPose, 615, 625, false, 1.52);
-      }
-    } else if (step < 2184) {
-      // LEVEL 3: Third Opponent / Minecraft Night Village Stage (clean full-screen!)
-      ctx.fillStyle = '#0a0d1a';
-      ctx.fillRect(-160, -100, W + 320, H + 200);
-      if (assets.bgs.bowser_stage) {
-        ctx.drawImage(assets.bgs.bowser_stage, -90, -50, W + 180, H + 100);
-      }
-      if (focusBF) {
-        drawCharacter(ctx, pChar, state.playerPose, 655, 705, false, 1.82);
-      } else {
-        drawCharacter(ctx, oChar, state.oppPose, 615, 625, false, 1.52);
-      }
-    } else {
-      // FINAL LEVEL: YOU CANNOT BEAT US Stage + Trio
-      ctx.fillStyle = '#070204';
-      ctx.fillRect(-160, -100, W + 320, H + 200);
-      drawAnimatedBg(ctx, 'ycbu', -110, -70, W + 220, H + 140, 75);
-      ctx.fillStyle = `rgba(255, 40, 55, ${(0.08 + beatPulse * 0.1).toFixed(2)})`;
-      ctx.fillRect(-120, -80, W + 240, H + 160);
-
-      if (focusBF) {
-        drawCharacter(ctx, pChar, state.playerPose, 655, 710, false, 1.82);
-      } else if (step >= 2388) {
-        drawCharacter(ctx, 'dog', state.oppPose, 265, 635, false, 1.38);
-        drawCharacter(ctx, 'bowser', state.oppPose, 1015, 635, true, 1.38);
-        drawCharacter(ctx, 'mrSYS', state.oppPose, 640, 625, false, 1.52);
-      } else {
-        drawCharacter(ctx, oChar, state.oppPose, 615, 620, false, 1.52);
-      }
-    }
-    ctx.restore();
-
-    // Synced Psych Engine transition video overlay (mmad.mp4)
-    if (state.videoActive && state.videoEl && state.videoEl.readyState >= 2) {
-      ctx.drawImage(state.videoEl, 0, 0, W, H);
-    }
-
-    // Cinematic Black Bars from events.json
-    if (state.blackBarHeight > 1) {
-      const bh = Math.round(state.blackBarHeight);
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, W, bh);
-      ctx.fillRect(0, H - bh, W, bh);
-    }
-
-    // Level 1 Top/Bottom Commercial Bars (curStep 64..867)
-    if (step >= 64 && step < 868 && !state.videoActive && assets.bgs.sys_bar) {
-      ctx.drawImage(assets.bgs.sys_bar, 0, 0, W, 54);
-      ctx.save();
-      ctx.translate(0, H);
-      ctx.scale(1, -1);
-      ctx.drawImage(assets.bgs.sys_bar, 0, 0, W, 54);
-      ctx.restore();
-    }
-
-    // Flash / FlashBoom event overlay
-    if (state.flashAlpha > 0.01) {
-      ctx.save();
-      ctx.globalAlpha = state.flashAlpha;
-      ctx.fillStyle = state.flashColor;
-      ctx.fillRect(0, 0, W, H);
-      ctx.restore();
-    }
-
-    // Authentic VCR scanline overlay from Psych Engine
-    if (assets.bgs.vcr) {
-      ctx.save();
-      ctx.globalAlpha = 0.22;
-      ctx.drawImage(assets.bgs.vcr, 0, 0, W, H);
-      ctx.restore();
-    }
-
-    // Lyrics from events.json
-    if (state.lyricText) {
-      ctx.save();
-      ctx.font = '900 34px "Barlow Condensed", Impact, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = '#050308';
-      ctx.strokeText(state.lyricText, W / 2, H - 115);
-      ctx.fillStyle = state.lyricColor;
-      ctx.fillText(state.lyricText, W / 2, H - 115);
-      ctx.restore();
-    }
-  }
-
   function render(ctx) {
     ctx.clearRect(0, 0, W, H);
 
-    const beatPulse = Math.max(0, 1 - ((state.songTimeMs % (60000 / state.bpm)) / (60000 / state.bpm)));
-    drawStageBackground(ctx, beatPulse);
-
-    // Hide strumlines & HUD during full-screen intro/outro video moments (just like HideHUD() in Lua!)
-    if (state.hideHud) {
-      if (state.countdownPhase > 0) {
-        const labels = ['', 'GO!!', '1', '2', '3'];
-        ctx.save();
-        ctx.font = '900 110px "Barlow Condensed", Impact, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#050308';
-        ctx.fillText(labels[state.countdownPhase], W / 2 + 5, H / 2 + 5);
-        ctx.fillStyle = state.countdownPhase === 1 ? '#4DFF88' : '#FFD65A';
-        ctx.fillText(labels[state.countdownPhase], W / 2, H / 2);
-        ctx.restore();
-      }
-      return;
+    // 1. Full-screen 0ms-synced recorded Psych Engine gameplay video!
+    if (state.videoEl && state.videoEl.readyState >= 2) {
+      ctx.drawImage(state.videoEl, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#07040a';
+      ctx.fillRect(0, 0, W, H);
     }
 
+    // Countdown overlay
+    if (state.countdownPhase > 0) {
+      const labels = ['', 'GO!!', '1', '2', '3'];
+      ctx.save();
+      ctx.font = '900 110px "Barlow Condensed", Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#050308';
+      ctx.fillText(labels[state.countdownPhase], W / 2 + 5, H / 2 + 5);
+      ctx.fillStyle = state.countdownPhase === 1 ? '#4DFF88' : '#FFD65A';
+      ctx.fillText(labels[state.countdownPhase], W / 2, H / 2);
+      ctx.restore();
+    }
+
+    if (state.hideHud) return;
+
+    const beatPulse = Math.max(0, 1 - ((state.songTimeMs % (60000 / state.bpm)) / (60000 / state.bpm)));
+
     // 2. Strumlines (Opponent left, Player right)
-    const strumY = cfg.downscroll ? 575 : 112;
+    const strumY = cfg.downscroll ? 575 : 108;
     const dirMult = cfg.downscroll ? -1 : 1;
     const noteSize = 94;
     const spacing = 104;
     const oppStartX = 108;
     const plyStartX = 760;
 
-    // Dark backing behind player lanes for crisp readability
-    ctx.fillStyle = 'rgba(5, 4, 10, 0.42)';
-    ctx.fillRect(plyStartX - 60, 0, spacing * 4 + 20, H);
+    // Subtle dark lane strip behind player notes for crystal-clear readability
+    ctx.fillStyle = 'rgba(5, 4, 10, 0.28)';
+    ctx.fillRect(plyStartX - 58, 0, spacing * 4 + 16, H);
 
     for (let l = 0; l < 4; l++) {
       const dir = LANE_DIRS[l];
       const ox = oppStartX + l * spacing;
       const px = plyStartX + l * spacing;
 
-      // Opponent receptor
       const oppFrame = state.oppConfirm[l] > 0 ? `${dir} confirm0000` : `arrow${dir.toUpperCase()}0000`;
       if (!drawNoteFrame(ctx, oppFrame, ox, strumY, noteSize)) {
         ctx.strokeStyle = LANE_HEX[l]; ctx.strokeRect(ox - 34, strumY - 34, 68, 68);
       }
 
-      // Player receptor
       const plyFrame = state.playerConfirm[l] > 0
         ? `${dir} confirm0000`
         : (state.heldLanes[l] ? `${dir} press0000` : `arrow${dir.toUpperCase()}0000`);
@@ -831,7 +536,6 @@
       const cx = (n.isPlayer ? plyStartX : oppStartX) + n.lane * spacing;
       const headY = strumY + dt * pxPerMs * dirMult;
 
-      // Sustain tail
       if (n.sustain > 0) {
         const tailLen = n.sustain * pxPerMs;
         const startY = n.holdActive ? strumY : headY;
@@ -848,7 +552,6 @@
         ctx.restore();
       }
 
-      // Note head
       if (!n.hit) {
         const colName = LANE_COLORS[n.lane];
         if (!drawNoteFrame(ctx, `${colName}0000`, cx, headY, noteSize)) {
@@ -870,20 +573,7 @@
       ctx.restore();
     }
 
-    // 5. Countdown Overlay
-    if (state.countdownPhase > 0) {
-      const labels = ['', 'GO!!', '1', '2', '3'];
-      ctx.save();
-      ctx.font = '900 110px "Barlow Condensed", Impact, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#050308';
-      ctx.fillText(labels[state.countdownPhase], W / 2 + 5, H / 2 + 5);
-      ctx.fillStyle = state.countdownPhase === 1 ? '#4DFF88' : '#FFD65A';
-      ctx.fillText(labels[state.countdownPhase], W / 2, H / 2);
-      ctx.restore();
-    }
-
-    // 6. Health Bar + Character Icons + Score HUD
+    // 5. Health Bar + BPM Icons + Score HUD
     const barY = cfg.downscroll ? 54 : 654;
     const barW = 540;
     const barX = (W - barW) / 2;
@@ -896,7 +586,6 @@
     ctx.fillStyle = '#4DFF88';
     ctx.fillRect(barX + barW * (1 - hpRatio), barY, barW * hpRatio, 14);
 
-    // Icons at health divider
     const divX = barX + barW * (1 - hpRatio);
     const iconScale = 1 + beatPulse * 0.1;
     const oppIcon = assets.icons[state.activeOpponent];
@@ -926,12 +615,12 @@
 
     ctx.font = '700 16px "DM Mono", monospace';
     ctx.textAlign = 'center';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#050308';
+    const hudLine = `SCORE: ${state.score}  |  MISSES: ${state.misses}  |  PRECISIÓN: ${acc}%  |  COMBO: ${state.combo}  |  ${mm}:${ss} / 05:36${cfg.botplay ? '  [BOTPLAY]' : ''}`;
+    ctx.strokeText(hudLine, W / 2, cfg.downscroll ? 30 : 704);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(
-      `SCORE: ${state.score}  |  MISSES: ${state.misses}  |  PRECISIÓN: ${acc}%  |  COMBO: ${state.combo}  |  ${mm}:${ss} / 05:36${cfg.botplay ? '  [BOTPLAY]' : ''}`,
-      W / 2,
-      cfg.downscroll ? 30 : 704
-    );
+    ctx.fillText(hudLine, W / 2, cfg.downscroll ? 30 : 704);
   }
 
   function loop() {
@@ -971,8 +660,8 @@
       const next = !window.HQTGameShell.isMuted();
       window.HQTGameShell.setMuted(next);
       document.getElementById('btn-fnf-mute').textContent = next ? 'AUDIO: OFF' : 'AUDIO: ON';
-      if (state.inst) state.inst.volume = next ? 0 : 0.72;
-      if (state.voices) state.voices.volume = next ? 0 : 0.85;
+      if (state.inst) state.inst.volume = next ? 0 : 0.75;
+      if (state.voices) state.voices.volume = next ? 0 : 0.88;
     });
 
     document.getElementById('btn-fnf-start').addEventListener('click', startSong);
