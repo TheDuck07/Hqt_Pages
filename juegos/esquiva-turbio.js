@@ -15,6 +15,8 @@
 
   const canvas = document.getElementById('turbio-canvas');
   const ctx = canvas.getContext('2d');
+  const lightCanvas = document.createElement('canvas');
+  const lctx = lightCanvas.getContext('2d');
 
   const assets = {
     mapData: null,
@@ -438,29 +440,6 @@
     const targetCamY = Math.max(0, Math.min(state.worldH - viewH, p.y - viewH / 2));
     state.cam.x += (targetCamX - state.cam.x) * 0.14;
     state.cam.y += (targetCamY - state.cam.y) * 0.14;
-
-    // Update HUD text
-    const roomLabel = getCurrentRoomLabel(p.x, p.y);
-    const req = (assets.mapData && assets.mapData.serversRequired) || 5;
-    document.getElementById('hud-room').innerHTML = `ZONA: <strong>${roomLabel}</strong>`;
-    document.getElementById('hud-servers').innerHTML = `SERVIDORES: <strong>${state.repairedCount} / ${req}</strong>`;
-    document.getElementById('hud-stamina').innerHTML = `ESTAMINA: <strong>${Math.round(p.stamina)}%</strong>`;
-
-    const promptEl = document.getElementById('hud-prompt');
-    if (p.repairingId) {
-      const srv = state.servers.find((s) => s.id === p.repairingId);
-      promptEl.textContent = `REPARANDO SERVIDOR (${srv ? srv.room : ''})... ${Math.round(srv ? srv.progress : 0)}% · MANTÉN [E] · [ESPACIO] SKILL CHECK`;
-    } else if (near && near.type === 'server') {
-      promptEl.textContent = `MANTÉN [E] PARA REPARAR SERVIDOR EN ${near.target.room} (${Math.round(near.target.progress)}%)`;
-    } else if (near && near.type === 'note') {
-      promptEl.textContent = `PULSA [E] PARA LEER LA NOTA EN EL PISO DE #MUTE`;
-    } else if (near && near.type === 'exit') {
-      promptEl.textContent = `PULSA [E] PARA ESCAPAR DEL SERVIDOR ABANDONADO`;
-    } else if (state.exitUnlocked) {
-      promptEl.textContent = `¡5 SERVIDORES ACTIVOS! DIRÍGETE A LA SALIDA AL NORTE DEL PASILLO CENTRAL`;
-    } else {
-      promptEl.textContent = `WASD: CAMINAR · SHIFT: CORRER · [E]: REPARAR SERVIDOR / LEER NOTA · [ESPACIO]: SKILL CHECK`;
-    }
   }
 
   function drawPropSprite(sheetName, frameId, cx, footY, drawW, drawH, flipX = false, isFlat = false) {
@@ -871,20 +850,115 @@
 
     ctx.restore();
 
-    // 9. Eerie B&W Radial Vignette centered on Player (dark horror atmosphere!)
-    const pxScr = state.player.x - state.cam.x;
-    const pyScr = state.player.y - state.cam.y;
+    // 9. Nighttime Darkness Lightmap (dim player aura + per-room dim lights ONLY after their server is repaired!)
+    const camX = Math.round(state.cam.x);
+    const camY = Math.round(state.cam.y);
+    const pxScr = state.player.x - camX;
+    const pyScr = state.player.y - camY;
     const inMute = getCurrentRoomLabel(state.player.x, state.player.y) === '#MUTE';
-    const innerR = inMute ? 110 : 185;
-    const outerR = inMute ? 430 : 680;
-    const vig = ctx.createRadialGradient(pxScr, pyScr, innerR, pxScr, pyScr, outerR);
-    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vig.addColorStop(0.62, inMute ? 'rgba(0, 0, 0, 0.58)' : 'rgba(0, 0, 0, 0.34)');
-    vig.addColorStop(1, inMute ? 'rgba(0, 0, 0, 0.94)' : 'rgba(0, 0, 0, 0.84)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // 9b. Post-5-Servers Corrupted Reality Glitch (ONLY active once all 5 servers are repaired!)
+    lctx.globalCompositeOperation = 'source-over';
+    lctx.clearRect(0, 0, lightCanvas.width, lightCanvas.height);
+    // Deep nighttime darkness over the entire abandoned facility
+    lctx.fillStyle = 'rgba(2, 3, 6, 0.92)';
+    lctx.fillRect(0, 0, lightCanvas.width, lightCanvas.height);
+
+    lctx.globalCompositeOperation = 'destination-out';
+
+    function punchDimLight(sx, sy, innerR, outerR, strength) {
+      const g = lctx.createRadialGradient(sx, sy, innerR, sx, sy, outerR);
+      g.addColorStop(0, `rgba(0, 0, 0, ${strength})`);
+      g.addColorStop(0.55, `rgba(0, 0, 0, ${strength * 0.45})`);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      lctx.fillStyle = g;
+      lctx.beginPath();
+      lctx.arc(sx, sy, outerR, 0, Math.PI * 2);
+      lctx.fill();
+    }
+
+    // 9a. Dim personal night aura around the player (never bright daylight!)
+    const pInner = inMute ? 22 : 34;
+    const pOuter = inMute ? 155 : 225;
+    const pStrength = inMute ? 0.68 : 0.78;
+    punchDimLight(pxScr, pyScr - 16, pInner, pOuter, pStrength);
+
+    // 9b. #MUTE faint lone hanging bulb over the note
+    if (state.muteNote) {
+      const flick = 0.85 + Math.sin(state.tick * 0.09) * 0.08 + (Math.random() > 0.985 ? -0.3 : 0);
+      punchDimLight(state.muteNote.x - camX, state.muteNote.y - camY, 12, 130, 0.48 * flick);
+    }
+
+    // 9c. Per-room dim overhead night lights — ONLY turn on once that room's server is repaired!
+    const roomToLabel = {
+      general: '#GENERAL',
+      musica: '#MÚSICA',
+      economia: '#ECONOMÍA',
+      roleo: '#ROLEO',
+      premios: '#------',
+      hall: 'PASILLO'
+    };
+    state.rooms.forEach((r) => {
+      const matchLabel = roomToLabel[r.id];
+      if (!matchLabel) return;
+      const roomRepaired = state.servers.some((sv) => sv.room === matchLabel && sv.done);
+      if (!roomRepaired) return;
+
+      // Subtle nocturnal fluorescent flicker (still clearly nighttime!)
+      const flick = 0.94 + Math.sin(state.tick * 0.07 + r.x) * 0.04 + (Math.random() > 0.992 ? -0.22 : 0);
+      const rcx = r.x + r.w / 2 - camX;
+      const rcy = r.y + r.h / 2 - camY;
+      if (r.id === 'hall') {
+        // Two dim nocturnal ceiling pools in the large central hall
+        punchDimLight(rcx, r.y + r.h * 0.32 - camY, 30, 340, 0.50 * flick);
+        punchDimLight(rcx, r.y + r.h * 0.72 - camY, 30, 340, 0.50 * flick);
+      } else {
+        punchDimLight(rcx - r.w * 0.22, rcy, 25, 290, 0.52 * flick);
+        punchDimLight(rcx + r.w * 0.22, rcy, 25, 290, 0.52 * flick);
+      }
+    });
+
+    // 9d. Dim CRT glow directly on each repaired server & faint spark flicker on broken ones
+    state.servers.forEach((sv) => {
+      const sx = sv.x - camX;
+      const sy = sv.y - 40 - camY;
+      if (sv.done) {
+        punchDimLight(sx, sy, 14, 150, 0.62);
+      } else if (sv.sparkTimer < 8) {
+        punchDimLight(sx, sy, 6, 70, 0.35);
+      }
+    });
+
+    // 9e. Exit gate dim night beacon once 5/5 servers are repaired
+    if (state.exitUnlocked && state.exit) {
+      punchDimLight(state.exit.x - camX, state.exit.y - camY, 20, 210, 0.68);
+    }
+
+    ctx.drawImage(lightCanvas, 0, 0);
+
+    // 9f. Minimal in-world contextual interaction hint (no HUD bars!)
+    const near = !state.noteOpen && !state.escaped ? getNearestInteractable() : null;
+    if (near && !state.player.repairingId) {
+      let tag = '';
+      if (near.type === 'server') tag = `[E] REPARAR (${Math.round(near.target.progress)}%)`;
+      else if (near.type === 'note') tag = '[E] LEER NOTA';
+      else if (near.type === 'exit') tag = '[E] ESCAPAR';
+      if (tag) {
+        ctx.save();
+        ctx.font = '11px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(4, 4, 6, 0.82)';
+        const tw = ctx.measureText(tag).width + 18;
+        ctx.fillRect(pxScr - tw / 2, pyScr - 88, tw, 24);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(pxScr - tw / 2, pyScr - 88, tw, 24);
+        ctx.fillStyle = '#e5e7eb';
+        ctx.fillText(tag, pxScr, pyScr - 72);
+        ctx.restore();
+      }
+    }
+
+    // 9g. Post-5-Servers Corrupted Reality Glitch (ONLY active once all 5 servers are repaired!)
     if (state.exitUnlocked && !state.escaped) {
       if (state.tick % 9 === 0 || Math.random() > 0.86) {
         const slices = 3 + Math.floor(Math.random() * 5);
@@ -901,9 +975,8 @@
       }
     }
 
-    // 10. Skill Check & Minimap
+    // 10. Skill Check (no minimap or HUD chrome)
     drawSkillCheckUI();
-    drawMinimap();
 
     if (state.escaped) {
       ctx.fillStyle = 'rgba(4, 4, 6, 0.86)';
@@ -921,6 +994,8 @@
   function resize() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
+    lightCanvas.width = canvas.width;
+    lightCanvas.height = canvas.height;
     ctx.imageSmoothingEnabled = false;
   }
 
@@ -961,10 +1036,6 @@
   });
 
   document.getElementById('btn-close-note').addEventListener('click', closeMuteNote);
-  document.getElementById('btn-toggle-debug').addEventListener('click', () => {
-    state.debugCollisions = !state.debugCollisions;
-    document.getElementById('btn-toggle-debug').textContent = state.debugCollisions ? 'COLISIONES: ON' : 'COLISIONES: OFF';
-  });
 
   // Mobile touch buttons
   document.querySelectorAll('[data-key]').forEach((btn) => {
