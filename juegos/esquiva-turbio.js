@@ -136,14 +136,17 @@
       const fr = sheet && sheet.frames[p.frame];
       const drawW = fr ? Math.round(fr.w * p.scale * s) : 64;
       const drawH = fr ? Math.round(fr.h * p.scale * s) : 64;
+      // Compute tight inner foot hitbox directly inside the sprite's base
+      const hitW = Math.max(18, Math.round(drawW * (p.hitScaleW || 0.62)));
+      const hitH = Math.max(14, Math.min(40, Math.round(drawH * (p.hitScaleH || 0.28))));
       return {
         ...p,
         x: p.x * s,
         y: p.y * s,
         drawW,
         drawH,
-        hitW: (p.hitW || 36) * s,
-        hitH: (p.hitH || 18) * s
+        hitW,
+        hitH
       };
     });
 
@@ -152,14 +155,16 @@
       const fr = sheet && sheet.frames[sv.frame];
       const drawW = fr ? Math.round(fr.w * sv.scale * s) : 72;
       const drawH = fr ? Math.round(fr.h * sv.scale * s) : 96;
+      const hitW = Math.max(24, Math.round(drawW * 0.62));
+      const hitH = Math.max(18, Math.min(40, Math.round(drawH * 0.26)));
       return {
         ...sv,
         x: sv.x * s,
         y: sv.y * s,
         drawW,
         drawH,
-        hitW: (sv.hitW || 36) * s,
-        hitH: (sv.hitH || 22) * s,
+        hitW,
+        hitH,
         progress: 0,
         done: false,
         sparkTimer: Math.floor(Math.random() * 80)
@@ -209,20 +214,20 @@
     if (!pointInAnyWalkable(cx, cy - cr)) return false;
     if (!pointInAnyWalkable(cx, cy + cr)) return false;
 
-    // Check solid props (foot hitbox anchored at bottom center of prop: y - hitH/2 .. y + hitH/2)
+    // Check solid props (tight foot hitbox strictly inside bottom of sprite: [y - hitH - 4 .. y - 4])
     for (let i = 0; i < state.props.length; i++) {
       const p = state.props[i];
       if (!p.solid) continue;
       const rx = p.x - p.hitW / 2;
-      const ry = p.y - p.hitH / 2;
+      const ry = p.y - p.hitH - 4;
       if (circleIntersectsRect(cx, cy, cr, rx, ry, p.hitW, p.hitH)) return false;
     }
 
-    // Check servers (solid)
+    // Check servers (solid, inner foot hitbox)
     for (let i = 0; i < state.servers.length; i++) {
       const sv = state.servers[i];
       const rx = sv.x - sv.hitW / 2;
-      const ry = sv.y - sv.hitH / 2;
+      const ry = sv.y - sv.hitH - 4;
       if (circleIntersectsRect(cx, cy, cr, rx, ry, sv.hitW, sv.hitH)) return false;
     }
 
@@ -458,25 +463,36 @@
     }
   }
 
-  function drawPropSprite(sheetName, frameId, cx, footY, drawW, drawH) {
+  function drawPropSprite(sheetName, frameId, cx, footY, drawW, drawH, flipX = false) {
     const sh = assets.sheets[sheetName];
     if (!sh || !sh.img) return;
     const fr = sh.frames[frameId];
     if (!fr) return;
-    // Soft monochrome contact shadow
+
+    // Subtle glitch jitter ONLY after all 5 servers are completed!
+    let gx = 0;
+    if (state.exitUnlocked && Math.random() > 0.965) {
+      gx = (Math.random() - 0.5) * 14;
+    }
+
+    // Soft monochrome contact shadow directly under base
     ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
     ctx.beginPath();
-    ctx.ellipse(cx, footY + 3, drawW * 0.38, Math.max(6, drawH * 0.12), 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, footY - 2, drawW * 0.36, Math.max(5, drawH * 0.10), 0, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.save();
+    ctx.translate(Math.round(cx + gx), Math.round(footY));
+    if (flipX) ctx.scale(-1, 1);
     ctx.drawImage(
       sh.img,
       fr.x, fr.y, fr.w, fr.h,
-      Math.round(cx - drawW / 2),
-      Math.round(footY - drawH + 8),
+      Math.round(-drawW / 2),
+      Math.round(-drawH),
       drawW,
       drawH
     );
+    ctx.restore();
   }
 
   function drawTestPlayer(p) {
@@ -651,7 +667,7 @@
     // 4. Flat Floor & Wall Layer Props (behind entities)
     state.props.forEach((p) => {
       if (p.layer === 'floor' || p.layer === 'wall') {
-        drawPropSprite(p.sheet, p.frame, p.x, p.y, p.drawW, p.drawH);
+        drawPropSprite(p.sheet, p.frame, p.x, p.y, p.drawW, p.drawH, !!p.flipX);
       }
     });
 
@@ -671,7 +687,7 @@
     drawList.forEach((item) => {
       if (item.kind === 'prop') {
         const p = item.obj;
-        drawPropSprite(p.sheet, p.frame, p.x, p.y, p.drawW, p.drawH);
+        drawPropSprite(p.sheet, p.frame, p.x, p.y, p.drawW, p.drawH, !!p.flipX);
       } else if (item.kind === 'server') {
         const sv = item.obj;
         const frId = sv.done ? sv.fixedFrame : sv.frame;
@@ -747,10 +763,10 @@
       ctx.strokeStyle = 'rgba(255, 90, 90, 0.85)';
       state.props.forEach((p) => {
         if (!p.solid) return;
-        ctx.strokeRect(p.x - p.hitW / 2, p.y - p.hitH / 2, p.hitW, p.hitH);
+        ctx.strokeRect(p.x - p.hitW / 2, p.y - p.hitH - 4, p.hitW, p.hitH);
       });
       state.servers.forEach((sv) => {
-        ctx.strokeRect(sv.x - sv.hitW / 2, sv.y - sv.hitH / 2, sv.hitW, sv.hitH);
+        ctx.strokeRect(sv.x - sv.hitW / 2, sv.y - sv.hitH - 4, sv.hitW, sv.hitH);
       });
       ctx.strokeStyle = '#4dff88';
       ctx.beginPath();
@@ -773,6 +789,23 @@
     vig.addColorStop(1, inMute ? 'rgba(0, 0, 0, 0.94)' : 'rgba(0, 0, 0, 0.84)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // 9b. Post-5-Servers Corrupted Reality Glitch (ONLY active once all 5 servers are repaired!)
+    if (state.exitUnlocked && !state.escaped) {
+      if (state.tick % 9 === 0 || Math.random() > 0.86) {
+        const slices = 3 + Math.floor(Math.random() * 5);
+        for (let i = 0; i < slices; i++) {
+          const sy = Math.floor(Math.random() * canvas.height);
+          const sh = 6 + Math.floor(Math.random() * 28);
+          const dx = Math.round((Math.random() - 0.5) * 44);
+          ctx.drawImage(canvas, 0, sy, canvas.width, sh, dx, sy, canvas.width, sh);
+        }
+      }
+      if (Math.random() > 0.97) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+    }
 
     // 10. Skill Check & Minimap
     drawSkillCheckUI();
