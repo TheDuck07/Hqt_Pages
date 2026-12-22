@@ -74,6 +74,7 @@
     sparks: [],
     dust: [],
     ghosts: [],
+    mapRifts: [],
     lastSfxMilestone: 0,
     skillCheck: {
       active: false,
@@ -116,15 +117,84 @@
     requestAnimationFrame(tickStatic);
   }
 
-  function playSfx(name, vol = 0.45) {
+  const sfxLoops = {
+    vacio: null,
+    static2: null
+  };
+
+  function playSfx(name, vol = 0.45, playbackRate = 1.0) {
     try {
       const a = new Audio(`${EFFECTS_BASE}/${encodeURIComponent(name)}`);
       a.volume = Math.max(0, Math.min(1, vol));
+      if (playbackRate !== 1.0) {
+        a.playbackRate = playbackRate;
+        if ('preservesPitch' in a) a.preservesPitch = false;
+        if ('mozPreservesPitch' in a) a.mozPreservesPitch = false;
+        if ('webkitPreservesPitch' in a) a.webkitPreservesPitch = false;
+      }
       a.play().catch(() => {});
       return a;
     } catch {
       return null;
     }
+  }
+
+  function setRepairVacioLoop(active) {
+    if (active) {
+      if (!sfxLoops.vacio) {
+        sfxLoops.vacio = new Audio(`${EFFECTS_BASE}/vacio.mp3`);
+        sfxLoops.vacio.loop = true;
+        sfxLoops.vacio.volume = 0.42;
+      }
+      if (sfxLoops.vacio.paused) sfxLoops.vacio.play().catch(() => {});
+    } else if (sfxLoops.vacio && !sfxLoops.vacio.paused) {
+      sfxLoops.vacio.pause();
+    }
+  }
+
+  function setFinalStaticLoop(active, targetVol = 0.05) {
+    if (active) {
+      if (!sfxLoops.static2) {
+        sfxLoops.static2 = new Audio(`${EFFECTS_BASE}/static_2.mp3`);
+        sfxLoops.static2.loop = true;
+        sfxLoops.static2.volume = 0.04;
+      }
+      // Smoothly ramp volume up to a gentle, non-harsh cap (max 0.26)
+      const clamped = Math.max(0.03, Math.min(0.26, targetVol));
+      sfxLoops.static2.volume += (clamped - sfxLoops.static2.volume) * 0.08;
+      if (sfxLoops.static2.paused) sfxLoops.static2.play().catch(() => {});
+    } else if (sfxLoops.static2 && !sfxLoops.static2.paused) {
+      sfxLoops.static2.pause();
+    }
+  }
+
+  function playRandomDistortedGlitch(vol = 0.34) {
+    const pick = Math.floor(Math.random() * 5);
+    if (pick === 0) playSfx('glitch_2.mp3', vol);
+    else if (pick === 1) playSfx('distorsion.mp3', vol * 0.9);
+    else if (pick === 2) playSfx('jump.mp3', vol * 0.85, 0.42); // slowed-down eerie distorted jump!
+    else if (pick === 3) playSfx('weird_sound.mp3', vol * 0.85, 0.82);
+    else playSfx('weird_sound2.mp3', vol * 0.85, 0.78);
+  }
+
+  function spawnMapRift() {
+    if (state.mapRifts.length >= 48) return;
+    // Pick a random spot inside the facility (strictly avoiding the #MUTE floor note!)
+    const x = 180 + Math.random() * (state.worldW - 360);
+    const y = 260 + Math.random() * (state.worldH - 420);
+    if (state.muteNote && Math.hypot(x - state.muteNote.x, y - state.muteNote.y) < 170) return;
+    const w = 54 + Math.floor(Math.random() * 145);
+    const h = 36 + Math.floor(Math.random() * 96);
+    const isHole = Math.random() > 0.42;
+    state.mapRifts.push({
+      x: Math.round(x - w / 2),
+      y: Math.round(y - h / 2),
+      w,
+      h,
+      isHole,
+      dx: Math.round((Math.random() - 0.5) * 48),
+      dy: Math.round((Math.random() - 0.5) * 32)
+    });
   }
 
   function loadImage(url) {
@@ -409,14 +479,17 @@
     if (state.escaped) return;
     state.escaped = true;
     state.player.repairingConsole = false;
+    setRepairVacioLoop(false);
     const corrEl = document.getElementById('turbio-corruption-static');
     if (corrEl) corrEl.style.opacity = '0';
 
     const overlay = document.getElementById('turbio-ending-overlay');
     const phrase = document.getElementById('turbio-final-phrase');
     if (overlay) overlay.hidden = false;
-    playSfx('vacio.mp3', 0.85);
-    playSfx('Static.mp3', 0.45);
+
+    // Keep static_2.mp3 gently audible (capped softly so it's never loud/harsh) + vacio ambience
+    setFinalStaticLoop(true, 0.22);
+    playSfx('vacio.mp3', 0.48);
     setTimeout(() => {
       if (phrase) phrase.classList.add('is-visible');
     }, 1200);
@@ -475,7 +548,15 @@
       }
     });
 
-    if (state.noteOpen || state.escaped) return;
+    if (state.noteOpen || state.escaped) {
+      setRepairVacioLoop(false);
+      return;
+    }
+
+    // Progressively destroy/corrupt the facility map once all 5 servers are completed
+    if (state.exitUnlocked && state.tick % 45 === 0) {
+      spawnMapRift();
+    }
 
     const p = state.player;
     const near = getNearestInteractable();
@@ -488,20 +569,23 @@
       p.repairingId = null;
       p.moving = false;
       state.skillCheck.active = false;
+      setRepairVacioLoop(true);
 
       const pctPerFrame = 100 / (fc.repairSeconds * 60);
       fc.progress = Math.min(100, fc.progress + pctPerFrame);
       const ratio = fc.progress / 100;
 
-      // Escalate live CRT static opacity
+      // Escalate live CRT static opacity & gentle static_2.mp3 volume (soft start -> comfortable cap 0.25)
       const corrEl = document.getElementById('turbio-corruption-static');
       if (corrEl) corrEl.style.opacity = String(Math.min(0.75, 0.05 + ratio * 0.72));
+      setFinalStaticLoop(true, 0.04 + ratio * 0.22);
 
-      // Audio pulses as corruption climbs
-      if (fc.progress >= 20 && state.lastSfxMilestone < 1) { state.lastSfxMilestone = 1; playSfx('Static.mp3', 0.25); }
-      if (fc.progress >= 45 && state.lastSfxMilestone < 2) { state.lastSfxMilestone = 2; playSfx('weird_sound.mp3', 0.35); }
-      if (fc.progress >= 70 && state.lastSfxMilestone < 3) { state.lastSfxMilestone = 3; playSfx('glitch.mp3', 0.42); }
-      if (fc.progress >= 88 && state.lastSfxMilestone < 4) { state.lastSfxMilestone = 4; playSfx('weird_sound2.mp3', 0.5); }
+      // Distorted glitch audio pulses (glitch_2, distorsion, slowed jump, weird sounds)
+      if (fc.progress >= 18 && state.lastSfxMilestone < 1) { state.lastSfxMilestone = 1; playSfx('glitch_2.mp3', 0.30); }
+      if (fc.progress >= 38 && state.lastSfxMilestone < 2) { state.lastSfxMilestone = 2; playSfx('jump.mp3', 0.32, 0.42); }
+      if (fc.progress >= 58 && state.lastSfxMilestone < 3) { state.lastSfxMilestone = 3; playSfx('distorsion.mp3', 0.34); }
+      if (fc.progress >= 78 && state.lastSfxMilestone < 4) { state.lastSfxMilestone = 4; playSfx('glitch_2.mp3', 0.36, 0.75); }
+      if (fc.progress >= 92 && state.lastSfxMilestone < 5) { state.lastSfxMilestone = 5; playSfx('jump.mp3', 0.34, 0.34); }
 
       // Spawn corrupted ghost sprites from other maps/hunters/survivors around the void!
       const spawnChance = 0.03 + ratio * 0.22;
@@ -509,7 +593,6 @@
         const ang = Math.random() * Math.PI * 2;
         const dist = (380 - ratio * 210) + Math.random() * 190;
         const img = assets.ghostSprites[Math.floor(Math.random() * assets.ghostSprites.length)];
-        // Grab a random sprite cell from the sheet
         const cw = Math.min(256, Math.floor(img.width / 4));
         const ch = Math.min(256, Math.floor(img.height / 2));
         const sx = Math.floor(Math.random() * Math.max(1, Math.floor(img.width / cw))) * cw;
@@ -539,6 +622,8 @@
       const srv = near.target;
       p.repairingId = srv.id;
       p.moving = false;
+      setRepairVacioLoop(true);
+      setFinalStaticLoop(false);
 
       const repairSec = (assets.mapData && assets.mapData.repairSeconds) || 20;
       const pctPerFrame = 100 / (repairSec * 60);
@@ -558,7 +643,6 @@
       } else {
         sc.pos += sc.speed;
         if (sc.pos >= 1) {
-          // Missed skill check
           sc.active = false;
           sc.cooldown = 180;
           srv.progress = Math.max(0, srv.progress - 10);
@@ -571,17 +655,26 @@
         srv.progress = 100;
         p.repairingId = null;
         state.skillCheck.active = false;
+        setRepairVacioLoop(false);
+        playSfx('Acercamiento.mp3', 0.55);
         state.repairedCount = state.servers.filter((s) => s.done).length;
         const req = (assets.mapData && assets.mapData.serversRequired) || 5;
         if (state.repairedCount >= req) {
           state.exitUnlocked = true;
-          playSfx('glitch.mp3', 0.45);
+          for (let k = 0; k < 14; k++) spawnMapRift();
+          playRandomDistortedGlitch(0.36);
         }
       }
     } else {
       p.repairingConsole = false;
       p.repairingId = null;
       state.skillCheck.active = false;
+      setRepairVacioLoop(false);
+      if (state.finalConsole && state.finalConsole.progress > 0) {
+        setFinalStaticLoop(true, 0.03 + (state.finalConsole.progress / 100) * 0.14);
+      } else {
+        setFinalStaticLoop(false);
+      }
 
       // Decay ghost hallucinations when not holding E
       for (let i = state.ghosts.length - 1; i >= 0; i--) {
@@ -921,6 +1014,32 @@
       ctx.drawImage(assets.mapImg, 0, 0, state.worldW, state.worldH);
     }
     drawRoomThemedFloors();
+
+    // 1b. Map Destruction / Missing Void Chunks & Torn Tiles (ONLY after all 5 servers are completed!)
+    if (state.exitUnlocked && state.mapRifts.length) {
+      ctx.save();
+      state.mapRifts.forEach((rf, idx) => {
+        if (rf.isHole) {
+          // Missing chunk of the map dissolved into black void with jagged monochrome glitch edge
+          ctx.fillStyle = '#030305';
+          ctx.fillRect(rf.x, rf.y, rf.w, rf.h);
+          ctx.strokeStyle = (state.tick + idx) % 18 < 3 ? 'rgba(255,255,255,0.45)' : 'rgba(110,110,120,0.22)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(rf.x, rf.y, rf.w, rf.h);
+        } else if (assets.mapImg) {
+          // Displaced torn chunk of the map floorplan shifted out of place!
+          const sx = Math.max(0, Math.min(assets.mapImg.width - 10, Math.round(rf.x / state.scale)));
+          const sy = Math.max(0, Math.min(assets.mapImg.height - 10, Math.round(rf.y / state.scale)));
+          const sw = Math.min(assets.mapImg.width - sx, Math.max(10, Math.round(rf.w / state.scale)));
+          const sh = Math.min(assets.mapImg.height - sy, Math.max(10, Math.round(rf.h / state.scale)));
+          ctx.fillStyle = '#040406';
+          ctx.fillRect(rf.x, rf.y, rf.w, rf.h);
+          const jitter = Math.sin(state.tick * 0.12 + idx) > 0.85 ? 8 : 0;
+          ctx.drawImage(assets.mapImg, sx, sy, sw, sh, rf.x + rf.dx + jitter, rf.y + rf.dy, rf.w, rf.h);
+        }
+      });
+      ctx.restore();
+    }
 
     // 2. Distressed Discord Channel Room Labels
     ctx.save();
