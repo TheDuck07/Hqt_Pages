@@ -11,7 +11,17 @@
 (() => {
   const MAP_JSON_URL = '../assets/esquiva-turbio/mapData.json';
   const PROPS_BASE = '../assets/esquiva-turbio/props';
+  const EFFECTS_BASE = '../assets/effects';
   const SHEET_NAMES = ['servers', 'roleo', 'mute_barric', 'awards_econ', 'general', 'musica'];
+  const GHOST_SPRITE_URLS = [
+    '../assets/sprites/hunters/crt_stalker.png',
+    '../assets/sprites/hunters/flame_fiend.png',
+    '../assets/sprites/hunters/plague_doctor.png',
+    '../assets/sprites/survivors/cat_mech.png',
+    '../assets/sprites/survivors/fur_jacket.png',
+    '../assets/sprites/survivors/hooded_shadow.png',
+    '../assets/sprites/survivors/sky_cap.png'
+  ];
 
   const canvas = document.getElementById('turbio-canvas');
   const ctx = canvas.getContext('2d');
@@ -21,6 +31,8 @@
   const assets = {
     mapData: null,
     mapImg: null,
+    consoleImg: null,
+    ghostSprites: [],
     sheets: {}, // { [name]: { img, frames: { [id]: frame } } }
     ready: false
   };
@@ -29,12 +41,15 @@
     scale: 1.8,
     worldW: 3600,
     worldH: 2025,
+    minWorldY: 0,
     walkRects: [],
+    voidWalkRects: [],
     rooms: [],
     props: [],
     servers: [],
     exit: null,
     muteNote: null,
+    finalConsole: null,
     player: {
       x: 1800,
       y: 1764,
@@ -45,7 +60,8 @@
       moving: false,
       sprinting: false,
       stamina: 100,
-      repairingId: null
+      repairingId: null,
+      repairingConsole: false
     },
     cam: { x: 0, y: 0 },
     keys: {},
@@ -57,6 +73,8 @@
     tick: 0,
     sparks: [],
     dust: [],
+    ghosts: [],
+    lastSfxMilestone: 0,
     skillCheck: {
       active: false,
       pos: 0,
@@ -66,6 +84,48 @@
       cooldown: 160
     }
   };
+
+  let staticNoiseRunning = false;
+  function ensureStaticNoiseLoop() {
+    if (staticNoiseRunning) return;
+    staticNoiseRunning = true;
+    const c1 = document.getElementById('turbio-corruption-static');
+    const c2 = document.getElementById('turbio-ending-static');
+    const sw = 240;
+    const sh = 150;
+    [c1, c2].forEach((c) => { if (c) { c.width = sw; c.height = sh; } });
+    const ctx1 = c1 ? c1.getContext('2d') : null;
+    const ctx2 = c2 ? c2.getContext('2d') : null;
+    const img = ctx1 ? ctx1.createImageData(sw, sh) : null;
+    const buf = img ? new Uint32Array(img.data.buffer) : null;
+    let t = 0;
+
+    function tickStatic() {
+      t += 1;
+      const activeCorruption = state.finalConsole && state.finalConsole.progress > 0;
+      if (buf && t % 2 === 0 && (activeCorruption || state.escaped)) {
+        for (let i = 0; i < buf.length; i++) {
+          const v = (Math.random() * 255) | 0;
+          buf[i] = (255 << 24) | (v << 16) | (v << 8) | v;
+        }
+        if (ctx1 && activeCorruption && !state.escaped) ctx1.putImageData(img, 0, 0);
+        if (ctx2 && state.escaped) ctx2.putImageData(img, 0, 0);
+      }
+      requestAnimationFrame(tickStatic);
+    }
+    requestAnimationFrame(tickStatic);
+  }
+
+  function playSfx(name, vol = 0.45) {
+    try {
+      const a = new Audio(`${EFFECTS_BASE}/${encodeURIComponent(name)}`);
+      a.volume = Math.max(0, Math.min(1, vol));
+      a.play().catch(() => {});
+      return a;
+    } catch {
+      return null;
+    }
+  }
 
   function loadImage(url) {
     return new Promise((resolve) => {
@@ -80,8 +140,11 @@
     const res = await fetch(`${MAP_JSON_URL}?v=${Date.now()}`);
     assets.mapData = await res.json();
 
-    const [mapImg] = await Promise.all([
+    const vc = assets.mapData.voidCorridor;
+    const [mapImg, consoleImg] = await Promise.all([
       loadImage(assets.mapData.mapImage),
+      vc && vc.console ? loadImage(vc.console.image) : Promise.resolve(null),
+      ...GHOST_SPRITE_URLS.map((u) => loadImage(u).then((img) => { if (img) assets.ghostSprites.push(img); })),
       ...SHEET_NAMES.map(async (name) => {
         const [img, atlasRes] = await Promise.all([
           loadImage(`${PROPS_BASE}/${name}.png`),
@@ -95,7 +158,9 @@
     ]);
 
     assets.mapImg = mapImg;
+    assets.consoleImg = consoleImg;
     buildWorldFromData(assets.mapData);
+    ensureStaticNoiseLoop();
     assets.ready = true;
   }
 
@@ -119,6 +184,30 @@
       ...state.rooms.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h })),
       ...(data.doorways || []).map((d) => ({ x: d.x * s, y: d.y * s, w: d.w * s, h: d.h * s }))
     ];
+
+    state.voidWalkRects = [];
+    state.minWorldY = 0;
+    if (data.voidCorridor) {
+      const cr = data.voidCorridor.corridorRect;
+      const ch = data.voidCorridor.chamberRect;
+      if (cr) state.voidWalkRects.push({ x: cr.x * s, y: cr.y * s, w: cr.w * s, h: cr.h * s });
+      if (ch) state.voidWalkRects.push({ x: ch.x * s, y: ch.y * s, w: ch.w * s, h: ch.h * s });
+      state.minWorldY = Math.round((ch ? ch.y - 60 : -900) * s);
+      if (data.voidCorridor.console) {
+        const fc = data.voidCorridor.console;
+        state.finalConsole = {
+          x: fc.x * s,
+          y: fc.y * s,
+          drawW: fc.drawW || 460,
+          drawH: fc.drawH || 254,
+          hitW: Math.round((fc.drawW || 460) * 0.72),
+          hitH: 56,
+          repairSeconds: fc.repairSeconds || 32,
+          progress: 0,
+          done: false
+        };
+      }
+    }
 
     state.exit = {
       x: data.exit.x * s,
@@ -198,6 +287,11 @@
     for (let i = 0; i < state.walkRects.length; i++) {
       if (pointInRect(px, py, state.walkRects[i])) return true;
     }
+    if (state.exitUnlocked) {
+      for (let i = 0; i < state.voidWalkRects.length; i++) {
+        if (pointInRect(px, py, state.voidWalkRects[i])) return true;
+      }
+    }
     return false;
   }
 
@@ -231,6 +325,14 @@
       const rx = sv.x - sv.hitW / 2;
       const ry = sv.y - sv.hitH - 4;
       if (circleIntersectsRect(cx, cy, cr, rx, ry, sv.hitW, sv.hitH)) return false;
+    }
+
+    // Check ancient final console in the void
+    if (state.exitUnlocked && state.finalConsole) {
+      const fc = state.finalConsole;
+      const rx = fc.x - fc.hitW / 2;
+      const ry = fc.y - fc.hitH - 4;
+      if (circleIntersectsRect(cx, cy, cr, rx, ry, fc.hitW, fc.hitH)) return false;
     }
 
     return true;
@@ -280,10 +382,11 @@
       if (dn < 84) return { type: 'note', target: state.muteNote };
     }
 
-    // 3. Check exit gate if unlocked
-    if (state.exitUnlocked && state.exit) {
-      const de = Math.hypot(p.x - state.exit.x, p.y - state.exit.y);
-      if (de < 110) return { type: 'exit', target: state.exit };
+    // 3. Check ancient CRT console in the black void
+    if (state.exitUnlocked && state.finalConsole && !state.finalConsole.done) {
+      const fc = state.finalConsole;
+      const df = Math.hypot(p.x - fc.x, p.y - fc.y);
+      if (df < 175) return { type: 'console', target: fc };
     }
 
     return null;
@@ -292,9 +395,31 @@
   function openMuteNote() {
     if (!state.muteNote) return;
     state.noteOpen = true;
-    document.getElementById('mute-note-title').textContent = state.muteNote.title;
-    document.getElementById('mute-note-body').textContent = state.muteNote.lines.join('\n\n');
+    if (state.exitUnlocked) {
+      document.getElementById('mute-note-title').textContent = state.muteNote.afterGlitchTitle || state.muteNote.title;
+      document.getElementById('mute-note-body').textContent = (state.muteNote.afterGlitchLines || ['gracias']).join('\n\n');
+    } else {
+      document.getElementById('mute-note-title').textContent = state.muteNote.title;
+      document.getElementById('mute-note-body').textContent = state.muteNote.lines.join('\n\n');
+    }
     document.getElementById('mute-note-modal').hidden = false;
+  }
+
+  function triggerFinalStaticEnding() {
+    if (state.escaped) return;
+    state.escaped = true;
+    state.player.repairingConsole = false;
+    const corrEl = document.getElementById('turbio-corruption-static');
+    if (corrEl) corrEl.style.opacity = '0';
+
+    const overlay = document.getElementById('turbio-ending-overlay');
+    const phrase = document.getElementById('turbio-final-phrase');
+    if (overlay) overlay.hidden = false;
+    playSfx('vacio.mp3', 0.85);
+    playSfx('Static.mp3', 0.45);
+    setTimeout(() => {
+      if (phrase) phrase.classList.add('is-visible');
+    }, 1200);
   }
 
   function closeMuteNote() {
@@ -356,8 +481,61 @@
     const near = getNearestInteractable();
     const holdingE = !!state.keys.KeyE;
 
-    // Repairing server (slower: 20 seconds total!)
-    if (holdingE && near && near.type === 'server') {
+    // Repairing ancient CRT console in the void (VERY slow, NO skill check, escalating corruption!)
+    if (holdingE && near && near.type === 'console') {
+      const fc = near.target;
+      p.repairingConsole = true;
+      p.repairingId = null;
+      p.moving = false;
+      state.skillCheck.active = false;
+
+      const pctPerFrame = 100 / (fc.repairSeconds * 60);
+      fc.progress = Math.min(100, fc.progress + pctPerFrame);
+      const ratio = fc.progress / 100;
+
+      // Escalate live CRT static opacity
+      const corrEl = document.getElementById('turbio-corruption-static');
+      if (corrEl) corrEl.style.opacity = String(Math.min(0.75, 0.05 + ratio * 0.72));
+
+      // Audio pulses as corruption climbs
+      if (fc.progress >= 20 && state.lastSfxMilestone < 1) { state.lastSfxMilestone = 1; playSfx('Static.mp3', 0.25); }
+      if (fc.progress >= 45 && state.lastSfxMilestone < 2) { state.lastSfxMilestone = 2; playSfx('weird_sound.mp3', 0.35); }
+      if (fc.progress >= 70 && state.lastSfxMilestone < 3) { state.lastSfxMilestone = 3; playSfx('glitch.mp3', 0.42); }
+      if (fc.progress >= 88 && state.lastSfxMilestone < 4) { state.lastSfxMilestone = 4; playSfx('weird_sound2.mp3', 0.5); }
+
+      // Spawn corrupted ghost sprites from other maps/hunters/survivors around the void!
+      const spawnChance = 0.03 + ratio * 0.22;
+      if (assets.ghostSprites.length && Math.random() < spawnChance && state.ghosts.length < Math.floor(4 + ratio * 22)) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = (380 - ratio * 210) + Math.random() * 190;
+        const img = assets.ghostSprites[Math.floor(Math.random() * assets.ghostSprites.length)];
+        // Grab a random sprite cell from the sheet
+        const cw = Math.min(256, Math.floor(img.width / 4));
+        const ch = Math.min(256, Math.floor(img.height / 2));
+        const sx = Math.floor(Math.random() * Math.max(1, Math.floor(img.width / cw))) * cw;
+        const sy = Math.floor(Math.random() * Math.max(1, Math.floor(img.height / ch))) * ch;
+        state.ghosts.push({
+          img,
+          sx,
+          sy,
+          sw: cw,
+          sh: ch,
+          x: fc.x + Math.cos(ang) * dist,
+          y: fc.y + Math.sin(ang) * (dist * 0.65),
+          scale: 0.45 + Math.random() * 0.55,
+          life: 18 + Math.floor(Math.random() * 44),
+          maxLife: 62,
+          flipX: Math.random() > 0.5
+        });
+      }
+
+      if (fc.progress >= 100 && !fc.done) {
+        fc.done = true;
+        triggerFinalStaticEnding();
+        return;
+      }
+    } else if (holdingE && near && near.type === 'server') {
+      p.repairingConsole = false;
       const srv = near.target;
       p.repairingId = srv.id;
       p.moving = false;
@@ -395,11 +573,21 @@
         state.skillCheck.active = false;
         state.repairedCount = state.servers.filter((s) => s.done).length;
         const req = (assets.mapData && assets.mapData.serversRequired) || 5;
-        if (state.repairedCount >= req) state.exitUnlocked = true;
+        if (state.repairedCount >= req) {
+          state.exitUnlocked = true;
+          playSfx('glitch.mp3', 0.45);
+        }
       }
     } else {
+      p.repairingConsole = false;
       p.repairingId = null;
       state.skillCheck.active = false;
+
+      // Decay ghost hallucinations when not holding E
+      for (let i = state.ghosts.length - 1; i >= 0; i--) {
+        state.ghosts[i].life -= 2;
+        if (state.ghosts[i].life <= 0) state.ghosts.splice(i, 1);
+      }
 
       // Movement
       let mx = 0;
@@ -433,11 +621,18 @@
       }
     }
 
-    // Smooth camera follow
+    // Update active ghost lifetimes during repair
+    for (let i = state.ghosts.length - 1; i >= 0; i--) {
+      state.ghosts[i].life -= 1;
+      if (state.ghosts[i].life <= 0) state.ghosts.splice(i, 1);
+    }
+
+    // Smooth camera follow (unlocks upward into the pitch-black void once exitUnlocked!)
     const viewW = canvas.width;
     const viewH = canvas.height;
+    const minY = state.exitUnlocked ? state.minWorldY : 0;
     const targetCamX = Math.max(0, Math.min(state.worldW - viewW, p.x - viewW / 2));
-    const targetCamY = Math.max(0, Math.min(state.worldH - viewH, p.y - viewH / 2));
+    const targetCamY = Math.max(minY, Math.min(state.worldH - viewH, p.y - viewH / 2));
     state.cam.x += (targetCamX - state.cam.x) * 0.14;
     state.cam.y += (targetCamY - state.cam.y) * 0.14;
   }
@@ -448,11 +643,8 @@
     const fr = sh.frames[frameId];
     if (!fr) return;
 
-    // Subtle glitch jitter ONLY after all 5 servers are completed!
-    let gx = 0;
-    if (state.exitUnlocked && Math.random() > 0.965) {
-      gx = (Math.random() - 0.5) * 14;
-    }
+    // The #MUTE floor note NEVER glitches or fractures!
+    const isMuteNote = frameId === 'mute_barric_r0_c0';
 
     // Soft grounded ambient-occlusion shadow tucked INSIDE the prop's contact base (no floating oval!)
     if (!isFlat) {
@@ -460,7 +652,7 @@
       const shRx = drawW * 0.42;
       const shRy = Math.max(6, drawH * 0.11);
       ctx.save();
-      ctx.translate(Math.round(cx + gx), Math.round(shY));
+      ctx.translate(Math.round(cx), Math.round(shY));
       ctx.scale(1, shRy / Math.max(1, shRx));
       const gr = ctx.createRadialGradient(0, 0, shRx * 0.15, 0, 0, shRx);
       gr.addColorStop(0, 'rgba(0, 0, 0, 0.52)');
@@ -474,16 +666,37 @@
     }
 
     ctx.save();
-    ctx.translate(Math.round(cx + gx), Math.round(footY));
+    ctx.translate(Math.round(cx), Math.round(footY));
     if (flipX) ctx.scale(-1, 1);
-    ctx.drawImage(
-      sh.img,
-      fr.x, fr.y, fr.w, fr.h,
-      Math.round(-drawW / 2),
-      Math.round(-drawH),
-      drawW,
-      drawH
-    );
+
+    // After all 5 servers are repaired, fracture/split textures into broken slices (except #MUTE note!)
+    if (state.exitUnlocked && !isMuteNote) {
+      const slices = 4;
+      const shSrc = fr.h / slices;
+      const shDst = drawH / slices;
+      for (let i = 0; i < slices; i++) {
+        const seed = Math.sin(cx * 0.13 + i * 7.1 + Math.floor(state.tick / 14) * 1.7);
+        const splitX = Math.abs(seed) > 0.45 ? Math.round(seed * 16) : 0;
+        const gapY = i === 1 || i === 2 ? Math.round(seed * 3) : 0;
+        ctx.drawImage(
+          sh.img,
+          fr.x, fr.y + i * shSrc, fr.w, shSrc,
+          Math.round(-drawW / 2 + splitX),
+          Math.round(-drawH + i * shDst + gapY),
+          drawW,
+          Math.ceil(shDst)
+        );
+      }
+    } else {
+      ctx.drawImage(
+        sh.img,
+        fr.x, fr.y, fr.w, fr.h,
+        Math.round(-drawW / 2),
+        Math.round(-drawH),
+        drawW,
+        drawH
+      );
+    }
     ctx.restore();
   }
 
@@ -721,20 +934,88 @@
     });
     ctx.restore();
 
-    // 3. Exit Gate visual
+    // 3. Northern Door (NO text — just a closed dark steel door, opens into pitch-black void corridor once 5/5 servers are repaired!)
     if (state.exit) {
       const ex = state.exit;
       ctx.save();
-      ctx.fillStyle = state.exitUnlocked ? 'rgba(255, 255, 255, 0.25)' : 'rgba(20, 20, 24, 0.85)';
-      ctx.fillRect(ex.x - ex.w / 2, ex.y - ex.h / 2, ex.w, ex.h);
-      ctx.strokeStyle = state.exitUnlocked ? '#ffffff' : '#52525b';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(ex.x - ex.w / 2, ex.y - ex.h / 2, ex.w, ex.h);
-      ctx.fillStyle = state.exitUnlocked ? '#ffffff' : '#71717a';
-      ctx.font = '11px "Press Start 2P", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(state.exitUnlocked ? 'SALIDA ABIERTA' : 'SALIDA BLOQUEADA', ex.x, ex.y + 4);
+      if (!state.exitUnlocked) {
+        // Heavy closed steel door with vertical seam and rivets
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(ex.x - ex.w / 2, ex.y - ex.h / 2, ex.w, ex.h);
+        ctx.strokeStyle = '#3f3f46';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(ex.x - ex.w / 2, ex.y - ex.h / 2, ex.w, ex.h);
+        ctx.beginPath();
+        ctx.moveTo(ex.x, ex.y - ex.h / 2);
+        ctx.lineTo(ex.x, ex.y + ex.h / 2);
+        ctx.stroke();
+        ctx.fillStyle = '#52525b';
+        ctx.fillRect(ex.x - 14, ex.y - 4, 8, 8);
+        ctx.fillRect(ex.x + 6, ex.y - 4, 8, 8);
+      } else {
+        // Open black void doorway + long pitch-black corridor extending north
+        ctx.fillStyle = '#020204';
+        state.voidWalkRects.forEach((vr) => {
+          ctx.fillRect(vr.x - 40, vr.y - 40, vr.w + 80, vr.h + 80);
+        });
+        // Faint side guide lines in the void corridor so the player senses the long narrow abyss
+        if (state.voidWalkRects[0]) {
+          const cr = state.voidWalkRects[0];
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cr.x, cr.y); ctx.lineTo(cr.x, cr.y + cr.h);
+          ctx.moveTo(cr.x + cr.w, cr.y); ctx.lineTo(cr.x + cr.w, cr.y + cr.h);
+          ctx.stroke();
+        }
+      }
       ctx.restore();
+    }
+
+    // 3b. Ancient CRT Monitor Console at the end of the black void corridor
+    if (state.exitUnlocked && state.finalConsole && assets.consoleImg) {
+      const fc = state.finalConsole;
+      const ratio = fc.progress / 100;
+      const jitterX = ratio > 0.1 ? Math.round((Math.random() - 0.5) * ratio * 18) : 0;
+      const jitterY = ratio > 0.2 ? Math.round((Math.random() - 0.5) * ratio * 10) : 0;
+
+      ctx.save();
+      ctx.drawImage(
+        assets.consoleImg,
+        Math.round(fc.x - fc.drawW / 2 + jitterX),
+        Math.round(fc.y - fc.drawH + jitterY),
+        fc.drawW,
+        fc.drawH
+      );
+
+      // Slow progress bar above the ancient console (NO skill check!)
+      if (fc.progress > 0 && !fc.done) {
+        const bw = 220;
+        const bx = fc.x - bw / 2;
+        const by = fc.y - fc.drawH - 28;
+        ctx.fillStyle = 'rgba(4, 4, 6, 0.92)';
+        ctx.fillRect(bx - 4, by - 4, bw + 8, 18);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx - 4, by - 4, bw + 8, 18);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(bx, by, bw * ratio, 10);
+      }
+      ctx.restore();
+
+      // Corrupted Ghost Hallucinations (hunters/survivors from other maps glitching around the void!)
+      state.ghosts.forEach((gh) => {
+        const alpha = Math.min(0.82, (gh.life / gh.maxLife) * (0.35 + ratio * 0.65));
+        const dw = Math.round(gh.sw * gh.scale);
+        const dh = Math.round(gh.sh * gh.scale);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.filter = Math.random() > 0.72 ? 'grayscale(1) invert(1) contrast(1.6)' : 'grayscale(1) contrast(1.4)';
+        ctx.translate(Math.round(gh.x + (Math.random() - 0.5) * 14), Math.round(gh.y));
+        if (gh.flipX) ctx.scale(-1, 1);
+        ctx.drawImage(gh.img, gh.sx, gh.sy, gh.sw, gh.sh, -dw / 2, -dh, dw, dh);
+        ctx.restore();
+      });
     }
 
     // 4. Flat Floor & Wall Layer Props (behind entities, no floating shadow!)
@@ -928,20 +1209,26 @@
       }
     });
 
-    // 9e. Exit gate dim night beacon once 5/5 servers are repaired
+    // 9e. Dim eerie glow at the open void doorway & ancient console once 5/5 servers are repaired
     if (state.exitUnlocked && state.exit) {
-      punchDimLight(state.exit.x - camX, state.exit.y - camY, 20, 210, 0.68);
+      punchDimLight(state.exit.x - camX, state.exit.y - camY, 16, 150, 0.42);
+    }
+    if (state.exitUnlocked && state.finalConsole) {
+      const fc = state.finalConsole;
+      const ratio = fc.progress / 100;
+      const flick = 0.85 + Math.sin(state.tick * 0.14) * 0.1 + (Math.random() > 0.92 ? -0.3 : 0);
+      punchDimLight(fc.x - camX, fc.y - 90 - camY, 40, 280 + ratio * 180, Math.min(0.92, (0.58 + ratio * 0.35) * flick));
     }
 
     ctx.drawImage(lightCanvas, 0, 0);
 
     // 9f. Minimal in-world contextual interaction hint (no HUD bars!)
     const near = !state.noteOpen && !state.escaped ? getNearestInteractable() : null;
-    if (near && !state.player.repairingId) {
+    if (near && !state.player.repairingId && !state.player.repairingConsole) {
       let tag = '';
       if (near.type === 'server') tag = `[E] REPARAR (${Math.round(near.target.progress)}%)`;
       else if (near.type === 'note') tag = '[E] LEER NOTA';
-      else if (near.type === 'exit') tag = '[E] ESCAPAR';
+      else if (near.type === 'console') tag = `[E] REPARAR (${Math.round(near.target.progress)}%)`;
       if (tag) {
         ctx.save();
         ctx.font = '11px "Press Start 2P", monospace';
@@ -958,37 +1245,27 @@
       }
     }
 
-    // 9g. Post-5-Servers Corrupted Reality Glitch (ONLY active once all 5 servers are repaired!)
+    // 9g. Post-5-Servers Corrupted Reality Glitch (escalates violently during ancient console repair!)
     if (state.exitUnlocked && !state.escaped) {
-      if (state.tick % 9 === 0 || Math.random() > 0.86) {
-        const slices = 3 + Math.floor(Math.random() * 5);
+      const ratio = state.finalConsole ? state.finalConsole.progress / 100 : 0;
+      const freq = Math.max(2, Math.round(9 - ratio * 7));
+      if (state.tick % freq === 0 || Math.random() > (0.86 - ratio * 0.45)) {
+        const slices = 3 + Math.floor(Math.random() * (5 + ratio * 12));
         for (let i = 0; i < slices; i++) {
           const sy = Math.floor(Math.random() * canvas.height);
-          const sh = 6 + Math.floor(Math.random() * 28);
-          const dx = Math.round((Math.random() - 0.5) * 44);
+          const sh = 6 + Math.floor(Math.random() * (28 + ratio * 30));
+          const dx = Math.round((Math.random() - 0.5) * (42 + ratio * 90));
           ctx.drawImage(canvas, 0, sy, canvas.width, sh, dx, sy, canvas.width, sh);
         }
       }
-      if (Math.random() > 0.97) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      if (Math.random() > (0.97 - ratio * 0.08)) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.06 + ratio * 0.14})`;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
     }
 
-    // 10. Skill Check (no minimap or HUD chrome)
+    // 10. Skill Check (only for regular servers, never for final console)
     drawSkillCheckUI();
-
-    if (state.escaped) {
-      ctx.fillStyle = 'rgba(4, 4, 6, 0.86)';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '24px "Press Start 2P", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('SERVIDORES RESTAURADOS', canvas.width / 2, canvas.height / 2 - 16);
-      ctx.font = '12px "Press Start 2P", monospace';
-      ctx.fillStyle = '#a1a1aa';
-      ctx.fillText('ESCAPASTE DEL SERVIDOR ABANDONADO (PRUEBA COMPLETADA)', canvas.width / 2, canvas.height / 2 + 24);
-    }
   }
 
   function resize() {

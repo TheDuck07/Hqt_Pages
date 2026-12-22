@@ -203,10 +203,68 @@
       .turbio-touch { display: flex; }
       .turbio-hud-bottom { bottom: 136px; }
     }
+
+    /* Escalating live static canvas during ancient console repair */
+    #turbio-corruption-static {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      pointer-events: none;
+      z-index: 18;
+      opacity: 0;
+      mix-blend-mode: screen;
+      transition: opacity 0.25s linear;
+    }
+
+    /* Final Ending Overlay (Full CRT static + "lo hiciste... felicidades") */
+    .turbio-ending-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: #040406;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .turbio-ending-overlay[hidden] { display: none !important; }
+    #turbio-ending-static {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.45;
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+    .turbio-ending-scan {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.45) 0 2px, transparent 2px 4px),
+        radial-gradient(circle at center, transparent 38%, rgba(0,0,0,0.88) 100%);
+    }
+    .turbio-final-phrase {
+      position: relative;
+      z-index: 2;
+      font-family: 'VT323', 'DM Mono', monospace;
+      font-size: clamp(2.4rem, 7vw, 4.8rem);
+      color: #f8fafc;
+      letter-spacing: 0.08em;
+      text-align: center;
+      padding: 24px;
+      opacity: 0;
+      text-shadow: -3px 0 rgba(255, 42, 75, 0.72), 3px 0 rgba(0, 245, 255, 0.65), 0 0 28px rgba(255, 255, 255, 0.35);
+      transition: opacity 1.4s ease;
+    }
+    .turbio-final-phrase.is-visible { opacity: 1; }
   </style>
 </head>
 <body>
   <canvas id="turbio-canvas"></canvas>
+  <canvas id="turbio-corruption-static"></canvas>
   <div class="bw-crt-layer"></div>
 
   <div class="turbio-touch">
@@ -232,6 +290,12 @@
     </div>
   </div>
 
-  <script src="./esquiva-turbio.js?v=4"></script>
+  <div class="turbio-ending-overlay" id="turbio-ending-overlay" hidden>
+    <canvas id="turbio-ending-static"></canvas>
+    <div class="turbio-ending-scan"></div>
+    <p class="turbio-final-phrase" id="turbio-final-phrase">lo hiciste... felicidades</p>
+  </div>
+
+  <script src="./esquiva-turbio.js?v=5"></script>
 </body>
 </html>

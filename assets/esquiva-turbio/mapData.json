@@ -35,8 +35,24 @@
       "\"Si estás leyendo esto, ya no intentes hablar en voz.",
       "Los canales quedaron congelados después de la última llamada.",
       "Nadie salió de #------ desde la premiación.",
-      "Repara los 5 servidores antes de que el bot te silencie para siempre...\""
+      "Repara los 5 servidores antes de que ██████ te silencie para siempre...\""
+    ],
+    "afterGlitchTitle": "NOTA ENCONTRADA EN #MUTE",
+    "afterGlitchLines": [
+      "gracias"
     ]
+  },
+  "voidCorridor": {
+    "corridorRect": { "x": 948, "y": -640, "w": 104, "h": 920 },
+    "chamberRect": { "x": 830, "y": -840, "w": 340, "h": 220 },
+    "console": {
+      "image": "../assets/esquiva-turbio/props/console_final.png",
+      "x": 1000,
+      "y": -730,
+      "drawW": 460,
+      "drawH": 254,
+      "repairSeconds": 32
+    }
   },
   "servers": [
     { "id": "srv-1", "room": "#GENERAL",  "sheet": "servers", "frame": "servers_r0_c2", "fixedFrame": "servers_r0_c0", "x": 166,  "y": 224, "scale": 0.28 },
