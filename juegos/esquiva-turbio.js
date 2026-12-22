@@ -463,7 +463,7 @@
     }
   }
 
-  function drawPropSprite(sheetName, frameId, cx, footY, drawW, drawH, flipX = false) {
+  function drawPropSprite(sheetName, frameId, cx, footY, drawW, drawH, flipX = false, isFlat = false) {
     const sh = assets.sheets[sheetName];
     if (!sh || !sh.img) return;
     const fr = sh.frames[frameId];
@@ -475,11 +475,24 @@
       gx = (Math.random() - 0.5) * 14;
     }
 
-    // Soft monochrome contact shadow directly under base
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-    ctx.beginPath();
-    ctx.ellipse(cx, footY - 2, drawW * 0.36, Math.max(5, drawH * 0.10), 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Soft grounded ambient-occlusion shadow tucked INSIDE the prop's contact base (no floating oval!)
+    if (!isFlat) {
+      const shY = footY - Math.max(4, drawH * 0.08);
+      const shRx = drawW * 0.42;
+      const shRy = Math.max(6, drawH * 0.11);
+      ctx.save();
+      ctx.translate(Math.round(cx + gx), Math.round(shY));
+      ctx.scale(1, shRy / Math.max(1, shRx));
+      const gr = ctx.createRadialGradient(0, 0, shRx * 0.15, 0, 0, shRx);
+      gr.addColorStop(0, 'rgba(0, 0, 0, 0.52)');
+      gr.addColorStop(0.65, 'rgba(0, 0, 0, 0.22)');
+      gr.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.arc(0, 0, shRx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(Math.round(cx + gx), Math.round(footY));
@@ -492,6 +505,86 @@
       drawW,
       drawH
     );
+    ctx.restore();
+  }
+
+  function drawRoomThemedFloors() {
+    const s = state.scale;
+    ctx.save();
+
+    // #ECONOMÍA: Worn monochrome casino carpet (covers old garage lines so it feels like an abandoned casino!)
+    const econ = state.rooms.find((r) => r.id === 'economia');
+    if (econ) {
+      const pad = 12 * s;
+      const rx = econ.x + pad;
+      const ry = econ.y + pad;
+      const rw = econ.w - pad * 2;
+      const rh = econ.h - pad * 2;
+      ctx.fillStyle = 'rgba(26, 26, 30, 0.72)';
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = 'rgba(180, 180, 190, 0.24)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(rx + 6, ry + 6, rw - 12, rh - 12);
+      // Subtle diamond casino carpet pattern
+      ctx.strokeStyle = 'rgba(210, 210, 220, 0.08)';
+      ctx.lineWidth = 1.5;
+      const step = 36;
+      ctx.beginPath();
+      for (let x = rx; x < rx + rw; x += step) {
+        ctx.moveTo(x, ry); ctx.lineTo(Math.min(rx + rw, x + rh), Math.min(ry + rh, ry + (rx + rw - x)));
+        ctx.moveTo(x, ry + rh); ctx.lineTo(Math.min(rx + rw, x + rh), Math.max(ry, ry + rh - (rx + rw - x)));
+      }
+      ctx.stroke();
+    }
+
+    // #MÚSICA: Dusty monochrome disco dancefloor in the center
+    const mus = state.rooms.find((r) => r.id === 'musica');
+    if (mus) {
+      const dx = mus.x + 110 * s;
+      const dy = mus.y + 56 * s;
+      const dw = 285 * s;
+      const dh = 108 * s;
+      const tile = Math.round(22 * s);
+      for (let ty = 0; ty < dh; ty += tile) {
+        for (let tx = 0; tx < dw; tx += tile) {
+          const odd = ((Math.floor(tx / tile) + Math.floor(ty / tile)) % 2) === 0;
+          ctx.fillStyle = odd ? 'rgba(210, 210, 220, 0.12)' : 'rgba(12, 12, 16, 0.34)';
+          ctx.fillRect(dx + tx, dy + ty, Math.min(tile, dw - tx), Math.min(tile, dh - ty));
+        }
+      }
+      ctx.strokeStyle = 'rgba(220, 220, 230, 0.18)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(dx, dy, dw, dh);
+    }
+
+    // #ROLEO: Faded monochrome fashion runway strip under the stage
+    const rol = state.rooms.find((r) => r.id === 'roleo');
+    if (rol) {
+      ctx.fillStyle = 'rgba(22, 22, 26, 0.42)';
+      ctx.fillRect(rol.x + 76 * s, rol.y + 116 * s, 350 * s, 68 * s);
+      ctx.strokeStyle = 'rgba(200, 200, 210, 0.16)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(rol.x + 80 * s, rol.y + 120 * s, 342 * s, 60 * s);
+    }
+
+    // #------: Ceremonial awards carpet aisle leading to podium
+    const pre = state.rooms.find((r) => r.id === 'premios');
+    if (pre) {
+      const cx = pre.x + pre.w / 2;
+      ctx.fillStyle = 'rgba(24, 24, 28, 0.56)';
+      ctx.fillRect(cx - 64 * s, pre.y + 18 * s, 128 * s, pre.h - 26 * s);
+      ctx.strokeStyle = 'rgba(210, 210, 220, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx - 58 * s, pre.y + 22 * s, 116 * s, pre.h - 34 * s);
+    }
+
+    // #MUTE: Extra oppressive darkness over the empty floor
+    const mut = state.rooms.find((r) => r.id === 'mute');
+    if (mut) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      ctx.fillRect(mut.x, mut.y, mut.w, mut.h);
+    }
+
     ctx.restore();
   }
 
@@ -631,10 +724,11 @@
     ctx.save();
     ctx.translate(-Math.round(state.cam.x), -Math.round(state.cam.y));
 
-    // 1. Base monochrome architectural floorplan
+    // 1. Base monochrome architectural floorplan + themed room floors
     if (assets.mapImg) {
       ctx.drawImage(assets.mapImg, 0, 0, state.worldW, state.worldH);
     }
+    drawRoomThemedFloors();
 
     // 2. Distressed Discord Channel Room Labels
     ctx.save();
@@ -664,10 +758,10 @@
       ctx.restore();
     }
 
-    // 4. Flat Floor & Wall Layer Props (behind entities)
+    // 4. Flat Floor & Wall Layer Props (behind entities, no floating shadow!)
     state.props.forEach((p) => {
       if (p.layer === 'floor' || p.layer === 'wall') {
-        drawPropSprite(p.sheet, p.frame, p.x, p.y, p.drawW, p.drawH, !!p.flipX);
+        drawPropSprite(p.sheet, p.frame, p.x, p.y, p.drawW, p.drawH, !!p.flipX, true);
       }
     });
 
