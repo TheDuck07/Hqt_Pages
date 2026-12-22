@@ -1,0 +1,867 @@
+/* =========================================================
+   HQT — ESQUIVA TURBIO (PROTOTIPO DE MAPA B&N INDEPENDIENTE)
+   - Mapa enorme (3600x2025) basado en servidor abandonado en B&N
+   - 6 cuartos temáticos: #GENERAL, #MÚSICA, #ECONOMÍA, #ROLEO, #------, #MUTE
+   - Reparación lenta de Servidores (20s + Skill Checks + chispas)
+   - Colisiones exactas por zonas caminables + hitboxes de pies + Y-sorting
+   - Nota interactiva en #MUTE + modo debug de colisiones
+========================================================= */
+'use strict';
+
+(() => {
+  const MAP_JSON_URL = '../assets/esquiva-turbio/mapData.json';
+  const PROPS_BASE = '../assets/esquiva-turbio/props';
+  const SHEET_NAMES = ['servers', 'roleo', 'mute_barric', 'awards_econ', 'general', 'musica'];
+
+  const canvas = document.getElementById('turbio-canvas');
+  const ctx = canvas.getContext('2d');
+
+  const assets = {
+    mapData: null,
+    mapImg: null,
+    sheets: {}, // { [name]: { img, frames: { [id]: frame } } }
+    ready: false
+  };
+
+  const state = {
+    scale: 1.8,
+    worldW: 3600,
+    worldH: 2025,
+    walkRects: [],
+    rooms: [],
+    props: [],
+    servers: [],
+    exit: null,
+    muteNote: null,
+    player: {
+      x: 1800,
+      y: 1764,
+      r: 16,
+      facing: 1,
+      dirX: 0,
+      dirY: 1,
+      moving: false,
+      sprinting: false,
+      stamina: 100,
+      repairingId: null
+    },
+    cam: { x: 0, y: 0 },
+    keys: {},
+    debugCollisions: false,
+    noteOpen: false,
+    repairedCount: 0,
+    exitUnlocked: false,
+    escaped: false,
+    tick: 0,
+    sparks: [],
+    dust: [],
+    skillCheck: {
+      active: false,
+      pos: 0,
+      targetStart: 0.48,
+      targetEnd: 0.64,
+      speed: 0.011,
+      cooldown: 160
+    }
+  };
+
+  function loadImage(url) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+
+  async function loadAllAssets() {
+    const res = await fetch(`${MAP_JSON_URL}?v=${Date.now()}`);
+    assets.mapData = await res.json();
+
+    const [mapImg] = await Promise.all([
+      loadImage(assets.mapData.mapImage),
+      ...SHEET_NAMES.map(async (name) => {
+        const [img, atlasRes] = await Promise.all([
+          loadImage(`${PROPS_BASE}/${name}.png`),
+          fetch(`${PROPS_BASE}/${name}.atlas.json`)
+        ]);
+        const list = await atlasRes.json();
+        const frames = {};
+        list.forEach((f) => { frames[f.id] = f; });
+        assets.sheets[name] = { img, frames };
+      })
+    ]);
+
+    assets.mapImg = mapImg;
+    buildWorldFromData(assets.mapData);
+    assets.ready = true;
+  }
+
+  function buildWorldFromData(data) {
+    const s = Number(data.worldScale) || 1.8;
+    state.scale = s;
+    state.worldW = Math.round(data.baseWidth * s);
+    state.worldH = Math.round(data.baseHeight * s);
+
+    state.rooms = (data.rooms || []).map((r) => ({
+      ...r,
+      x: r.x * s,
+      y: r.y * s,
+      w: r.w * s,
+      h: r.h * s,
+      titleX: r.titleX * s,
+      titleY: r.titleY * s
+    }));
+
+    state.walkRects = [
+      ...state.rooms.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h })),
+      ...(data.doorways || []).map((d) => ({ x: d.x * s, y: d.y * s, w: d.w * s, h: d.h * s }))
+    ];
+
+    state.exit = {
+      x: data.exit.x * s,
+      y: data.exit.y * s,
+      w: data.exit.w * s,
+      h: data.exit.h * s
+    };
+
+    state.muteNote = data.muteNote ? {
+      ...data.muteNote,
+      x: data.muteNote.x * s,
+      y: data.muteNote.y * s
+    } : null;
+
+    state.props = (data.props || []).map((p) => {
+      const sheet = assets.sheets[p.sheet];
+      const fr = sheet && sheet.frames[p.frame];
+      const drawW = fr ? Math.round(fr.w * p.scale * s) : 64;
+      const drawH = fr ? Math.round(fr.h * p.scale * s) : 64;
+      return {
+        ...p,
+        x: p.x * s,
+        y: p.y * s,
+        drawW,
+        drawH,
+        hitW: (p.hitW || 36) * s,
+        hitH: (p.hitH || 18) * s
+      };
+    });
+
+    state.servers = (data.servers || []).map((sv) => {
+      const sheet = assets.sheets[sv.sheet];
+      const fr = sheet && sheet.frames[sv.frame];
+      const drawW = fr ? Math.round(fr.w * sv.scale * s) : 72;
+      const drawH = fr ? Math.round(fr.h * sv.scale * s) : 96;
+      return {
+        ...sv,
+        x: sv.x * s,
+        y: sv.y * s,
+        drawW,
+        drawH,
+        hitW: (sv.hitW || 36) * s,
+        hitH: (sv.hitH || 22) * s,
+        progress: 0,
+        done: false,
+        sparkTimer: Math.floor(Math.random() * 80)
+      };
+    });
+
+    state.player.x = data.spawn.x * s;
+    state.player.y = data.spawn.y * s;
+
+    // Seed ambient monochrome dust particles
+    state.dust = [];
+    for (let i = 0; i < 110; i++) {
+      state.dust.push({
+        x: Math.random() * state.worldW,
+        y: Math.random() * state.worldH,
+        vx: (Math.random() - 0.5) * 0.25,
+        vy: -0.12 - Math.random() * 0.25,
+        size: 1 + Math.random() * 2.2,
+        alpha: 0.12 + Math.random() * 0.26
+      });
+    }
+  }
+
+  function pointInRect(px, py, r) {
+    return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
+  }
+
+  function pointInAnyWalkable(px, py) {
+    for (let i = 0; i < state.walkRects.length; i++) {
+      if (pointInRect(px, py, state.walkRects[i])) return true;
+    }
+    return false;
+  }
+
+  function circleIntersectsRect(cx, cy, cr, rx, ry, rw, rh) {
+    const nearX = Math.max(rx, Math.min(cx, rx + rw));
+    const nearY = Math.max(ry, Math.min(cy, ry + rh));
+    const dx = cx - nearX;
+    const dy = cy - nearY;
+    return dx * dx + dy * dy < cr * cr;
+  }
+
+  function canStandAt(cx, cy, cr) {
+    // Check 4 compass points of foot circle are inside walkable floor union
+    if (!pointInAnyWalkable(cx - cr, cy)) return false;
+    if (!pointInAnyWalkable(cx + cr, cy)) return false;
+    if (!pointInAnyWalkable(cx, cy - cr)) return false;
+    if (!pointInAnyWalkable(cx, cy + cr)) return false;
+
+    // Check solid props (foot hitbox anchored at bottom center of prop: y - hitH/2 .. y + hitH/2)
+    for (let i = 0; i < state.props.length; i++) {
+      const p = state.props[i];
+      if (!p.solid) continue;
+      const rx = p.x - p.hitW / 2;
+      const ry = p.y - p.hitH / 2;
+      if (circleIntersectsRect(cx, cy, cr, rx, ry, p.hitW, p.hitH)) return false;
+    }
+
+    // Check servers (solid)
+    for (let i = 0; i < state.servers.length; i++) {
+      const sv = state.servers[i];
+      const rx = sv.x - sv.hitW / 2;
+      const ry = sv.y - sv.hitH / 2;
+      if (circleIntersectsRect(cx, cy, cr, rx, ry, sv.hitW, sv.hitH)) return false;
+    }
+
+    return true;
+  }
+
+  function getCurrentRoomLabel(x, y) {
+    for (let i = 0; i < state.rooms.length; i++) {
+      const r = state.rooms[i];
+      if (pointInRect(x, y, r)) return r.label;
+    }
+    return 'PASILLO';
+  }
+
+  function spawnSparks(x, y, count = 8) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 1.2 + Math.random() * 3.2;
+      state.sparks.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 1.0,
+        life: 14 + Math.floor(Math.random() * 14)
+      });
+    }
+  }
+
+  function getNearestInteractable() {
+    const p = state.player;
+    // 1. Check nearby server
+    let bestSrv = null;
+    let bestDist = 108;
+    for (let i = 0; i < state.servers.length; i++) {
+      const sv = state.servers[i];
+      if (sv.done) continue;
+      const d = Math.hypot(p.x - sv.x, p.y - sv.y);
+      if (d < bestDist) {
+        bestDist = d;
+        bestSrv = sv;
+      }
+    }
+    if (bestSrv) return { type: 'server', target: bestSrv };
+
+    // 2. Check #MUTE floor note
+    if (state.muteNote) {
+      const dn = Math.hypot(p.x - state.muteNote.x, p.y - state.muteNote.y);
+      if (dn < 84) return { type: 'note', target: state.muteNote };
+    }
+
+    // 3. Check exit gate if unlocked
+    if (state.exitUnlocked && state.exit) {
+      const de = Math.hypot(p.x - state.exit.x, p.y - state.exit.y);
+      if (de < 110) return { type: 'exit', target: state.exit };
+    }
+
+    return null;
+  }
+
+  function openMuteNote() {
+    if (!state.muteNote) return;
+    state.noteOpen = true;
+    document.getElementById('mute-note-title').textContent = state.muteNote.title;
+    document.getElementById('mute-note-body').textContent = state.muteNote.lines.join('\n\n');
+    document.getElementById('mute-note-modal').hidden = false;
+  }
+
+  function closeMuteNote() {
+    state.noteOpen = false;
+    document.getElementById('mute-note-modal').hidden = true;
+  }
+
+  function triggerSkillCheckPress() {
+    const sc = state.skillCheck;
+    if (!sc.active) return;
+    const srv = state.servers.find((s) => s.id === state.player.repairingId);
+    sc.active = false;
+    sc.cooldown = 190 + Math.floor(Math.random() * 140);
+    if (!srv) return;
+
+    if (sc.pos >= sc.targetStart && sc.pos <= sc.targetEnd) {
+      srv.progress = Math.min(100, srv.progress + 6);
+      spawnSparks(srv.x, srv.y - 36, 6);
+    } else {
+      srv.progress = Math.max(0, srv.progress - 10);
+      spawnSparks(srv.x, srv.y - 36, 18);
+    }
+  }
+
+  function update() {
+    if (!assets.ready) return;
+    state.tick += 1;
+
+    // Update dust & sparks
+    for (let i = 0; i < state.dust.length; i++) {
+      const d = state.dust[i];
+      d.x += d.vx;
+      d.y += d.vy;
+      if (d.y < 0) d.y = state.worldH;
+      if (d.x < 0) d.x = state.worldW;
+      if (d.x > state.worldW) d.x = 0;
+    }
+    for (let i = state.sparks.length - 1; i >= 0; i--) {
+      const sp = state.sparks[i];
+      sp.x += sp.vx;
+      sp.y += sp.vy;
+      sp.vy += 0.14;
+      sp.life -= 1;
+      if (sp.life <= 0) state.sparks.splice(i, 1);
+    }
+    // Ambient sparks on broken servers
+    state.servers.forEach((sv) => {
+      if (sv.done) return;
+      sv.sparkTimer -= 1;
+      if (sv.sparkTimer <= 0) {
+        sv.sparkTimer = 70 + Math.floor(Math.random() * 130);
+        spawnSparks(sv.x + (Math.random() - 0.5) * 26, sv.y - 42, 4);
+      }
+    });
+
+    if (state.noteOpen || state.escaped) return;
+
+    const p = state.player;
+    const near = getNearestInteractable();
+    const holdingE = !!state.keys.KeyE;
+
+    // Repairing server (slower: 20 seconds total!)
+    if (holdingE && near && near.type === 'server') {
+      const srv = near.target;
+      p.repairingId = srv.id;
+      p.moving = false;
+
+      const repairSec = (assets.mapData && assets.mapData.repairSeconds) || 20;
+      const pctPerFrame = 100 / (repairSec * 60);
+      srv.progress = Math.min(100, srv.progress + pctPerFrame);
+
+      // Skill check loop
+      const sc = state.skillCheck;
+      if (!sc.active) {
+        sc.cooldown -= 1;
+        if (sc.cooldown <= 0 && srv.progress > 10 && srv.progress < 92) {
+          sc.active = true;
+          sc.pos = 0;
+          sc.targetStart = 0.42 + Math.random() * 0.28;
+          sc.targetEnd = sc.targetStart + 0.15;
+          sc.speed = 0.0115;
+        }
+      } else {
+        sc.pos += sc.speed;
+        if (sc.pos >= 1) {
+          // Missed skill check
+          sc.active = false;
+          sc.cooldown = 180;
+          srv.progress = Math.max(0, srv.progress - 10);
+          spawnSparks(srv.x, srv.y - 38, 16);
+        }
+      }
+
+      if (srv.progress >= 100 && !srv.done) {
+        srv.done = true;
+        srv.progress = 100;
+        p.repairingId = null;
+        state.skillCheck.active = false;
+        state.repairedCount = state.servers.filter((s) => s.done).length;
+        const req = (assets.mapData && assets.mapData.serversRequired) || 5;
+        if (state.repairedCount >= req) state.exitUnlocked = true;
+      }
+    } else {
+      p.repairingId = null;
+      state.skillCheck.active = false;
+
+      // Movement
+      let mx = 0;
+      let my = 0;
+      if (state.keys.KeyW || state.keys.ArrowUp) my -= 1;
+      if (state.keys.KeyS || state.keys.ArrowDown) my += 1;
+      if (state.keys.KeyA || state.keys.ArrowLeft) mx -= 1;
+      if (state.keys.KeyD || state.keys.ArrowRight) mx += 1;
+
+      const wantSprint = !!(state.keys.ShiftLeft || state.keys.ShiftRight) && (mx !== 0 || my !== 0) && p.stamina > 4;
+      p.sprinting = wantSprint;
+      if (wantSprint) p.stamina = Math.max(0, p.stamina - 0.55);
+      else p.stamina = Math.min(100, p.stamina + 0.35);
+
+      if (mx !== 0 || my !== 0) {
+        const len = Math.hypot(mx, my);
+        mx /= len;
+        my /= len;
+        p.dirX = mx;
+        p.dirY = my;
+        if (mx !== 0) p.facing = mx > 0 ? 1 : -1;
+        p.moving = true;
+
+        const spd = wantSprint ? 5.2 : 3.2;
+        const nx = p.x + mx * spd;
+        const ny = p.y + my * spd;
+        if (canStandAt(nx, p.y, p.r)) p.x = nx;
+        if (canStandAt(p.x, ny, p.r)) p.y = ny;
+      } else {
+        p.moving = false;
+      }
+    }
+
+    // Smooth camera follow
+    const viewW = canvas.width;
+    const viewH = canvas.height;
+    const targetCamX = Math.max(0, Math.min(state.worldW - viewW, p.x - viewW / 2));
+    const targetCamY = Math.max(0, Math.min(state.worldH - viewH, p.y - viewH / 2));
+    state.cam.x += (targetCamX - state.cam.x) * 0.14;
+    state.cam.y += (targetCamY - state.cam.y) * 0.14;
+
+    // Update HUD text
+    const roomLabel = getCurrentRoomLabel(p.x, p.y);
+    const req = (assets.mapData && assets.mapData.serversRequired) || 5;
+    document.getElementById('hud-room').innerHTML = `ZONA: <strong>${roomLabel}</strong>`;
+    document.getElementById('hud-servers').innerHTML = `SERVIDORES: <strong>${state.repairedCount} / ${req}</strong>`;
+    document.getElementById('hud-stamina').innerHTML = `ESTAMINA: <strong>${Math.round(p.stamina)}%</strong>`;
+
+    const promptEl = document.getElementById('hud-prompt');
+    if (p.repairingId) {
+      const srv = state.servers.find((s) => s.id === p.repairingId);
+      promptEl.textContent = `REPARANDO SERVIDOR (${srv ? srv.room : ''})... ${Math.round(srv ? srv.progress : 0)}% · MANTÉN [E] · [ESPACIO] SKILL CHECK`;
+    } else if (near && near.type === 'server') {
+      promptEl.textContent = `MANTÉN [E] PARA REPARAR SERVIDOR EN ${near.target.room} (${Math.round(near.target.progress)}%)`;
+    } else if (near && near.type === 'note') {
+      promptEl.textContent = `PULSA [E] PARA LEER LA NOTA EN EL PISO DE #MUTE`;
+    } else if (near && near.type === 'exit') {
+      promptEl.textContent = `PULSA [E] PARA ESCAPAR DEL SERVIDOR ABANDONADO`;
+    } else if (state.exitUnlocked) {
+      promptEl.textContent = `¡5 SERVIDORES ACTIVOS! DIRÍGETE A LA SALIDA AL NORTE DEL PASILLO CENTRAL`;
+    } else {
+      promptEl.textContent = `WASD: CAMINAR · SHIFT: CORRER · [E]: REPARAR SERVIDOR / LEER NOTA · [ESPACIO]: SKILL CHECK`;
+    }
+  }
+
+  function drawPropSprite(sheetName, frameId, cx, footY, drawW, drawH) {
+    const sh = assets.sheets[sheetName];
+    if (!sh || !sh.img) return;
+    const fr = sh.frames[frameId];
+    if (!fr) return;
+    // Soft monochrome contact shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(cx, footY + 3, drawW * 0.38, Math.max(6, drawH * 0.12), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.drawImage(
+      sh.img,
+      fr.x, fr.y, fr.w, fr.h,
+      Math.round(cx - drawW / 2),
+      Math.round(footY - drawH + 8),
+      drawW,
+      drawH
+    );
+  }
+
+  function drawTestPlayer(p) {
+    const x = Math.round(p.x);
+    const y = Math.round(p.y);
+    const bob = p.moving ? Math.sin(state.tick * (p.sprinting ? 0.38 : 0.24)) * 3 : 0;
+
+    // Foot shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 4, 15, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Monochrome 64-bit placeholder survivor silhouette (until custom survivor/hunter are added)
+    // Legs
+    const step = p.moving ? Math.sin(state.tick * (p.sprinting ? 0.38 : 0.24)) * 4 : 0;
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(x - 8, y - 14 + step, 6, 14);
+    ctx.fillRect(x + 2, y - 14 - step, 6, 14);
+
+    // Coat / torso
+    ctx.fillStyle = '#111113';
+    ctx.fillRect(x - 13, y - 38 + bob, 26, 26);
+    ctx.fillStyle = '#d4d4d8';
+    ctx.fillRect(x - 11, y - 36 + bob, 22, 22);
+    ctx.fillStyle = '#52525b';
+    ctx.fillRect(x - 4, y - 36 + bob, 8, 22);
+
+    // Head
+    ctx.fillStyle = '#111113';
+    ctx.fillRect(x - 10, y - 56 + bob, 20, 19);
+    ctx.fillStyle = '#e4e4e7';
+    ctx.fillRect(x - 8, y - 54 + bob, 16, 15);
+    // Eyes
+    const ex = p.facing > 0 ? 1 : -3;
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(x - 3 + ex, y - 48 + bob, 3, 4);
+    ctx.fillRect(x + 3 + ex, y - 48 + bob, 3, 4);
+
+    // Repair indicator
+    if (p.repairingId) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 10px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('REPARANDO...', x, y - 66);
+    }
+  }
+
+  function drawMinimap() {
+    const mw = 210;
+    const mh = Math.round(mw * (state.worldH / state.worldW));
+    const mx = canvas.width - mw - 14;
+    const my = canvas.height - mh - 14;
+    const sx = mw / state.worldW;
+    const sy = mh / state.worldH;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(4, 4, 6, 0.85)';
+    ctx.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(mx - 4, my - 4, mw + 8, mh + 8);
+
+    // Rooms
+    ctx.fillStyle = 'rgba(200, 200, 210, 0.22)';
+    state.walkRects.forEach((r) => {
+      ctx.fillRect(mx + r.x * sx, my + r.y * sy, r.w * sx, r.h * sy);
+    });
+
+    // Exit
+    if (state.exit) {
+      ctx.fillStyle = state.exitUnlocked ? '#ffffff' : '#52525b';
+      ctx.fillRect(mx + state.exit.x * sx - 4, my + state.exit.y * sy - 3, 8, 5);
+    }
+
+    // Servers
+    state.servers.forEach((sv) => {
+      const blink = !sv.done && Math.floor(state.tick / 18) % 2 === 0;
+      ctx.fillStyle = sv.done ? '#ffffff' : (blink ? '#a1a1aa' : '#3f3f46');
+      ctx.fillRect(mx + sv.x * sx - 2.5, my + sv.y * sy - 2.5, 5, 5);
+    });
+
+    // Player
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(mx + state.player.x * sx, my + state.player.y * sy, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSkillCheckUI() {
+    const sc = state.skillCheck;
+    if (!sc.active) return;
+    const bw = 280;
+    const bh = 18;
+    const bx = (canvas.width - bw) / 2;
+    const by = canvas.height * 0.68;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(4, 4, 6, 0.92)';
+    ctx.fillRect(bx - 6, by - 6, bw + 12, bh + 12);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx - 6, by - 6, bw + 12, bh + 12);
+
+    // Target zone
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.fillRect(bx + sc.targetStart * bw, by, (sc.targetEnd - sc.targetStart) * bw, bh);
+
+    // Moving needle
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(bx + sc.pos * bw - 4, by - 4, 8, bh + 8);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(bx + sc.pos * bw - 2, by - 4, 4, bh + 8);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '10px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('PULSA [ESPACIO]', canvas.width / 2, by - 14);
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#070708';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (!assets.ready) {
+      ctx.fillStyle = '#e5e7eb';
+      ctx.font = '14px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('CARGANDO SERVIDOR ABANDONADO...', canvas.width / 2, canvas.height / 2);
+      return;
+    }
+
+    ctx.save();
+    ctx.translate(-Math.round(state.cam.x), -Math.round(state.cam.y));
+
+    // 1. Base monochrome architectural floorplan
+    if (assets.mapImg) {
+      ctx.drawImage(assets.mapImg, 0, 0, state.worldW, state.worldH);
+    }
+
+    // 2. Distressed Discord Channel Room Labels
+    ctx.save();
+    ctx.font = '700 22px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    state.rooms.forEach((r) => {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+      ctx.fillText(r.label, r.titleX + 2, r.titleY + 2);
+      ctx.fillStyle = r.id === 'mute' ? '#9ca3af' : '#e5e7eb';
+      ctx.fillText(r.label, r.titleX, r.titleY);
+    });
+    ctx.restore();
+
+    // 3. Exit Gate visual
+    if (state.exit) {
+      const ex = state.exit;
+      ctx.save();
+      ctx.fillStyle = state.exitUnlocked ? 'rgba(255, 255, 255, 0.25)' : 'rgba(20, 20, 24, 0.85)';
+      ctx.fillRect(ex.x - ex.w / 2, ex.y - ex.h / 2, ex.w, ex.h);
+      ctx.strokeStyle = state.exitUnlocked ? '#ffffff' : '#52525b';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(ex.x - ex.w / 2, ex.y - ex.h / 2, ex.w, ex.h);
+      ctx.fillStyle = state.exitUnlocked ? '#ffffff' : '#71717a';
+      ctx.font = '11px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.exitUnlocked ? 'SALIDA ABIERTA' : 'SALIDA BLOQUEADA', ex.x, ex.y + 4);
+      ctx.restore();
+    }
+
+    // 4. Flat Floor & Wall Layer Props (behind entities)
+    state.props.forEach((p) => {
+      if (p.layer === 'floor' || p.layer === 'wall') {
+        drawPropSprite(p.sheet, p.frame, p.x, p.y, p.drawW, p.drawH);
+      }
+    });
+
+    // 5. Y-Sorted Entities: Solid Props + Servers + Player
+    const drawList = [];
+    state.props.forEach((p) => {
+      if (p.layer !== 'floor' && p.layer !== 'wall') {
+        drawList.push({ y: p.y, kind: 'prop', obj: p });
+      }
+    });
+    state.servers.forEach((sv) => {
+      drawList.push({ y: sv.y, kind: 'server', obj: sv });
+    });
+    drawList.push({ y: state.player.y, kind: 'player', obj: state.player });
+    drawList.sort((a, b) => a.y - b.y);
+
+    drawList.forEach((item) => {
+      if (item.kind === 'prop') {
+        const p = item.obj;
+        drawPropSprite(p.sheet, p.frame, p.x, p.y, p.drawW, p.drawH);
+      } else if (item.kind === 'server') {
+        const sv = item.obj;
+        const frId = sv.done ? sv.fixedFrame : sv.frame;
+        drawPropSprite(sv.sheet, frId, sv.x, sv.y, sv.drawW, sv.drawH);
+
+        // Cold white/silver CRT glow on repaired server
+        if (sv.done) {
+          const gr = ctx.createRadialGradient(sv.x, sv.y - 44, 6, sv.x, sv.y - 44, 95);
+          gr.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+          gr.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = gr;
+          ctx.beginPath();
+          ctx.arc(sv.x, sv.y - 44, 95, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (sv.progress > 0) {
+          // Server repair progress bar above rack
+          const bw = 64;
+          ctx.fillStyle = 'rgba(6, 6, 8, 0.9)';
+          ctx.fillRect(sv.x - bw / 2 - 2, sv.y - sv.drawH - 12, bw + 4, 10);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(sv.x - bw / 2, sv.y - sv.drawH - 10, bw * (sv.progress / 100), 6);
+        }
+      } else {
+        drawTestPlayer(item.obj);
+      }
+    });
+
+    // 6. Electric Sparks & Ambient Dust
+    ctx.fillStyle = '#ffffff';
+    state.sparks.forEach((sp) => {
+      ctx.globalAlpha = Math.min(1, sp.life / 12);
+      ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 3, 3);
+    });
+    ctx.globalAlpha = 1;
+
+    state.dust.forEach((d) => {
+      ctx.fillStyle = `rgba(235, 235, 240, ${d.alpha})`;
+      ctx.fillRect(Math.round(d.x), Math.round(d.y), d.size, d.size);
+    });
+
+    // 7. Special Room Lighting:
+    // #MUTE dim lone spotlight over the floor note
+    if (state.muteNote) {
+      const flick = 0.85 + Math.sin(state.tick * 0.11) * 0.08 + (Math.random() > 0.985 ? -0.35 : 0);
+      const mg = ctx.createRadialGradient(state.muteNote.x, state.muteNote.y, 8, state.muteNote.x, state.muteNote.y, 170);
+      mg.addColorStop(0, `rgba(255, 255, 255, ${0.22 * flick})`);
+      mg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(state.muteNote.x, state.muteNote.y, 170, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // #GENERAL static TV flicker glow
+    const tvX = 286 * state.scale;
+    const tvY = 212 * state.scale;
+    const tvFlick = 0.10 + (Math.random() * 0.08);
+    const tg = ctx.createRadialGradient(tvX, tvY, 10, tvX, tvY, 190);
+    tg.addColorStop(0, `rgba(240, 245, 255, ${tvFlick})`);
+    tg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = tg;
+    ctx.beginPath();
+    ctx.arc(tvX, tvY, 190, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 8. Optional Collision Debug Overlay
+    if (state.debugCollisions) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 2;
+      state.walkRects.forEach((r) => ctx.strokeRect(r.x, r.y, r.w, r.h));
+
+      ctx.strokeStyle = 'rgba(255, 90, 90, 0.85)';
+      state.props.forEach((p) => {
+        if (!p.solid) return;
+        ctx.strokeRect(p.x - p.hitW / 2, p.y - p.hitH / 2, p.hitW, p.hitH);
+      });
+      state.servers.forEach((sv) => {
+        ctx.strokeRect(sv.x - sv.hitW / 2, sv.y - sv.hitH / 2, sv.hitW, sv.hitH);
+      });
+      ctx.strokeStyle = '#4dff88';
+      ctx.beginPath();
+      ctx.arc(state.player.x, state.player.y, state.player.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+
+    // 9. Eerie B&W Radial Vignette centered on Player (dark horror atmosphere!)
+    const pxScr = state.player.x - state.cam.x;
+    const pyScr = state.player.y - state.cam.y;
+    const inMute = getCurrentRoomLabel(state.player.x, state.player.y) === '#MUTE';
+    const innerR = inMute ? 110 : 185;
+    const outerR = inMute ? 430 : 680;
+    const vig = ctx.createRadialGradient(pxScr, pyScr, innerR, pxScr, pyScr, outerR);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(0.62, inMute ? 'rgba(0, 0, 0, 0.58)' : 'rgba(0, 0, 0, 0.34)');
+    vig.addColorStop(1, inMute ? 'rgba(0, 0, 0, 0.94)' : 'rgba(0, 0, 0, 0.84)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // 10. Skill Check & Minimap
+    drawSkillCheckUI();
+    drawMinimap();
+
+    if (state.escaped) {
+      ctx.fillStyle = 'rgba(4, 4, 6, 0.86)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '24px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('SERVIDORES RESTAURADOS', canvas.width / 2, canvas.height / 2 - 16);
+      ctx.font = '12px "Press Start 2P", monospace';
+      ctx.fillStyle = '#a1a1aa';
+      ctx.fillText('ESCAPASTE DEL SERVIDOR ABANDONADO (PRUEBA COMPLETADA)', canvas.width / 2, canvas.height / 2 + 24);
+    }
+  }
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    ctx.imageSmoothingEnabled = false;
+  }
+
+  function loop() {
+    update();
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resize);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && state.noteOpen) {
+      closeMuteNote();
+      return;
+    }
+    if (e.code === 'Space' && state.skillCheck.active) {
+      e.preventDefault();
+      triggerSkillCheckPress();
+      return;
+    }
+    if (e.code === 'KeyE' && !state.keys.KeyE && !state.noteOpen) {
+      const near = getNearestInteractable();
+      if (near && near.type === 'note') {
+        openMuteNote();
+        return;
+      }
+      if (near && near.type === 'exit') {
+        state.escaped = true;
+        return;
+      }
+    }
+    state.keys[e.code] = true;
+  });
+
+  window.addEventListener('keyup', (e) => {
+    state.keys[e.code] = false;
+  });
+
+  document.getElementById('btn-close-note').addEventListener('click', closeMuteNote);
+  document.getElementById('btn-toggle-debug').addEventListener('click', () => {
+    state.debugCollisions = !state.debugCollisions;
+    document.getElementById('btn-toggle-debug').textContent = state.debugCollisions ? 'COLISIONES: ON' : 'COLISIONES: OFF';
+  });
+
+  // Mobile touch buttons
+  document.querySelectorAll('[data-key]').forEach((btn) => {
+    const code = btn.dataset.key;
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (code === 'Space' && state.skillCheck.active) {
+        triggerSkillCheckPress();
+        return;
+      }
+      if (code === 'KeyE' && !state.noteOpen) {
+        const near = getNearestInteractable();
+        if (near && near.type === 'note') { openMuteNote(); return; }
+        if (near && near.type === 'exit') { state.escaped = true; return; }
+      }
+      state.keys[code] = true;
+    });
+    const rel = () => { state.keys[code] = false; };
+    btn.addEventListener('pointerup', rel);
+    btn.addEventListener('pointerleave', rel);
+    btn.addEventListener('pointercancel', rel);
+  });
+
+  resize();
+  loadAllAssets();
+  requestAnimationFrame(loop);
+})();

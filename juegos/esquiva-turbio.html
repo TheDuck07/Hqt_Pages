@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HQT // SERVIDOR ABANDONADO (PRUEBA B&N)</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon-tree.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060607;
+      color: #e5e7eb;
+      font-family: 'DM Mono', monospace;
+      user-select: none;
+    }
+
+    #turbio-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      background: #080809;
+    }
+
+    /* Subtle CRT scanline + film vignette overlay */
+    .bw-crt-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.26) 0px,
+          rgba(0, 0, 0, 0.26) 1px,
+          rgba(255, 255, 255, 0.02) 1px,
+          transparent 3px
+        );
+    }
+
+    /* Minimal Monochrome Survival-Horror HUD */
+    .turbio-hud-top {
+      position: fixed;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      z-index: 25;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .turbio-hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .hud-chip {
+      background: rgba(8, 8, 10, 0.86);
+      border: 1px solid rgba(229, 231, 235, 0.32);
+      padding: 7px 11px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.56rem;
+      letter-spacing: 0.05em;
+      color: #e5e7eb;
+      text-decoration: none;
+      cursor: default;
+    }
+    .hud-chip.is-btn { cursor: pointer; }
+    .hud-chip.is-btn:hover { background: #e5e7eb; color: #060607; }
+    .hud-chip strong { color: #ffffff; }
+    .hud-chip.is-alert { border-color: #f8fafc; box-shadow: 0 0 12px rgba(255,255,255,0.22); }
+
+    .turbio-hud-bottom {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      z-index: 25;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .hud-prompt {
+      background: rgba(6, 6, 8, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 9px 14px;
+      font-family: 'VT323', monospace;
+      font-size: 1.45rem;
+      letter-spacing: 0.06em;
+      color: #f8fafc;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
+    }
+
+    /* Interactive #MUTE Note Modal */
+    .mute-note-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 2, 4, 0.86);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .mute-note-backdrop[hidden] { display: none !important; }
+    .mute-note-paper {
+      max-width: 520px;
+      width: 100%;
+      background: #d6d3cb;
+      color: #141416;
+      border: 3px solid #1f1f22;
+      box-shadow: 0 0 48px rgba(0, 0, 0, 0.92), inset 0 0 40px rgba(0, 0, 0, 0.22);
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .mute-note-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      border-bottom: 2px solid #1f1f22;
+      padding-bottom: 10px;
+    }
+    .mute-note-body {
+      font-family: 'VT323', monospace;
+      font-size: 1.65rem;
+      line-height: 1.25;
+      white-space: pre-line;
+    }
+    .mute-note-close {
+      align-self: flex-end;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.62rem;
+      padding: 10px 16px;
+      background: #141416;
+      color: #f8fafc;
+      border: 2px solid #141416;
+      cursor: pointer;
+    }
+    .mute-note-close:hover { background: #333338; }
+
+    /* Mobile Touch Controls */
+    .turbio-touch {
+      display: none;
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 16px;
+      z-index: 30;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+    .t-dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      gap: 5px;
+      pointer-events: auto;
+    }
+    .t-btn {
+      width: 46px;
+      height: 46px;
+      background: rgba(12, 12, 16, 0.78);
+      border: 1px solid rgba(255,255,255,0.45);
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.7rem;
+      display: grid;
+      place-items: center;
+      touch-action: none;
+    }
+    .t-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .t-act-btn {
+      padding: 12px 14px;
+      background: rgba(12, 12, 16, 0.84);
+      border: 1px solid #fff;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.56rem;
+      touch-action: none;
+    }
+    @media (pointer: coarse), (max-width: 820px) {
+      .turbio-touch { display: flex; }
+      .turbio-hud-bottom { bottom: 136px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="turbio-canvas"></canvas>
+  <div class="bw-crt-layer"></div>
+
+  <div class="turbio-hud-top">
+    <div class="turbio-hud-group">
+      <div class="hud-chip" id="hud-room">ZONA: <strong>PASILLO CENTRAL</strong></div>
+      <div class="hud-chip" id="hud-servers">SERVIDORES: <strong>0 / 5</strong></div>
+      <div class="hud-chip" id="hud-stamina">ESTAMINA: <strong>100%</strong></div>
+    </div>
+    <div class="turbio-hud-group">
+      <button type="button" class="hud-chip is-btn" id="btn-toggle-debug">COLISIONES: OFF</button>
+      <a href="../index.html" class="hud-chip is-btn">← SALIR</a>
+    </div>
+  </div>
+
+  <div class="turbio-hud-bottom">
+    <div class="hud-prompt" id="hud-prompt">WASD: CAMINAR · SHIFT: CORRER · [E]: REPARAR SERVIDOR / LEER NOTA · [ESPACIO]: SKILL CHECK</div>
+  </div>
+
+  <div class="turbio-touch">
+    <div class="t-dpad">
+      <span></span>
+      <button type="button" class="t-btn" data-key="KeyW">▲</button>
+      <span></span>
+      <button type="button" class="t-btn" data-key="KeyA">◄</button>
+      <button type="button" class="t-btn" data-key="KeyS">▼</button>
+      <button type="button" class="t-btn" data-key="KeyD">►</button>
+    </div>
+    <div class="t-actions">
+      <button type="button" class="t-act-btn" data-key="KeyE">REPARAR / LEER [E]</button>
+      <button type="button" class="t-act-btn" data-key="Space">SKILL CHECK [ESPACIO]</button>
+    </div>
+  </div>
+
+  <div class="mute-note-backdrop" id="mute-note-modal" hidden>
+    <div class="mute-note-paper">
+      <div class="mute-note-title" id="mute-note-title">NOTA ENCONTRADA EN #MUTE</div>
+      <div class="mute-note-body" id="mute-note-body"></div>
+      <button type="button" class="mute-note-close" id="btn-close-note">CERRAR [ESC]</button>
+    </div>
+  </div>
+
+  <script src="./esquiva-turbio.js?v=1"></script>
+</body>
+</html>
