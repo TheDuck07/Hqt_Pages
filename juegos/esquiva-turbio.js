@@ -70,6 +70,15 @@
     repairedCount: 0,
     exitUnlocked: false,
     escaped: false,
+    caught: false,
+    caughtTick: 0,
+    hunter: {
+      x: 360,
+      y: 360,
+      w: 44,
+      h: 92,
+      speed: 1.22
+    },
     tick: 0,
     sparks: [],
     dust: [],
@@ -335,6 +344,10 @@
     state.player.x = data.spawn.x * s;
     state.player.y = data.spawn.y * s;
 
+    // Spawn the Black Rectangle Hunter far from the player (upper-left #GENERAL area)
+    state.hunter.x = 340 * s;
+    state.hunter.y = 260 * s;
+
     // Seed ambient monochrome dust particles
     state.dust = [];
     for (let i = 0; i < 110; i++) {
@@ -475,11 +488,52 @@
     document.getElementById('mute-note-modal').hidden = false;
   }
 
+  async function saveTurbioWinUnlock() {
+    try {
+      localStorage.setItem('hqt_turbio_won', '1');
+    } catch { /* ignore */ }
+    try {
+      const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+      if (!sb) return;
+      const { data: sess } = await sb.auth.getSession();
+      const user = sess && sess.session ? sess.session.user : null;
+      if (!user) return;
+      const { data: prof } = await sb.from('profiles').select('best_scores').eq('id', user.id).maybeSingle();
+      const nextBest = { ...((prof && prof.best_scores) || {}), turbio_won: 1 };
+      await sb.from('profiles').update({ best_scores: nextBest }).eq('id', user.id);
+    } catch { /* ignore */ }
+  }
+
+  function triggerCaughtSequence() {
+    if (state.caught || state.escaped) return;
+    state.caught = true;
+    state.caughtTick = 0;
+    state.player.repairingId = null;
+    state.player.repairingConsole = false;
+    state.skillCheck.active = false;
+    setRepairVacioLoop(false);
+    setFinalStaticLoop(false);
+
+    // Play "lose.mp3" slowed down & distorted + distorsion.mp3
+    playSfx('lose.mp3', 0.78, 0.44);
+    playSfx('distorsion.mp3', 0.42, 0.65);
+    document.title = '####';
+
+    const corrEl = document.getElementById('turbio-corruption-static');
+    if (corrEl) corrEl.style.opacity = '0.55';
+
+    // After ~2.7s of total unrecognizable glitching, trap the player in "####" (trapped.html)
+    setTimeout(() => {
+      window.location.href = './trapped.html';
+    }, 2700);
+  }
+
   function triggerFinalStaticEnding() {
-    if (state.escaped) return;
+    if (state.escaped || state.caught) return;
     state.escaped = true;
     state.player.repairingConsole = false;
     setRepairVacioLoop(false);
+    saveTurbioWinUnlock();
     const corrEl = document.getElementById('turbio-corruption-static');
     if (corrEl) corrEl.style.opacity = '0';
 
@@ -493,6 +547,10 @@
     setTimeout(() => {
       if (phrase) phrase.classList.add('is-visible');
     }, 1200);
+    // Return to landing page after showing "lo hiciste... felicidades"
+    setTimeout(() => {
+      window.location.href = '../index.html';
+    }, 5200);
   }
 
   function closeMuteNote() {
@@ -547,6 +605,11 @@
         spawnSparks(sv.x + (Math.random() - 0.5) * 26, sv.y - 42, 4);
       }
     });
+
+    if (state.caught) {
+      state.caughtTick += 1;
+      return;
+    }
 
     if (state.noteOpen || state.escaped) {
       setRepairVacioLoop(false);
@@ -718,6 +781,21 @@
     for (let i = state.ghosts.length - 1; i >= 0; i--) {
       state.ghosts[i].life -= 1;
       if (state.ghosts[i].life <= 0) state.ghosts.splice(i, 1);
+    }
+
+    // Update Black Rectangle Hunter: moves VERY slowly straight toward player, phasing through ALL walls & objects!
+    const h = state.hunter;
+    const hdx = p.x - h.x;
+    const hdy = p.y - h.y;
+    const hDist = Math.hypot(hdx, hdy);
+    if (hDist > 1) {
+      h.x += (hdx / hDist) * h.speed;
+      h.y += (hdy / hDist) * h.speed;
+    }
+    // One single touch = instant game over!
+    if (hDist < 26) {
+      triggerCaughtSequence();
+      return;
     }
 
     // Smooth camera follow (unlocks upward into the pitch-black void once exitUnlocked!)
@@ -1155,12 +1233,26 @@
       drawList.push({ y: sv.y, kind: 'server', obj: sv });
     });
     drawList.push({ y: state.player.y, kind: 'player', obj: state.player });
+    drawList.push({ y: state.hunter.y, kind: 'hunter', obj: state.hunter });
     drawList.sort((a, b) => a.y - b.y);
 
     drawList.forEach((item) => {
       if (item.kind === 'prop') {
         const p = item.obj;
         drawPropSprite(p.sheet, p.frame, p.x, p.y, p.drawW, p.drawH, !!p.flipX);
+      } else if (item.kind === 'hunter') {
+        // The Black Rectangle Hunter (void monolith phasing through everything)
+        const h = item.obj;
+        const hx = Math.round(h.x - h.w / 2);
+        const hy = Math.round(h.y - h.h);
+        ctx.save();
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(hx, hy, h.w, h.h);
+        // Razor-thin eerie static outline so it stands out disturbingly in dark rooms
+        ctx.strokeStyle = state.tick % 12 < 3 ? 'rgba(255, 255, 255, 0.35)' : 'rgba(180, 180, 190, 0.14)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(hx, hy, h.w, h.h);
+        ctx.restore();
       } else if (item.kind === 'server') {
         const sv = item.obj;
         const frId = sv.done ? sv.fixedFrame : sv.frame;
@@ -1364,7 +1456,39 @@
       }
     }
 
-    // 9g. Post-5-Servers Corrupted Reality Glitch (escalates violently during ancient console repair!)
+    // 9g. Catastrophic Unrecognizable Glitch when caught by the Black Rectangle!
+    if (state.caught) {
+      const intensity = Math.min(1, state.caughtTick / 45);
+      const slices = 18 + Math.floor(intensity * 42);
+      for (let i = 0; i < slices; i++) {
+        const sy = Math.floor(Math.random() * canvas.height);
+        const sh = 4 + Math.floor(Math.random() * 44);
+        const dx = Math.round((Math.random() - 0.5) * (120 + intensity * 380));
+        ctx.drawImage(canvas, 0, sy, canvas.width, sh, dx, sy, canvas.width, sh);
+      }
+      // Scramble vertical blocks too so objects become completely unrecognizable
+      for (let j = 0; j < 10 + Math.floor(intensity * 20); j++) {
+        const bx = Math.floor(Math.random() * canvas.width);
+        const by = Math.floor(Math.random() * canvas.height);
+        const bw = 24 + Math.floor(Math.random() * 140);
+        const bh = 16 + Math.floor(Math.random() * 90);
+        const tx = Math.floor(Math.random() * canvas.width);
+        const ty = Math.floor(Math.random() * canvas.height);
+        ctx.drawImage(canvas, bx, by, bw, bh, tx, ty, bw, bh);
+        if (Math.random() > 0.65) {
+          ctx.fillStyle = Math.random() > 0.5 ? '#000000' : 'rgba(255,255,255,0.28)';
+          ctx.fillRect(tx, ty, bw, bh);
+        }
+      }
+      // Fade to black at the very end right before redirecting to ####
+      if (state.caughtTick > 110) {
+        ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(1, (state.caughtTick - 110) / 38)})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      return;
+    }
+
+    // 9h. Post-5-Servers Corrupted Reality Glitch (escalates violently during ancient console repair!)
     if (state.exitUnlocked && !state.escaped) {
       const ratio = state.finalConsole ? state.finalConsole.progress / 100 : 0;
       const freq = Math.max(2, Math.round(9 - ratio * 7));

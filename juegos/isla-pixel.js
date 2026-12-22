@@ -83,6 +83,7 @@
     { id: 'dj_booth', name: 'Sitio de DJ', cat: 'muebles', reqPts: 500, w: 44, h: 24 },
     { id: 'corolla', name: 'Toyota Corolla', cat: 'muebles', reqPts: 800, w: 50, h: 24 },
     { id: 'cuadro_dibujos', name: 'Dibujos..', cat: 'muebles', reqPts: 0, reqFc: true, w: 28, h: 26 },
+    { id: 'servidor_arreglado', name: 'Servidor Arreglado', cat: 'muebles', reqPts: 0, reqTurbio: true, w: 22, h: 32 },
 
     // Navidad y Decoración Pared/Luz
     { id: 'calcetines', name: 'Calcetines', cat: 'navidad', reqPts: 0, w: 20, h: 14 },
@@ -127,6 +128,13 @@
       if (localStorage.getItem('hqt_fnf_fc_unlocked') === '1') return true;
     } catch { /* ignore */ }
     return Boolean(state.myProfile && state.myProfile.best_scores && state.myProfile.best_scores.fnf_fc);
+  }
+
+  function hasTurbioWon() {
+    try {
+      if (localStorage.getItem('hqt_turbio_won') === '1') return true;
+    } catch { /* ignore */ }
+    return Boolean(state.myProfile && state.myProfile.best_scores && state.myProfile.best_scores.turbio_won);
   }
 
   function maybeShowFcUnlockModal() {
@@ -181,6 +189,31 @@
           px(ctx, ox - 5, oy, 10, 8, '#00A8FF');
         }
         break;
+      case 'servidor_arreglado': {
+        // 8-bit Repaired Monochrome Server Rack (unlocked by beating Esquiva Turbio!)
+        px(ctx, ox - 11, oy - 18, 22, 32, '#0C0D0C');
+        px(ctx, ox - 10, oy - 17, 20, 30, '#3F444A');
+        px(ctx, ox - 9, oy - 16, 18, 28, '#26292E');
+        // Top vents
+        px(ctx, ox - 7, oy - 15, 14, 1, '#525860');
+        px(ctx, ox - 7, oy - 13, 14, 1, '#525860');
+        // Glowing cold CRT screen
+        const crtGlow = Math.floor(tick / 14) % 2 === 0 ? '#D4E6EA' : '#B8D4DC';
+        px(ctx, ox - 7, oy - 10, 14, 9, '#111317');
+        px(ctx, ox - 6, oy - 9, 12, 7, crtGlow);
+        px(ctx, ox - 5, oy - 8, 8, 1, '#FFFFFF');
+        px(ctx, ox - 5, oy - 6, 10, 1, '#7A9AA6');
+        // Server drive bays & blinking LEDs
+        px(ctx, ox - 7, oy + 1, 14, 3, '#181A1F');
+        px(ctx, ox - 7, oy + 5, 14, 3, '#181A1F');
+        px(ctx, ox - 7, oy + 9, 14, 3, '#181A1F');
+        const ledA = Math.floor(tick / 10) % 2 === 0 ? '#4DFF88' : '#1E3A2A';
+        const ledB = Math.floor(tick / 15) % 2 === 0 ? '#5CE1E6' : '#1E343A';
+        px(ctx, ox + 4, oy + 2, 2, 1, ledA);
+        px(ctx, ox + 4, oy + 6, 2, 1, ledB);
+        px(ctx, ox + 4, oy + 10, 2, 1, '#4DFF88');
+        break;
+      }
       case 'mesa':
         px(ctx, ox - 13, oy - 8, 26, 10, '#8D5524');
         px(ctx, ox - 12, oy - 7, 24, 6, '#B5743B');
@@ -1616,11 +1649,12 @@
     if (!grid) return;
     const pts = getMyTotalPoints();
     const fcUnlocked = hasFnfFcUnlocked();
-    const filtered = CATALOG.filter((c) => c.cat === state.selectedCat && (!c.reqFc || fcUnlocked));
+    const turbioWon = hasTurbioWon();
+    const filtered = CATALOG.filter((c) => c.cat === state.selectedCat && (!c.reqFc || fcUnlocked) && (!c.reqTurbio || turbioWon));
 
     grid.innerHTML = '';
     filtered.forEach((item) => {
-      const unlocked = item.reqFc ? fcUnlocked : pts >= item.reqPts;
+      const unlocked = item.reqFc ? fcUnlocked : item.reqTurbio ? turbioWon : pts >= item.reqPts;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `px-cat-item ${!unlocked ? 'is-locked' : ''} ${state.placingItemId === item.id ? 'is-selected' : ''}`;
@@ -1645,7 +1679,7 @@
 
       const req = document.createElement('span');
       req.className = 'px-req-tag';
-      req.textContent = item.reqFc ? '★ 100% FC' : (unlocked ? 'LISTO' : `${item.reqPts} PTS`);
+      req.textContent = item.reqFc ? '★ 100% FC' : item.reqTurbio ? '★ SECRETO' : (unlocked ? 'LISTO' : `${item.reqPts} PTS`);
 
       btn.appendChild(miniCanvas);
       btn.appendChild(label);

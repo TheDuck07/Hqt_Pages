@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>####</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      color: #111111;
+      cursor: none;
+    }
+  </style>
+</head>
+<body>
+  <audio id="trapped-audio" src="../assets/effects/atrapado.mp3" loop preload="auto"></audio>
+  <script>
+    (() => {
+      const audio = document.getElementById('trapped-audio');
+      audio.volume = 0.72;
+      const tryPlay = () => {
+        audio.play().catch(() => {});
+      };
+      tryPlay();
+      window.addEventListener('pointerdown', tryPlay, { passive: true });
+      window.addEventListener('keydown', tryPlay, { passive: true });
+    })();
+  </script>
+</body>
+</html>
