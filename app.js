@@ -1898,9 +1898,14 @@
           <div class="admin-row-title">${escapeHtml(t.title)}</div>
           <div class="admin-row-sub">${escapeHtml(t.subtitle)} · ${t.enabled ? 'Visible y accesible en la Landing' : 'Bloqueada para todos los visitantes'}</div>
         </div>
-        <button type="button" class="btn-mini ${t.enabled ? 'is-on' : 'is-off'}" data-toggle-theme="${t.slug}">
-          ${t.enabled ? 'HABILITADA' : 'BLOQUEADA'}
-        </button>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <a href="${escapeHtml(t.href || './' + t.slug + '.html')}?preview=1" target="_blank" rel="noopener noreferrer" class="btn-mini" style="text-decoration:none; background:#1b1d24; color:#ffd65a; border:1px solid #ffd65a;">
+            👁 VISTA PREVIA
+          </a>
+          <button type="button" class="btn-mini ${t.enabled ? 'is-on' : 'is-off'}" data-toggle-theme="${t.slug}">
+            ${t.enabled ? 'HABILITADA' : 'BLOQUEADA'}
+          </button>
+        </div>
       </div>
     `
       )

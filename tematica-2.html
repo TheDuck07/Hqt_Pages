@@ -80,15 +80,35 @@
   <script src="./supabase-config.js?v=7"></script>
   <script>
     (async () => {
+      const params = new URLSearchParams(window.location.search);
+      const isPreview = params.get('preview') === '1';
+
       const sb = window.getSupabaseClient();
-      if (!sb) return;
-      const { data: theme } = await sb.from('themes_config').select('enabled').eq('slug', 'tematica-2').maybeSingle();
-      if (theme && theme.enabled) return;
-      const { data: sess } = await sb.auth.getSession();
-      if (sess && sess.session) {
-        const { data: prof } = await sb.from('profiles').select('is_admin').eq('id', sess.session.user.id).maybeSingle();
-        if (prof && prof.is_admin) return;
+      let isEnabled = false;
+      let isAdmin = false;
+
+      if (sb) {
+        const { data: theme } = await sb.from('themes_config').select('enabled').eq('slug', 'tematica-2').maybeSingle();
+        if (theme && theme.enabled) isEnabled = true;
+        if (!isEnabled) {
+          const { data: sess } = await sb.auth.getSession();
+          if (sess && sess.session) {
+            const { data: prof } = await sb.from('profiles').select('is_admin').eq('id', sess.session.user.id).maybeSingle();
+            if (prof && prof.is_admin) isAdmin = true;
+          }
+        }
       }
+
+      if (isEnabled) return;
+
+      if (isPreview || isAdmin) {
+        const banner = document.createElement('div');
+        banner.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:9999;background:#0C0D0C;color:#FFD65A;border:2px solid #FFD65A;padding:8px 18px;font-family:"DM Mono",monospace;font-size:0.78rem;letter-spacing:0.08em;box-shadow:0 8px 24px rgba(0,0,0,0.55);text-align:center;';
+        banner.textContent = '👁 MODO VISTA PREVIA · ESTA TEMÁTICA SIGUE BLOQUEADA PARA VISITANTES';
+        document.body.appendChild(banner);
+        return;
+      }
+
       window.location.replace('./index.html');
     })();
   </script>
