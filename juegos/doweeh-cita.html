@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CITA CON DOWEEH // SIMULADOR TSUNDERE</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon-tree.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'VT323', monospace;
+      color: #fff6fa;
+      background:
+        radial-gradient(circle at 20% 18%, rgba(255, 121, 198, 0.34), transparent 45%),
+        radial-gradient(circle at 82% 24%, rgba(92, 225, 230, 0.28), transparent 48%),
+        linear-gradient(180deg, #2b1033 0%, #431747 45%, #1d0c24 100%);
+    }
+
+    /* Floating pixel hearts background */
+    #hearts-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .bg-heart {
+      position: absolute;
+      color: rgba(255, 140, 200, 0.25);
+      font-size: 24px;
+      animation: floatUp linear infinite;
+      user-select: none;
+    }
+    @keyframes floatUp {
+      from { transform: translateY(105vh) rotate(0deg); opacity: 0; }
+      15%  { opacity: 0.55; }
+      85%  { opacity: 0.55; }
+      to   { transform: translateY(-10vh) rotate(24deg); opacity: 0; }
+    }
+
+    .vn-shell {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 18px 18px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    /* Top HUD */
+    .vn-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: rgba(22, 8, 28, 0.84);
+      border: 2px solid #ff79c6;
+      border-radius: 10px;
+      padding: 8px 14px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .vn-back {
+      color: #ffd65a;
+      text-decoration: none;
+      font-size: 1.25rem;
+      border: 1.5px solid rgba(255, 214, 90, 0.6);
+      padding: 3px 10px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .vn-back:hover { background: #ffd65a; color: #1d0c24; }
+
+    .affection-wrap {
+      flex: 1;
+      min-width: 210px;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .affection-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.2rem;
+      color: #ffb8e2;
+      letter-spacing: 0.05em;
+    }
+    .affection-track {
+      width: 100%;
+      height: 16px;
+      background: #14071a;
+      border: 2px solid #ff79c6;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .affection-fill {
+      height: 100%;
+      width: 10%;
+      background: linear-gradient(90deg, #ff4d94, #ff99cc, #ffd65a);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .btn-music {
+      background: rgba(255, 121, 198, 0.18);
+      color: #fff;
+      border: 1.5px solid #ff79c6;
+      font-family: inherit;
+      font-size: 1.15rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    /* Character Stage */
+    .vn-stage {
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      position: relative;
+      min-height: 0;
+      padding-bottom: 4px;
+    }
+
+    .doweeh-wrap {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      max-height: 100%;
+    }
+
+    .doweeh-sprite {
+      max-height: min(46dvh, 380px);
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
+      animation: doweehIdle 3.2s ease-in-out infinite;
+      transition: transform 0.25s ease, filter 0.25s ease;
+      user-select: none;
+    }
+    .doweeh-sprite.is-blush {
+      filter: drop-shadow(0 0 26px rgba(255, 105, 180, 0.85)) saturate(1.18);
+      animation: doweehBounce 0.45s ease;
+    }
+    .doweeh-sprite.is-angry {
+      filter: drop-shadow(0 0 24px rgba(255, 71, 87, 0.85)) contrast(1.15);
+      animation: doweehShake 0.36s ease;
+    }
+
+    .mood-badge {
+      position: absolute;
+      top: 6px;
+      right: -12px;
+      background: #1b0a22;
+      border: 2px solid #ff79c6;
+      color: #ffd65a;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+
+    @keyframes doweehIdle {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-7px); }
+    }
+    @keyframes doweehBounce {
+      0%   { transform: scale(1) translateY(0); }
+      40%  { transform: scale(1.07) translateY(-14px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    @keyframes doweehShake {
+      0%, 100% { transform: translateX(0); }
+      25%      { transform: translateX(-10px) rotate(-2deg); }
+      75%      { transform: translateX(10px) rotate(2deg); }
+    }
+
+    /* Dialogue Box */
+    .vn-box {
+      background: rgba(20, 7, 26, 0.92);
+      border: 3px solid #ff79c6;
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .vn-speaker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      background: #ff4d94;
+      color: #fff;
+      padding: 2px 14px;
+      border-radius: 8px;
+      font-size: 1.35rem;
+      letter-spacing: 0.08em;
+      margin-top: -30px;
+      border: 2px solid #fff0f7;
+    }
+
+    .vn-text {
+      font-size: clamp(1.3rem, 2.7vw, 1.65rem);
+      line-height: 1.28;
+      min-height: 58px;
+      color: #fff6fa;
+      letter-spacing: 0.02em;
+    }
+
+    .vn-choices {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .vn-choice-btn {
+      background: rgba(255, 121, 198, 0.14);
+      border: 2px solid rgba(255, 121, 198, 0.7);
+      color: #fff;
+      font-family: 'VT323', monospace;
+      font-size: 1.28rem;
+      padding: 10px 14px;
+      border-radius: 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .vn-choice-btn:hover {
+      background: rgba(255, 121, 198, 0.34);
+      border-color: #ffd65a;
+      transform: translateY(-2px);
+    }
+
+    /* Victory Modal */
+    .win-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(12, 4, 18, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .win-modal[hidden] { display: none !important; }
+    .win-card {
+      max-width: 480px;
+      width: 100%;
+      background: #220b2c;
+      border: 3px solid #ffd65a;
+      border-radius: 16px;
+      padding: 22px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 0 42px rgba(255, 121, 198, 0.45);
+    }
+    .win-card h2 {
+      font-size: 2rem;
+      color: #ffd65a;
+      letter-spacing: 0.06em;
+    }
+    .win-card p {
+      font-size: 1.35rem;
+      color: #ffd6ec;
+      line-height: 1.25;
+    }
+    .win-preview {
+      max-width: 100%;
+      max-height: 230px;
+      border-radius: 10px;
+      border: 2px solid #ff79c6;
+      object-fit: contain;
+    }
+    .win-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+    .win-btn {
+      background: #ff4d94;
+      color: #fff;
+      border: 2px solid #fff;
+      font-family: inherit;
+      font-size: 1.3rem;
+      padding: 8px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .win-btn.secondary {
+      background: transparent;
+      border-color: #ffd65a;
+      color: #ffd65a;
+    }
+
+    @media (max-width: 600px) {
+      .vn-shell { padding: 10px 12px 14px; }
+      .doweeh-sprite { max-height: 36dvh; }
+      .vn-choices { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="hearts-bg" aria-hidden="true"></div>
+
+  <div class="vn-shell">
+    <header class="vn-hud">
+      <a href="../secreto.html" class="vn-back">← VOLVER A SECRETO</a>
+      <div class="affection-wrap">
+        <div class="affection-label">
+          <span>♥ CARIÑO DE DOWEEH</span>
+          <span id="affection-pct">10%</span>
+        </div>
+        <div class="affection-track">
+          <div id="affection-fill" class="affection-fill"></div>
+        </div>
+      </div>
+      <button type="button" id="btn-music" class="btn-music">♪ MÚSICA: ON</button>
+    </header>
+
+    <main class="vn-stage">
+      <div class="doweeh-wrap">
+        <img id="doweeh-sprite" class="doweeh-sprite" src="../assets/doweeh.png" alt="Doweeh" />
+        <div id="mood-badge" class="mood-badge">😒 T-tampoco me importas...</div>
+      </div>
+    </main>
+
+    <section class="vn-box">
+      <div class="vn-speaker">DOWEEH ★</div>
+      <p id="vn-text" class="vn-text"></p>
+      <div id="vn-choices" class="vn-choices"></div>
+    </section>
+  </div>
+
+  <div id="win-modal" class="win-modal" hidden>
+    <div class="win-card">
+      <h2>♥ ¡CONQUISTASTE A DOWEEH! ♥</h2>
+      <p>"B-bueno... supongo que no eres tan idiota después de todo... ¡Toma esta foto secreta y NO se la muestres a nadie, b-baka! >///<"</p>
+      <img class="win-preview" src="../assets/easter-eggs/doweehxjudaz.jpg" alt="Doweeh x Judaz" />
+      <div class="win-actions">
+        <button type="button" id="btn-redownload" class="win-btn">⬇ DESCARGAR DOWEEHXJUDAZ</button>
+        <a href="../secreto.html" class="win-btn secondary">VOLVER A SECRETO</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Floating hearts background
+      const heartsBg = document.getElementById('hearts-bg');
+      const heartChars = ['♥', '♡', '★', '♥'];
+      for (let i = 0; i < 22; i++) {
+        const span = document.createElement('span');
+        span.className = 'bg-heart';
+        span.textContent = heartChars[i % heartChars.length];
+        span.style.left = `${Math.random() * 98}%`;
+        span.style.fontSize = `${16 + Math.random() * 24}px`;
+        span.style.animationDuration = `${7 + Math.random() * 9}s`;
+        span.style.animationDelay = `${-Math.random() * 12}s`;
+        heartsBg.appendChild(span);
+      }
+
+      // Music: dating_start.mp3
+      const bgm = new Audio('../assets/easter-eggs/dating_start.mp3');
+      bgm.loop = true;
+      bgm.volume = 0.42;
+      let musicOn = true;
+
+      function tryPlayBgm() {
+        if (!musicOn) return;
+        bgm.play().catch(() => {});
+      }
+      tryPlayBgm();
+      window.addEventListener('pointerdown', tryPlayBgm, { once: true });
+      window.addEventListener('keydown', tryPlayBgm, { once: true });
+
+      const btnMusic = document.getElementById('btn-music');
+      btnMusic.addEventListener('click', () => {
+        musicOn = !musicOn;
+        if (musicOn) {
+          bgm.play().catch(() => {});
+          btnMusic.textContent = '♪ MÚSICA: ON';
+        } else {
+          bgm.pause();
+          btnMusic.textContent = '♪ MÚSICA: OFF';
+        }
+      });
+
+      const spriteEl = document.getElementById('doweeh-sprite');
+      const moodEl = document.getElementById('mood-badge');
+      const textEl = document.getElementById('vn-text');
+      const choicesEl = document.getElementById('vn-choices');
+      const fillEl = document.getElementById('affection-fill');
+      const pctEl = document.getElementById('affection-pct');
+      const winModal = document.getElementById('win-modal');
+
+      let affection = 10;
+      let stepIdx = 0;
+      let won = false;
+
+      const SCENES = [
+        {
+          prompt: '"¿Q-qué haces aquí mirando mi pantalla?! ¡No creas que me arreglé esta sudadera azul por ti ni nada, idiota!"',
+          choices: [
+            {
+              label: '💬 "Oye, te queda muy bien esa sudadera, Doweeh"',
+              delta: 25,
+              mood: '😳 ¡B-baka!',
+              reply: '"¿Q-QUÉ DICES?! ¡N-no digas tonterías así de repente! ...pero gracias, supongo... >///<"'
+            },
+            {
+              label: '🎙️ "Te traje un micrófono nuevo para que ya no vivas en #mute"',
+              delta: 30,
+              mood: '💚 ¡¿E-en serio?!',
+              reply: '"¡¿P-para mí?! Hmph... ¡No es que lo necesitara, pero lo aceptaré solo porque insististe! >///<"'
+            },
+            {
+              label: '😈 "Pareces un televisor viejo sin señal"',
+              delta: -10,
+              mood: '💢 ¡IDIOTA!',
+              reply: '"¡¿CÓMO TE ATREVES?! ¡Soy un monitor de última generación! ¡Lárgate antes de que te banee!"'
+            }
+          ]
+        },
+        {
+          prompt: '"Hmph... ya que sigues aquí molestando, dime algo. ¿Qué te gustaría hacer conmigo hoy? ¡Rápido, que no tengo todo el día!"',
+          choices: [
+            {
+              label: '🎮 "Jugar Minecraft juntos viendo el atardecer"',
+              delta: 25,
+              mood: '✨ D-de acuerdo...',
+              reply: '"¡N-no es que quiera jugar contigo! Pero... necesito a alguien que me ayude a picar diamantes, ¿ok? >///<"'
+            },
+            {
+              label: '☕ "Invitarte algo rico y charlar un rato"',
+              delta: 20,
+              mood: '😳 T-tonto...',
+              reply: '"¿Invitarme? ¡Solo voy porque tengo hambre, no te hagas ilusiones ni nada por el estilo!"'
+            },
+            {
+              label: '💤 "Nada, solo pasaba a spammear @everyone"',
+              delta: -12,
+              mood: '💢 ¡NI SE TE OCURRA!',
+              reply: '"¡Silencio! ¡Si haces @everyone te mando directo a #mute por el resto del año!"'
+            }
+          ]
+        },
+        {
+          prompt: '"O-oye... solo por curiosidad... ¿Por qué sigues hablando conmigo cuando hay tanta gente en el servidor?"',
+          choices: [
+            {
+              label: '💖 "Porque eres mi persona favorita de HQT"',
+              delta: 30,
+              mood: '💘 ¡SISTEMA SOBRECALENTADO!',
+              reply: '"*BEEP BOOP* ¡M-mi pantalla se está poniendo verde fosforescente! ¡Cállate, tonto! >///<"'
+            },
+            {
+              label: '🫶 "Me haces reír aunque te hagas el difícil"',
+              delta: 25,
+              mood: '😳 ¡No me hago el difícil!',
+              reply: '"¡Y-yo no soy tsundere! ¡Solo tengo carácter fuerte! ...aunque me alegra que te diviertas conmigo."'
+            },
+            {
+              label: '🤡 "Porque perdí una apuesta con Judaz"',
+              delta: -15,
+              mood: '💢 ¡¿CON JUDAZ?!',
+              reply: '"¡¿QUÉ?! ¡Ese Judaz me las va a pagar! ¡Hmph, ni me hables!"'
+            }
+          ]
+        },
+        {
+          prompt: '"*suspira mirando hacia otro lado* ...T-toma mi mano solo por un segundo, ¿vale? ¡Es porque hace frío en el servidor, no por otra cosa!"',
+          choices: [
+            {
+              label: '🤝 Tomarle la mano con cariño y sonreírle',
+              delta: 35,
+              mood: '💞 ♥♥♥',
+              reply: '"¡A-ah...! Eres demasiado directo... creo que ya no puedo ocultarlo más... ¡Me gustas, idiota! ♥"'
+            },
+            {
+              label: '🎁 Darle un abrazo sorpresa',
+              delta: 35,
+              mood: '💞 ♥♥♥',
+              reply: '"¡E-EY! ¡Avisa primero! ...p-pero no me sueltes todavía, ¿sí? >///< ♥"'
+            },
+            {
+              label: '🧊 "Nah, mejor otro día"',
+              delta: -15,
+              mood: '💢 ¡MÁS TE VALE!',
+              reply: '"¡I-idiota! ¡Olvida que dije algo! ¡Me voy a reiniciar Windows!"'
+            }
+          ]
+        }
+      ];
+
+      function updateAffectionUI() {
+        affection = Math.max(0, Math.min(100, affection));
+        fillEl.style.width = `${affection}%`;
+        pctEl.textContent = `${affection}%`;
+      }
+
+      function triggerSpriteAnim(type) {
+        spriteEl.classList.remove('is-blush', 'is-angry');
+        void spriteEl.offsetWidth;
+        if (type === 'blush') spriteEl.classList.add('is-blush');
+        if (type === 'angry') spriteEl.classList.add('is-angry');
+      }
+
+      async function downloadReward() {
+        const url = '../assets/easter-eggs/doweehxjudaz.jpg';
+        try {
+          const res = await fetch(url);
+          const blob = await res.blob();
+          const objUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = objUrl;
+          a.download = 'doweehxjudaz.jpg';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
+        } catch {
+          window.open(url, '_blank');
+        }
+      }
+
+      document.getElementById('btn-redownload').addEventListener('click', downloadReward);
+
+      function triggerWin() {
+        if (won) return;
+        won = true;
+        winModal.hidden = false;
+        downloadReward();
+      }
+
+      function renderScene() {
+        const scene = SCENES[stepIdx % SCENES.length];
+        textEl.textContent = scene.prompt;
+        choicesEl.innerHTML = '';
+
+        scene.choices.forEach((choice) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'vn-choice-btn';
+          btn.textContent = choice.label;
+          btn.addEventListener('click', () => {
+            tryPlayBgm();
+            affection += choice.delta;
+            updateAffectionUI();
+            moodEl.textContent = choice.mood;
+            textEl.textContent = choice.reply;
+            triggerSpriteAnim(choice.delta >= 0 ? 'blush' : 'angry');
+
+            choicesEl.innerHTML = '';
+            const nextBtn = document.createElement('button');
+            nextBtn.type = 'button';
+            nextBtn.className = 'vn-choice-btn';
+            if (affection >= 100) {
+              nextBtn.textContent = '♥ VER FINAL SECRETO DE DOWEEH ♥';
+              nextBtn.addEventListener('click', triggerWin);
+            } else {
+              nextBtn.textContent = '▶ CONTINUAR CONVERSACIÓN';
+              nextBtn.addEventListener('click', () => {
+                stepIdx += 1;
+                renderScene();
+              });
+            }
+            choicesEl.appendChild(nextBtn);
+          });
+          choicesEl.appendChild(btn);
+        });
+      }
+
+      updateAffectionUI();
+      renderScene();
+    })();
+  </script>
+</body>
+</html>
