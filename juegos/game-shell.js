@@ -109,6 +109,9 @@ window.HQTGameShell = (() => {
 
   function playTone(freq, duration = 0.14, type = 'triangle', vol = 0.15) {
     if (audioMuted) return;
+    const sfxMult = window.HQTAudioMixer ? window.HQTAudioMixer.getSfxGain() : 1;
+    const effVol = vol * sfxMult;
+    if (effVol <= 0.001) return;
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx || !freq) return;
     if (!audioCtx) audioCtx = new Ctx();
@@ -117,7 +120,7 @@ window.HQTGameShell = (() => {
     const gain = audioCtx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.setValueAtTime(effVol, audioCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
@@ -159,7 +162,7 @@ window.HQTGameShell = (() => {
     document.body.prepend(decor);
 
     const topbar = document.querySelector('.arcade-topbar');
-    if (topbar && !document.getElementById('arcade-audio-toggle')) {
+    if (topbar && !document.getElementById('arcade-audio-toggle') && !window.HQTAudioMixer) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.id = 'arcade-audio-toggle';
