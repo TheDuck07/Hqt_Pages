@@ -783,19 +783,21 @@
       if (state.ghosts[i].life <= 0) state.ghosts.splice(i, 1);
     }
 
-    // Update Black Rectangle Hunter: moves VERY slowly straight toward player, phasing through ALL walls & objects!
-    const h = state.hunter;
-    const hdx = p.x - h.x;
-    const hdy = p.y - h.y;
-    const hDist = Math.hypot(hdx, hdy);
-    if (hDist > 1) {
-      h.x += (hdx / hDist) * h.speed;
-      h.y += (hdy / hDist) * h.speed;
-    }
-    // One single touch = instant game over!
-    if (hDist < 26) {
-      triggerCaughtSequence();
-      return;
+    // Update Black Rectangle Hunter ONLY while < 5 servers are repaired (vanishes once exitUnlocked so it won't interrupt the void ending!)
+    if (!state.exitUnlocked) {
+      const h = state.hunter;
+      const hdx = p.x - h.x;
+      const hdy = p.y - h.y;
+      const hDist = Math.hypot(hdx, hdy);
+      if (hDist > 1) {
+        h.x += (hdx / hDist) * h.speed;
+        h.y += (hdy / hDist) * h.speed;
+      }
+      // One single touch = instant game over!
+      if (hDist < 26) {
+        triggerCaughtSequence();
+        return;
+      }
     }
 
     // Smooth camera follow (unlocks upward into the pitch-black void once exitUnlocked!)
@@ -1233,7 +1235,9 @@
       drawList.push({ y: sv.y, kind: 'server', obj: sv });
     });
     drawList.push({ y: state.player.y, kind: 'player', obj: state.player });
-    drawList.push({ y: state.hunter.y, kind: 'hunter', obj: state.hunter });
+    if (!state.exitUnlocked) {
+      drawList.push({ y: state.hunter.y, kind: 'hunter', obj: state.hunter });
+    }
     drawList.sort((a, b) => a.y - b.y);
 
     drawList.forEach((item) => {
