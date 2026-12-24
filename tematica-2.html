@@ -3,114 +3,1407 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HQT — VOL. 02 · BRUTALISTA ROSADO</title>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>CS★HQT — 2° TEMÁTICA · COUNTER-STRIKE PANORAMA</title>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon-tree.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Share+Tech+Mono&family=Space+Grotesk:wght@400;500;700&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="./audio-mixer.js"></script>
   <style>
-    .t2-hero {
-      min-height: calc(100vh - var(--nav-h));
-      background: #FF4FD8;
-      color: #0C0D0C;
+    :root {
+      --cs-sky-top: #6b91b7;
+      --cs-sky-mid: #9eb4c7;
+      --cs-sky-low: #7d8890;
+      --cs-ground: #414936;
+      --cs-glass-rail: rgba(138, 164, 188, 0.24);
+      --cs-glass-drawer: rgba(92, 111, 130, 0.64);
+      --cs-glass-panel: rgba(110, 135, 158, 0.34);
+      --cs-glass-store: rgba(74, 86, 78, 0.48);
+      --cs-dark-card: #161d24;
+      --cs-dark-card-2: #171c22;
+      --cs-dark-deep: #0e1318;
+      --cs-gold: #e4ae39;
+      --cs-green: #4d8b3a;
+      --cs-green-bright: #7cc563;
+      --cs-blue: #4ea6e5;
+      --cs-red: #eb4b4b;
+      --cs-pink: #d32ce6;
+      --cs-purple: #8847ff;
+      --cs-border: rgba(255, 255, 255, 0.18);
+      --cs-text: #ffffff;
+      --cs-muted: #cfd8e2;
+      --cs-dim: #9db0c4;
+      --rail-w: 74px;
+      --drawer-w: 296px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      color: var(--cs-text);
+      background: linear-gradient(180deg, var(--cs-sky-top) 0%, var(--cs-sky-mid) 50%, var(--cs-sky-low) 74%, var(--cs-ground) 100%);
+    }
+
+    /* ======================================================
+       BLURRED NUKE SCENERY (Exact Figma Backdrop)
+    ====================================================== */
+    .cs-nuke-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      filter: blur(11px);
+      transform: scale(1.04);
+    }
+    .nuke-cloud-1 {
+      position: absolute;
+      left: 40%; top: 4%;
+      width: 520px; height: 150px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(255,255,255,0.45), transparent 72%);
+    }
+    .nuke-cloud-2 {
+      position: absolute;
+      left: 12%; top: 10%;
+      width: 440px; height: 130px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(255,255,255,0.34), transparent 72%);
+    }
+    .nuke-tower {
+      position: absolute;
+      left: 45%; top: 16%;
+      width: 260px; height: 470px;
+      border-radius: 24px 24px 0 0;
+      background: linear-gradient(90deg, #c7cfd6 0%, #94a1ad 55%, #6b7887 100%);
+    }
+    .nuke-stack {
+      position: absolute;
+      left: calc(45% + 295px); top: 27%;
+      width: 26px; height: 260px;
+      background: #c8cfd6;
+    }
+    .nuke-stack::before, .nuke-stack::after {
+      content: '';
+      position: absolute;
+      left: 0; width: 26px; height: 28px;
+      background: #b94a48;
+    }
+    .nuke-stack::before { top: 40px; }
+    .nuke-stack::after { top: 110px; }
+    .nuke-bldg-l {
+      position: absolute;
+      left: 29%; top: 46%;
+      width: 260px; height: 220px;
+      background: #5c6873;
+    }
+    .nuke-bldg-r {
+      position: absolute;
+      left: 68%; top: 42%;
+      width: 240px; height: 260px;
+      background: #6e7b88;
+    }
+    .nuke-ground {
+      position: absolute;
+      left: 35%; top: 76%;
+      width: 1100px; height: 310px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, #2f3829 0%, #414936 65%, transparent 100%);
+    }
+
+    /* ======================================================
+       PANORAMA SHELL LAYOUT
+    ====================================================== */
+    .cs-shell {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: var(--rail-w) 1fr var(--drawer-w);
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* ======================================================
+       LEFT RAIL (CSGO_PanoramaLeftRail)
+    ====================================================== */
+    .cs-left-rail {
+      backdrop-filter: blur(9px);
+      -webkit-backdrop-filter: blur(9px);
+      background: var(--cs-glass-rail);
+      border-right: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0 22px;
+      z-index: 20;
+    }
+    .cs-rail-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    .cs-wordmark {
+      font-family: 'Teko', sans-serif;
+      font-weight: 700;
+      font-size: 21px;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      user-select: none;
+    }
+    .cs-rail-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.82);
       display: flex;
       align-items: center;
-      padding: 64px 0;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
     }
-    .t2-card {
-      background: #F4F4F0;
-      border: 4px solid #0C0D0C;
-      box-shadow: 12px 12px 0 #0C0D0C;
-      padding: 48px 36px;
-      max-width: 820px;
+    .cs-rail-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      transform: scale(1.06);
     }
-    .t2-badge {
-      display: inline-block;
-      background: #0C0D0C;
-      color: #FF4FD8;
+    .cs-rail-btn.is-active {
+      background: #ffffff;
+      color: #161d24;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+    }
+    .cs-rail-btn svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+    }
+    .cs-rail-btn[data-tip]::after {
+      content: attr(data-tip);
+      position: absolute;
+      left: 56px;
+      background: rgba(14, 19, 24, 0.94);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 4px 10px;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-6px);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      z-index: 40;
+    }
+    .cs-rail-btn:hover::after {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* ======================================================
+       CENTER STAGE (VIEWS)
+    ====================================================== */
+    .cs-center-stage {
+      position: relative;
+      height: 100dvh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 20px 22px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.28) transparent;
+    }
+
+    .cs-view { display: none; width: 100%; min-height: calc(100dvh - 40px); }
+    .cs-view.is-active { display: block; animation: csFadeIn 0.22s ease; }
+    @keyframes csFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* LOBBY VIEW */
+    .cs-lobby-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 560px) 1fr;
+      gap: 22px;
+      min-height: calc(100dvh - 40px);
+      align-items: stretch;
+    }
+    .cs-lobby-left {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .cs-glass-box {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      background: var(--cs-glass-panel);
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .cs-glass-box-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.02em;
+    }
+
+    /* Primary News Card */
+    .cs-news-card {
+      background: var(--cs-dark-card);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36);
+      overflow: hidden;
+    }
+    .cs-news-visual {
+      height: 220px;
+      background: linear-gradient(123deg, #1f364f 0%, #38597a 50%, #243d33 85%);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .cs-news-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+    .cs-news-visual-fallback {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+      padding: 18px;
+    }
+    .cs-news-visual-fallback .cs-op-stamp {
+      font-family: 'Teko', sans-serif;
+      font-size: 56px;
+      line-height: 0.86;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+    }
+    .cs-news-visual-fallback .cs-op-tag {
+      background: var(--cs-gold);
+      color: #14181e;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      padding: 3px 12px;
+    }
+    .cs-news-body {
+      background: var(--cs-dark-card-2);
+      padding: 14px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cs-news-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: #b0becb;
+    }
+    .cs-carousel-arrows {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .cs-carousel-arrows button {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      width: 22px;
+      height: 20px;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1;
+    }
+    .cs-carousel-arrows button:hover { background: rgba(255, 255, 255, 0.24); }
+    .cs-news-title {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.18;
+      color: #ffffff;
+    }
+    .cs-news-desc {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--cs-muted);
+    }
+
+    /* Countdown Banner */
+    .cs-countdown-banner {
+      background: linear-gradient(90deg, #171c21 0%, #3d2e1c 55%, #5c4021 100%);
+      padding: 14px 18px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-left: 3px solid var(--cs-gold);
+    }
+    .cs-countdown-label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--cs-gold);
+    }
+    .cs-countdown-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .cs-cd-box {
+      background: rgba(14, 19, 24, 0.78);
+      border: 1px solid rgba(228, 174, 57, 0.45);
+      border-radius: 2px;
       padding: 6px 14px;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      margin-bottom: 18px;
+      min-width: 62px;
+      text-align: center;
     }
-    .t2-card h1 {
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: clamp(3.4rem, 9vw, 6.8rem);
-      line-height: 0.88;
-      margin-bottom: 18px;
+    .cs-cd-num {
+      font-family: 'Teko', sans-serif;
+      font-weight: 700;
+      font-size: 32px;
+      line-height: 0.9;
+      color: #ffffff;
     }
-    .t2-card p { font-size: 1.1rem; max-width: 580px; margin-bottom: 28px; }
+    .cs-cd-unit {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      color: var(--cs-gold);
+      margin-top: 2px;
+    }
+
+    /* Bottom Store Strip */
+    .cs-store-strip {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      background: var(--cs-glass-store);
+      padding: 10px 14px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cs-store-tabs {
+      display: flex;
+      gap: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .cs-store-tab {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 0 0 8px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.78);
+      cursor: pointer;
+    }
+    .cs-store-tab.is-active {
+      color: #ffffff;
+      font-weight: 700;
+      border-bottom-color: #ffffff;
+    }
+    .cs-store-items {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .cs-store-tile {
+      background: rgba(16, 22, 28, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 10px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .cs-store-tile:hover {
+      transform: translateY(-3px);
+      border-color: var(--cs-gold);
+      background: rgba(22, 30, 38, 0.85);
+    }
+    .cs-store-icon {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      background: radial-gradient(circle, rgba(78, 166, 229, 0.22), transparent 72%);
+      position: relative;
+    }
+    .cs-stattrak {
+      position: absolute;
+      top: 0; left: 0;
+      background: #d69e2e;
+      color: #1a1d20;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 2px;
+    }
+    .cs-store-tile-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: #e6edf5;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cs-store-tile-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cs-green-bright);
+    }
+
+    /* Lobby Right Foreground Operator Showcase */
+    .cs-lobby-showcase {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 18px;
+      min-height: 460px;
+    }
+    .cs-operator-pedestal {
+      width: 260px;
+      height: 36px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(0, 0, 0, 0.62) 0%, transparent 72%);
+      margin-top: -22px;
+    }
+    .cs-operator-figure {
+      width: min(320px, 85%);
+      max-height: 520px;
+      object-fit: contain;
+      filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.62));
+      animation: csOperatorFloat 4.2s ease-in-out infinite;
+      user-select: none;
+    }
+    @keyframes csOperatorFloat {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-8px); }
+    }
+    .cs-operator-tag {
+      margin-top: 12px;
+      background: rgba(14, 19, 24, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-left: 3px solid var(--cs-gold);
+      padding: 8px 16px;
+      text-align: center;
+    }
+    .cs-operator-tag strong {
+      display: block;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.1em;
+      color: #ffffff;
+    }
+    .cs-operator-tag span {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--cs-gold);
+    }
+
+    /* ======================================================
+       PANORAMA FULL PANEL (JUEGOS / EVENTOS / RADIO / DESEOS)
+    ====================================================== */
+    .cs-panel {
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      background: rgba(54, 68, 82, 0.66);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 20px 24px;
+      min-height: calc(100dvh - 40px);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .cs-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+      padding-bottom: 12px;
+    }
+    .cs-panel-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 24px;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+    .cs-panel-sub {
+      font-size: 13px;
+      color: var(--cs-muted);
+    }
+    .cs-subtabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cs-subtab-btn {
+      background: rgba(14, 19, 24, 0.68);
+      color: #cfd8e2;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 6px 14px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cs-subtab-btn.is-active {
+      background: #ffffff;
+      color: #141a21;
+      border-color: #ffffff;
+    }
+
+    /* Matchmaking Cards (Juegos & Eventos) */
+    .cs-mm-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      flex: 1;
+    }
+    .cs-mm-card {
+      background: #161d24;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .cs-mm-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+    .cs-mm-card.is-selected {
+      border-color: #ffffff;
+      box-shadow: 0 0 24px rgba(255, 255, 255, 0.2);
+    }
+    .cs-mm-card-head {
+      background: #1b242d;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #cfd8e2;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .cs-mm-card.is-selected .cs-mm-card-head {
+      background: #ffffff;
+      color: #141a21;
+    }
+    .cs-mm-card-art {
+      flex: 1;
+      min-height: 150px;
+      background: linear-gradient(180deg, #253342 0%, #19222b 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .cs-mm-card-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+    .cs-mm-emoji {
+      font-size: 56px;
+      filter: drop-shadow(0 8px 16px rgba(0,0,0,0.45));
+    }
+    .cs-mm-card-foot {
+      background: #141b22;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cs-mm-card-foot h3 {
+      font-size: 19px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .cs-mm-card-foot p {
+      font-size: 12px;
+      color: var(--cs-dim);
+      line-height: 1.35;
+    }
+    .cs-mm-card-foot .cs-mm-status {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cs-green-bright);
+      margin-top: 4px;
+    }
+
+    /* Panorama GO Footer */
+    .cs-go-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      padding-top: 14px;
+      margin-top: auto;
+    }
+    .cs-go-info {
+      font-size: 14px;
+      color: #e8eef5;
+    }
+    .cs-go-btn {
+      background: var(--cs-green);
+      color: #ffffff;
+      border: none;
+      padding: 13px 34px;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(77, 139, 58, 0.45);
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .cs-go-btn:hover {
+      background: #5ca645;
+      transform: translateY(-1px);
+    }
+    .cs-go-btn.is-disabled {
+      background: #2b3540;
+      color: #8b9bb0;
+      box-shadow: none;
+      pointer-events: none;
+    }
+
+    /* RADIO VIEW (Music Kit Style) */
+    .cs-radio-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+      flex: 1;
+    }
+    .cs-radio-deck {
+      background: #161d24;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: 4px solid var(--cs-gold);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .cs-radio-cover {
+      height: 155px;
+      background: radial-gradient(circle at 50% 40%, #2c435a, #11171e);
+      border: 1px solid rgba(228, 174, 57, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+      padding: 12px;
+    }
+    .cs-radio-disc {
+      font-size: 46px;
+      transition: transform 0.3s ease;
+    }
+    .cs-radio-disc.is-playing {
+      animation: csSpin 3.4s linear infinite;
+    }
+    @keyframes csSpin { to { transform: rotate(360deg); } }
+    .cs-radio-controls {
+      display: flex;
+      gap: 8px;
+    }
+    .cs-radio-controls button {
+      flex: 1;
+      background: #232f3b;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 9px;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .cs-radio-controls button.is-primary {
+      background: var(--cs-green);
+      border-color: var(--cs-green);
+    }
+    .cs-radio-progress {
+      width: 100%;
+      accent-color: var(--cs-gold);
+      cursor: pointer;
+    }
+    .cs-input {
+      width: 100%;
+      background: #0e1318;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      padding: 10px 12px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      outline: none;
+    }
+    .cs-input:focus { border-color: var(--cs-gold); }
+    .cs-track-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      align-content: start;
+    }
+    .cs-track-tile {
+      background: #161d24;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-bottom: 3px solid var(--cs-blue);
+      padding: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.14s ease, transform 0.12s ease;
+    }
+    .cs-track-tile:hover { transform: translateY(-2px); border-color: #ffffff; }
+    .cs-track-tile.is-playing { border-bottom-color: var(--cs-gold); background: #1c2630; }
+    .cs-track-rarity {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--cs-gold);
+    }
+    .cs-track-title { font-size: 15px; font-weight: 700; color: #fff; }
+    .cs-track-meta { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--cs-dim); }
+
+    /* INVENTORY / DESEOS VIEW */
+    .cs-inv-layout {
+      display: grid;
+      grid-template-columns: 296px 1fr;
+      gap: 18px;
+      flex: 1;
+    }
+    .cs-wish-form-card {
+      background: #161d24;
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cs-rarity-row {
+      display: flex;
+      gap: 8px;
+    }
+    .cs-rarity-swatch {
+      flex: 1;
+      height: 18px;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .cs-rarity-swatch.is-selected { border-color: #ffffff; transform: scale(1.06); }
+    .cs-wish-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      align-content: start;
+    }
+    .cs-wish-tile {
+      background: #1a232c;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-bottom: 4px solid var(--cs-gold);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 168px;
+    }
+    .cs-wish-rarity {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+    .cs-wish-author { font-size: 14px; font-weight: 700; color: #ffffff; }
+    .cs-wish-msg { font-size: 12.5px; color: var(--cs-muted); line-height: 1.4; }
+    .cs-wish-col { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: #7e92a6; }
+
+    /* OPERATIONS / TEMÁTICAS VIEW */
+    .cs-ops-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      flex: 1;
+    }
+    .cs-op-card {
+      background: #161d24;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      gap: 20px;
+    }
+    .cs-op-card.is-current { border-color: var(--cs-gold); }
+    .cs-op-badge {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--cs-gold);
+    }
+    .cs-op-emblem {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      border: 3px solid var(--cs-gold);
+      background: rgba(228, 174, 57, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Teko', sans-serif;
+      font-size: 62px;
+      color: var(--cs-gold);
+    }
+    .cs-op-card h3 { font-size: 24px; font-weight: 700; color: #ffffff; }
+    .cs-op-card p { font-size: 13px; color: var(--cs-muted); }
+    .cs-op-btn {
+      width: 100%;
+      padding: 11px;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.1em;
+      text-decoration: none;
+      background: #232f3b;
+      color: #9db0c4;
+      border: none;
+      cursor: pointer;
+    }
+    .cs-op-btn.is-active { background: var(--cs-green); color: #ffffff; }
+
+    /* ======================================================
+       RIGHT DRAWER (CSGO_PanoramaRightDrawer)
+    ====================================================== */
+    .cs-right-drawer {
+      backdrop-filter: blur(11px);
+      -webkit-backdrop-filter: blur(11px);
+      background: var(--cs-glass-drawer);
+      border-left: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow-y: auto;
+      z-index: 20;
+    }
+    .cs-profile-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 16px 14px;
+    }
+    .cs-avatar-box {
+      width: 50px;
+      height: 50px;
+      background: #2b193d;
+      border: 2px solid var(--cs-pink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .cs-avatar-coin {
+      position: absolute;
+      top: -6px; left: -6px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: var(--cs-gold);
+      color: #141a21;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cs-profile-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .cs-medals-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .cs-medal {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255,255,255,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+    }
+    .cs-rank-row {
+      background: rgba(52, 66, 80, 0.38);
+      padding: 10px 16px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .cs-rank-icon {
+      width: 32px; height: 32px;
+      border-radius: 6px;
+      background: #6c3483;
+      border: 1.5px solid var(--cs-gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .cs-xp-wrap { flex: 1; }
+    .cs-xp-label { font-size: 12.5px; color: #e8eef5; margin-bottom: 5px; }
+    .cs-xp-track { height: 5px; background: #1f2832; width: 100%; }
+    .cs-xp-fill { height: 100%; background: var(--cs-blue); width: 35%; transition: width 0.4s ease; }
+
+    .cs-skill-strip {
+      background: rgba(31, 39, 48, 0.56);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: #d6e0ea;
+      cursor: pointer;
+    }
+    .cs-prime-row {
+      padding: 11px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: #e8eef5;
+    }
+    .cs-drawer-section {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .cs-drawer-heading {
+      font-size: 15px;
+      color: #dce5ee;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cs-drawer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cs-player-row {
+      background: rgba(31, 42, 54, 0.48);
+      padding: 8px 10px;
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cs-player-row strong { display: block; font-size: 13px; color: #ffffff; }
+    .cs-player-row small { font-size: 11px; color: #a9d18e; }
+    .cs-player-pts {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--cs-gold);
+      font-weight: 700;
+    }
+    .cs-drawer-links {
+      margin-top: auto;
+      padding: 12px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid rgba(255,255,255,0.14);
+    }
+    .cs-drawer-link-btn {
+      background: rgba(14, 19, 24, 0.65);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #ffffff;
+      text-decoration: none;
+      text-align: center;
+      padding: 8px 10px;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+    .cs-drawer-link-btn:hover { background: rgba(255,255,255,0.16); border-color: var(--cs-gold); }
+
+    /* Toast */
+    .cs-toast {
+      position: fixed;
+      bottom: 20px;
+      left: 92px;
+      z-index: 9000;
+      background: rgba(14, 19, 24, 0.94);
+      border: 1px solid var(--cs-gold);
+      border-left: 4px solid var(--cs-gold);
+      color: #fff;
+      padding: 10px 16px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .cs-toast.is-show { opacity: 1; transform: translateY(0); }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .cs-shell { grid-template-columns: 62px 1fr; }
+      .cs-right-drawer { display: none; }
+      .cs-lobby-grid { grid-template-columns: 1fr; }
+      .cs-lobby-showcase { display: none; }
+    }
+    @media (max-width: 820px) {
+      .cs-mm-grid, .cs-ops-grid { grid-template-columns: 1fr; }
+      .cs-radio-layout, .cs-inv-layout { grid-template-columns: 1fr; }
+      .cs-store-items { grid-template-columns: repeat(2, 1fr); }
+    }
   </style>
 </head>
 <body>
-  <header class="site-navbar">
-    <div class="nav-inner">
-      <a href="./index.html" class="nav-brand">
-        <span class="brand-badge"><img src="./assets/favicon-tree.svg" alt="HQT" /></span>
-        <span class="brand-text">HQT</span>
-        <span class="brand-vol-pill mono-label" style="background:#FF4FD8;color:#0C0D0C;">VOL. 02 · PRÓXIMAMENTE</span>
-      </a>
-      <nav class="nav-links" style="display:flex;">
-        <a href="./index.html" class="nav-link">01 · NAVIDAD</a>
-        <a href="./tematica-2.html" class="nav-link is-active">02 · TEMÁTICA 2</a>
-        <a href="./tematica-3.html" class="nav-link">03 · TEMÁTICA 3</a>
-      </nav>
-    </div>
-  </header>
+  <!-- Blurred Nuke Scenery -->
+  <div class="cs-nuke-bg" aria-hidden="true">
+    <div class="nuke-cloud-1"></div>
+    <div class="nuke-cloud-2"></div>
+    <div class="nuke-tower"></div>
+    <div class="nuke-stack"></div>
+    <div class="nuke-bldg-l"></div>
+    <div class="nuke-bldg-r"></div>
+    <div class="nuke-ground"></div>
+  </div>
 
-  <main class="t2-hero">
-    <div class="section-container">
-      <div class="t2-card">
-        <span class="t2-badge">EDICIÓN 02 // ESPACIO RESERVADO EN REPOSITORIO</span>
-        <h1>BRUTALISTA ROSADO</h1>
-        <p>
-          Esta pestaña ya está conectada al repositorio y lista para recibir el diseño completo de la <strong>2° Temática</strong> compartiendo la misma base de datos, cuentas de Google y ranking de <strong>ESTACIONES</strong>.
-        </p>
-        <div style="display:flex; gap:12px; flex-wrap:wrap;">
-          <a href="./index.html" class="btn-pill btn-obsidian">← VOLVER A NAVIDAD</a>
-          <a href="./tematica-3.html" class="btn-pill btn-outline-dark">VER TEMÁTICA 03 →</a>
+  <div class="cs-shell">
+    <!-- LEFT FROSTED RAIL -->
+    <aside class="cs-left-rail">
+      <div class="cs-rail-top">
+        <div class="cs-wordmark">CS★HQT</div>
+
+        <button type="button" class="cs-rail-btn is-active" data-view="lobby" data-tip="LOBBY PRINCIPAL" aria-label="Lobby Principal">
+          <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        </button>
+
+        <button type="button" class="cs-rail-btn" data-view="juegos" data-tip="JUGAR · MINIJUEGOS" aria-label="Jugar Minijuegos">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+
+        <button type="button" class="cs-rail-btn" data-view="eventos" data-tip="EVENTOS DEL SERVIDOR" aria-label="Eventos">
+          <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10z"/></svg>
+        </button>
+
+        <button type="button" class="cs-rail-btn" data-view="radio" data-tip="RADIO · MUSIC KITS" aria-label="Radio HQT">
+          <svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+        </button>
+
+        <button type="button" class="cs-rail-btn" data-view="inventario" data-tip="DESEOS Y OPERACIONES" aria-label="Deseos y Operaciones">
+          <svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v2H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 0h-4V4h4v2z"/></svg>
+        </button>
+      </div>
+
+      <a href="./index.html" class="cs-rail-btn" data-tip="VOLVER A 1° TEMÁTICA" aria-label="Volver a 1° Temática">
+        <svg viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.83 2.17-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17A8.93 8.93 0 0 0 3 12a9 9 0 0 0 18 0c0-2.74-1.23-5.18-3.17-6.83z"/></svg>
+      </a>
+    </aside>
+
+    <!-- CENTER PANORAMA STAGE -->
+    <main class="cs-center-stage">
+      <!-- VIEW 1: LOBBY PRINCIPAL -->
+      <section class="cs-view is-active" id="view-lobby">
+        <div class="cs-lobby-grid">
+          <div class="cs-lobby-left">
+            <div class="cs-glass-box">
+              <div class="cs-glass-box-title">Noticias · Carrusel Informativo</div>
+
+              <article class="cs-news-card">
+                <div class="cs-news-visual" id="cs-news-visual">
+                  <div class="cs-news-visual-fallback">
+                    <span class="cs-op-tag">OPERACIÓN 02 // PANORAMA UI</span>
+                    <span class="cs-op-stamp">COUNTER-STRIKE</span>
+                  </div>
+                </div>
+                <div class="cs-news-body">
+                  <div class="cs-news-meta">
+                    <span id="cs-news-date">2026-12-24 · [ 1 / 3 ]</span>
+                    <span class="cs-carousel-arrows">
+                      <button type="button" id="cs-news-prev" aria-label="Anterior">‹</button>
+                      <button type="button" id="cs-news-next" aria-label="Siguiente">›</button>
+                    </span>
+                  </div>
+                  <h2 class="cs-news-title" id="cs-news-title">Operación Counter-Strike (2° Temática)</h2>
+                  <p class="cs-news-desc" id="cs-news-desc">Nuevo menú táctico estilo CS:GO Panorama con acceso a todos los minijuegos de HQT, la Radio de la comunidad, los Eventos en vivo y el muro de deseos.</p>
+                </div>
+              </article>
+
+              <div class="cs-countdown-banner">
+                <div class="cs-countdown-label">● ¡PRÓXIMA TEMÁTICA EN:! — OPERACIÓN 03 CLASIFICADA</div>
+                <div class="cs-countdown-row">
+                  <div class="cs-cd-box"><div class="cs-cd-num" id="cs-cd-d">00</div><div class="cs-cd-unit">DÍAS</div></div>
+                  <div class="cs-cd-box"><div class="cs-cd-num" id="cs-cd-h">00</div><div class="cs-cd-unit">HORAS</div></div>
+                  <div class="cs-cd-box"><div class="cs-cd-num" id="cs-cd-m">00</div><div class="cs-cd-unit">MINUTOS</div></div>
+                  <div class="cs-cd-box"><div class="cs-cd-num" id="cs-cd-s">00</div><div class="cs-cd-unit">SEGUNDOS</div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cs-store-strip">
+              <div class="cs-store-tabs">
+                <button type="button" class="cs-store-tab is-active" data-store-tab="juegos">Juegos</button>
+                <button type="button" class="cs-store-tab" data-store-tab="eventos">Eventos</button>
+                <button type="button" class="cs-store-tab" data-store-tab="radio">Radio</button>
+                <button type="button" class="cs-store-tab" data-store-tab="tematicas">Temáticas</button>
+              </div>
+              <div class="cs-store-items" id="cs-store-items"></div>
+            </div>
+          </div>
+
+          <div class="cs-lobby-showcase">
+            <img src="./assets/sprites/hunters/crt_stalker.png" alt="Operador HQT" class="cs-operator-figure" onerror="this.src='./assets/logo-secreto.png'" />
+            <div class="cs-operator-pedestal"></div>
+            <div class="cs-operator-tag">
+              <strong>AGENTE TÁCTICO HQT // 128 TICK</strong>
+              <span>SERVIDORES OFICIALES EN LÍNEA · EDICIÓN 02</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: JUGAR / MINIJUEGOS -->
+      <section class="cs-view" id="view-juegos">
+        <div class="cs-panel">
+          <div class="cs-panel-header">
+            <div>
+              <h1 class="cs-panel-title">EMPAREJAMIENTO · MINIJUEGOS HQT</h1>
+              <p class="cs-panel-sub">Selecciona un modo de juego y presiona JUGAR / GO para entrar a la sala.</p>
+            </div>
+            <span class="cs-subtab-btn is-active">★ 5 MODOS ACTIVOS</span>
+          </div>
+
+          <div class="cs-mm-grid" id="cs-games-grid"></div>
+
+          <div class="cs-go-bar">
+            <div class="cs-go-info" id="cs-selected-game-info">Selecciona un modo de juego para desplegar.</div>
+            <a href="./juegos/rapidos.html" id="cs-play-go-btn" class="cs-go-btn">JUGAR / GO</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: EVENTOS -->
+      <section class="cs-view" id="view-eventos">
+        <div class="cs-panel">
+          <div class="cs-panel-header">
+            <div>
+              <h1 class="cs-panel-title">EVENTOS DEL SERVIDOR · OPERACIÓN EN VIVO</h1>
+              <p class="cs-panel-sub">Horarios en hora de Bolivia (UTC-4) sincronizados en tiempo real con la comunidad.</p>
+            </div>
+            <div class="cs-subtabs">
+              <button type="button" class="cs-subtab-btn" id="cs-ev-prev">‹ Anterior</button>
+              <span class="cs-subtab-btn is-active" id="cs-ev-counter">★ Eventos</span>
+              <button type="button" class="cs-subtab-btn" id="cs-ev-next">Siguiente ›</button>
+            </div>
+          </div>
+
+          <div class="cs-mm-grid" id="cs-events-grid"></div>
+
+          <div class="cs-go-bar">
+            <div class="cs-go-info" id="cs-selected-event-info">Cargando eventos desde el servidor...</div>
+            <a href="https://discord.gg/bWJ2bjs9b" target="_blank" rel="noopener noreferrer" class="cs-go-btn">UNIRSE AL DISCORD</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: RADIO HQT (MUSIC KITS) -->
+      <section class="cs-view" id="view-radio">
+        <div class="cs-panel">
+          <div class="cs-panel-header">
+            <div>
+              <h1 class="cs-panel-title">RADIO HQT · COLECCIÓN DE MUSIC KITS</h1>
+              <p class="cs-panel-sub">Reproduce los temas desbloqueados o descifra la palabra secreta para ganar +30 PTS.</p>
+            </div>
+            <button type="button" class="cs-subtab-btn" id="cs-radio-hint-btn">? PISTA ALEATORIA</button>
+          </div>
+
+          <div class="cs-radio-layout">
+            <div class="cs-radio-deck">
+              <div class="cs-radio-cover">
+                <div class="cs-radio-disc" id="cs-radio-disc">💿</div>
+                <strong id="cs-radio-now-title">Ningún tema seleccionado</strong>
+                <small id="cs-radio-now-time" style="font-family:'Share Tech Mono',monospace; color:#9db0c4;">00:00 / 00:00</small>
+              </div>
+              <input type="range" id="cs-radio-progress" class="cs-radio-progress" min="0" max="100" value="0" />
+              <div class="cs-radio-controls">
+                <button type="button" id="cs-radio-prev">⏮</button>
+                <button type="button" id="cs-radio-play" class="is-primary">▶ PLAY</button>
+                <button type="button" id="cs-radio-next">⏭</button>
+              </div>
+
+              <div style="border-top:1px solid rgba(255,255,255,0.14); padding-top:12px; display:flex; flex-direction:column; gap:8px;">
+                <label style="font-size:12px; font-weight:700; color:var(--cs-gold); letter-spacing:0.06em;">DESBLOQUEAR MUSIC KIT (+30 PTS)</label>
+                <form id="cs-radio-unlock-form" style="display:flex; gap:6px;">
+                  <input type="text" id="cs-radio-code-input" class="cs-input" placeholder="Palabra secreta..." autocomplete="off" />
+                  <button type="submit" class="cs-subtab-btn is-active" style="white-space:nowrap;">CANJEAR</button>
+                </form>
+                <div id="cs-radio-hint-box" style="font-size:12px; color:#a9d18e; min-height:18px;"></div>
+              </div>
+            </div>
+
+            <div class="cs-track-grid" id="cs-radio-tracks"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: INVENTARIO (DESEOS & OPERACIONES) -->
+      <section class="cs-view" id="view-inventario">
+        <div class="cs-panel">
+          <div class="cs-panel-header">
+            <h1 class="cs-panel-title" id="cs-inv-heading">INVENTARIO DE DESEOS Y OPERACIONES</h1>
+            <div class="cs-subtabs">
+              <button type="button" class="cs-subtab-btn is-active" data-inv-tab="deseos">MURO DE DESEOS</button>
+              <button type="button" class="cs-subtab-btn" data-inv-tab="operaciones">TEMÁTICAS / OPERACIONES</button>
+            </div>
+          </div>
+
+          <div class="cs-inv-layout" id="cs-inv-deseos-pane">
+            <form class="cs-wish-form-card" id="cs-wish-form">
+              <h3 style="font-size:18px;">Agregar Nuevo Deseo</h3>
+              <input type="text" id="cs-wish-author" class="cs-input" placeholder="Tu nombre o etiqueta..." maxlength="32" required />
+              <textarea id="cs-wish-text" class="cs-input" rows="5" placeholder="Escribe tu mensaje para la comunidad..." maxlength="220" required style="resize:none;"></textarea>
+              <div>
+                <div style="font-size:12px; color:#9db0c4; margin-bottom:6px;">Rareza de tu cápsula:</div>
+                <div class="cs-rarity-row" id="cs-rarity-picker">
+                  <button type="button" class="cs-rarity-swatch is-selected" data-color="#e4ae39" data-label="★ ESPECIAL DORADO" style="background:#e4ae39;" aria-label="Dorado"></button>
+                  <button type="button" class="cs-rarity-swatch" data-color="#eb4b4b" data-label="SECRETO (COVERT)" style="background:#eb4b4b;" aria-label="Rojo"></button>
+                  <button type="button" class="cs-rarity-swatch" data-color="#d32ce6" data-label="CLASIFICADO" style="background:#d32ce6;" aria-label="Rosa"></button>
+                  <button type="button" class="cs-rarity-swatch" data-color="#8847ff" data-label="RESTRINGIDO" style="background:#8847ff;" aria-label="Morado"></button>
+                  <button type="button" class="cs-rarity-swatch" data-color="#4b69ff" data-label="GRADO MILITAR" style="background:#4b69ff;" aria-label="Azul"></button>
+                </div>
+              </div>
+              <button type="submit" class="cs-go-btn" style="width:100%; font-size:16px; padding:11px; margin-top:auto;">PUBLICAR DESEO</button>
+            </form>
+
+            <div class="cs-wish-grid" id="cs-wish-grid"></div>
+          </div>
+
+          <div class="cs-ops-grid" id="cs-inv-ops-pane" hidden></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- RIGHT FROSTED PLAYER DRAWER -->
+    <aside class="cs-right-drawer">
+      <div class="cs-profile-head">
+        <div class="cs-avatar-box">
+          <span class="cs-avatar-coin">★</span>
+          <span id="cs-user-avatar">🎯</span>
+        </div>
+        <div>
+          <div class="cs-profile-name" id="cs-user-name">Invitado CS</div>
+          <div class="cs-medals-row">
+            <span class="cs-medal" style="background:#d69e2e;" title="Operación 01">★</span>
+            <span class="cs-medal" style="background:#c53030;" title="HQT">🔥</span>
+            <span class="cs-medal" style="background:#3182ce;" title="128 Tick">⚡</span>
+            <span class="cs-medal" style="background:#718096;" title="Radio">♪</span>
+            <span class="cs-medal" style="background:#4d8b3a;" title="Prime">✓</span>
+          </div>
         </div>
       </div>
-    </div>
-  </main>
+
+      <div class="cs-rank-row">
+        <div class="cs-rank-icon">★</div>
+        <div class="cs-xp-wrap">
+          <div class="cs-xp-label" id="cs-user-rank">Recluta · 0 PTS</div>
+          <div class="cs-xp-track"><div class="cs-xp-fill" id="cs-user-xp"></div></div>
+        </div>
+      </div>
+
+      <div class="cs-skill-strip" id="cs-theme-strip">
+        <span>★ 2° Temática: Counter-Strike</span>
+        <span>⌄</span>
+      </div>
+
+      <div class="cs-prime-row">
+        <span>★ PRIME ACTIVO · RANKING</span>
+        <span id="cs-online-count">128 TICK</span>
+      </div>
+
+      <div class="cs-drawer-section">
+        <div class="cs-drawer-heading">🏆 Top Jugadores HQT</div>
+        <div class="cs-drawer-list" id="cs-leaderboard-list">
+          <div class="cs-player-row"><div><strong>Cargando...</strong><small>Conectando con servidor</small></div></div>
+        </div>
+      </div>
+
+      <div class="cs-drawer-links">
+        <a href="./secreto.html" class="cs-drawer-link-btn">📺 ZONA SECRETA // VHS</a>
+        <a href="https://discord.gg/bWJ2bjs9b" target="_blank" rel="noopener noreferrer" class="cs-drawer-link-btn">💬 DISCORD HQT</a>
+        <a href="./index.html" class="cs-drawer-link-btn">🎄 VOLVER A 1° TEMÁTICA</a>
+      </div>
+    </aside>
+  </div>
+
+  <div id="cs-toast" class="cs-toast"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="./supabase-config.js?v=7"></script>
-  <script>
-    (async () => {
-      const params = new URLSearchParams(window.location.search);
-      const isPreview = params.get('preview') === '1';
-
-      const sb = window.getSupabaseClient();
-      let isEnabled = false;
-      let isAdmin = false;
-
-      if (sb) {
-        const { data: theme } = await sb.from('themes_config').select('enabled').eq('slug', 'tematica-2').maybeSingle();
-        if (theme && theme.enabled) isEnabled = true;
-        if (!isEnabled) {
-          const { data: sess } = await sb.auth.getSession();
-          if (sess && sess.session) {
-            const { data: prof } = await sb.from('profiles').select('is_admin').eq('id', sess.session.user.id).maybeSingle();
-            if (prof && prof.is_admin) isAdmin = true;
-          }
-        }
-      }
-
-      if (isEnabled) return;
-
-      if (isPreview || isAdmin) {
-        const banner = document.createElement('div');
-        banner.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:9999;background:#0C0D0C;color:#FFD65A;border:2px solid #FFD65A;padding:8px 18px;font-family:"DM Mono",monospace;font-size:0.78rem;letter-spacing:0.08em;box-shadow:0 8px 24px rgba(0,0,0,0.55);text-align:center;';
-        banner.textContent = '👁 MODO VISTA PREVIA · ESTA TEMÁTICA SIGUE BLOQUEADA PARA VISITANTES';
-        document.body.appendChild(banner);
-        return;
-      }
-
-      window.location.replace('./index.html');
-    })();
-  </script>
+  <script src="./tematica-2.js?v=1"></script>
 </body>
 </html>

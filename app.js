@@ -375,9 +375,9 @@
     const t2Btn = document.getElementById('theme-2-btn');
     if (t2Badge && t2Btn) {
       t2Badge.textContent = t2Enabled ? '● HABILITADA' : 'PRÓXIMAMENTE';
-      t2Sym.textContent = t2Enabled ? '✦' : '?';
-      t2Title.textContent = t2Enabled ? '2° TEMÁTICA: ROSADO' : '2° TEMÁTICA';
-      t2Sub.textContent = t2Enabled ? 'Edición Brutalista Rosado · Activa' : 'Bloqueada hasta que Admin la habilite';
+      t2Sym.textContent = t2Enabled ? 'CS' : '?';
+      t2Title.textContent = t2Enabled ? '2° TEMÁTICA: CS:GO' : '2° TEMÁTICA';
+      t2Sub.textContent = t2Enabled ? 'Edición Counter-Strike · Activa' : 'Bloqueada hasta que Admin la habilite';
       t2Btn.hidden = !t2Enabled;
     }
 
@@ -389,9 +389,9 @@
     const t3Btn = document.getElementById('theme-3-btn');
     if (t3Badge && t3Btn) {
       t3Badge.textContent = t3Enabled ? '● HABILITADA' : 'MUY PRONTO';
-      t3Sym.textContent = t3Enabled ? 'CS' : '?';
-      t3Title.textContent = t3Enabled ? '3° TEMÁTICA: CS:GO' : '3° TEMÁTICA';
-      t3Sub.textContent = t3Enabled ? 'Edición Counter-Strike · Activa' : 'Bloqueada hasta que Admin la habilite';
+      t3Sym.textContent = t3Enabled ? '✦' : '?';
+      t3Title.textContent = t3Enabled ? '3° TEMÁTICA: ROSADO' : '3° TEMÁTICA';
+      t3Sub.textContent = t3Enabled ? 'Edición Brutalista Rosado · Activa' : 'Bloqueada hasta que Admin la habilite';
       t3Btn.hidden = !t3Enabled;
     }
   }

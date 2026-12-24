@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HQT — VOL. 03 · COUNTER-STRIKE</title>
+  <title>HQT — VOL. 03 · BRUTALISTA ROSADO</title>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon-tree.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,29 +12,36 @@
   <style>
     .t3-hero {
       min-height: calc(100vh - var(--nav-h));
-      background: radial-gradient(circle at 75% 30%, #27374d 0%, #0d1219 72%);
-      color: #FFFFFF;
+      background: #FF4FD8;
+      color: #0C0D0C;
       display: flex;
       align-items: center;
       padding: 64px 0;
     }
     .t3-card {
-      background: rgba(16, 22, 30, 0.88);
-      border: 1.5px solid rgba(255, 214, 90, 0.4);
-      border-radius: 16px;
+      background: #F4F4F0;
+      border: 4px solid #0C0D0C;
+      box-shadow: 12px 12px 0 #0C0D0C;
       padding: 48px 36px;
       max-width: 820px;
-      backdrop-filter: blur(10px);
+    }
+    .t3-badge {
+      display: inline-block;
+      background: #0C0D0C;
+      color: #FF4FD8;
+      padding: 6px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      margin-bottom: 18px;
     }
     .t3-card h1 {
       font-family: var(--font-display);
       font-weight: 900;
-      font-size: clamp(3.4rem, 9vw, 6.4rem);
-      line-height: 0.9;
-      margin: 14px 0 18px;
-      color: #FFD65A;
+      font-size: clamp(3.4rem, 9vw, 6.8rem);
+      line-height: 0.88;
+      margin-bottom: 18px;
     }
-    .t3-card p { font-size: 1.08rem; color: #c7d2e0; max-width: 580px; margin-bottom: 28px; }
+    .t3-card p { font-size: 1.1rem; max-width: 580px; margin-bottom: 28px; }
   </style>
 </head>
 <body>
@@ -43,12 +50,12 @@
       <a href="./index.html" class="nav-brand">
         <span class="brand-badge"><img src="./assets/favicon-tree.svg" alt="HQT" /></span>
         <span class="brand-text">HQT</span>
-        <span class="brand-vol-pill mono-label" style="background:#3b82f6;">VOL. 03 · PRÓXIMAMENTE</span>
+        <span class="brand-vol-pill mono-label" style="background:#FF4FD8;color:#0C0D0C;">VOL. 03 · MUY PRONTO</span>
       </a>
       <nav class="nav-links" style="display:flex;">
         <a href="./index.html" class="nav-link">01 · NAVIDAD</a>
-        <a href="./tematica-2.html" class="nav-link">02 · TEMÁTICA 2</a>
-        <a href="./tematica-3.html" class="nav-link is-active">03 · TEMÁTICA 3</a>
+        <a href="./tematica-2.html" class="nav-link">02 · COUNTER-STRIKE</a>
+        <a href="./tematica-3.html" class="nav-link is-active">03 · BRUTALISTA ROSADO</a>
       </nav>
     </div>
   </header>
@@ -56,14 +63,14 @@
   <main class="t3-hero">
     <div class="section-container">
       <div class="t3-card">
-        <span class="mono-pill pill-gold">EDICIÓN 03 // ESPACIO RESERVADO EN REPOSITORIO</span>
-        <h1>LOBBY EDICIÓN 03</h1>
+        <span class="t3-badge">EDICIÓN 03 // ESPACIO RESERVADO EN REPOSITORIO</span>
+        <h1>BRUTALISTA ROSADO</h1>
         <p>
-          Esta pestaña ya está lista en el repositorio para agregar la <strong>3° Temática</strong> (estilo CS:GO Panorama o la temporada que elijas) compartiendo usuarios, puntos y sesión con Supabase.
+          Esta pestaña ya está conectada al repositorio y lista para recibir el diseño completo de la <strong>3° Temática</strong> compartiendo la misma base de datos, cuentas de Google y ranking de <strong>ESTACIONES</strong>.
         </p>
         <div style="display:flex; gap:12px; flex-wrap:wrap;">
-          <a href="./index.html" class="btn-pill btn-gold">← VOLVER A NAVIDAD</a>
-          <a href="./tematica-2.html" class="btn-pill btn-outline-light">VER TEMÁTICA 02 →</a>
+          <a href="./index.html" class="btn-pill btn-obsidian">← VOLVER A NAVIDAD</a>
+          <a href="./tematica-2.html?preview=1" class="btn-pill btn-outline-dark">VER TEMÁTICA 02 (CS:GO) →</a>
         </div>
       </div>
     </div>
@@ -73,14 +80,29 @@
   <script src="./supabase-config.js?v=7"></script>
   <script>
     (async () => {
+      const params = new URLSearchParams(window.location.search);
+      const isPreview = params.get('preview') === '1';
       const sb = window.getSupabaseClient();
-      if (!sb) return;
-      const { data: theme } = await sb.from('themes_config').select('enabled').eq('slug', 'tematica-3').maybeSingle();
-      if (theme && theme.enabled) return;
-      const { data: sess } = await sb.auth.getSession();
-      if (sess && sess.session) {
-        const { data: prof } = await sb.from('profiles').select('is_admin').eq('id', sess.session.user.id).maybeSingle();
-        if (prof && prof.is_admin) return;
+      let isEnabled = false;
+      let isAdmin = false;
+      if (sb) {
+        const { data: theme } = await sb.from('themes_config').select('enabled').eq('slug', 'tematica-3').maybeSingle();
+        if (theme && theme.enabled) isEnabled = true;
+        if (!isEnabled) {
+          const { data: sess } = await sb.auth.getSession();
+          if (sess && sess.session) {
+            const { data: prof } = await sb.from('profiles').select('is_admin').eq('id', sess.session.user.id).maybeSingle();
+            if (prof && prof.is_admin) isAdmin = true;
+          }
+        }
+      }
+      if (isEnabled) return;
+      if (isPreview || isAdmin) {
+        const banner = document.createElement('div');
+        banner.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:9999;background:#0C0D0C;color:#FF4FD8;border:2px solid #FF4FD8;padding:8px 18px;font-family:"DM Mono",monospace;font-size:0.78rem;letter-spacing:0.08em;box-shadow:0 8px 24px rgba(0,0,0,0.55);text-align:center;';
+        banner.textContent = '👁 MODO VISTA PREVIA · 3° TEMÁTICA BLOQUEADA PARA VISITANTES';
+        document.body.appendChild(banner);
+        return;
       }
       window.location.replace('./index.html');
     })();
