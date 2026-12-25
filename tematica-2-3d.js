@@ -9,74 +9,6 @@ import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 
 const BASE_PATH = './assets/csgo/character/';
-const TEX_PATH = './assets/textures/';
-
-const SAS_TEXTURES = {
-  body: {
-    color: 'ctm_sas_body_color_psd_d02da1ae_8.png',
-    normal: 'ctm_sas_body_normal_psd_5a88fc4b_6.png',
-    roughness: 'ctm_sas_body_ao_psd_4476562_orm_494401633_7@channels=G.png'
-  },
-  legs: {
-    color: 'ctm_sas_legs_color_psd_ae899bf2_5.png',
-    normal: 'ctm_sas_legs_normal_psd_fd33a172_3.png',
-    roughness: 'ctm_sas_legs_ao_psd_526cc0d3_orm_2499892785_4@channels=G.png'
-  },
-  gasmask: {
-    color: 'ctm_sas_head_gasmask_color_psd_52d38e2c_11.png',
-    normal: 'ctm_sas_head_gasmask_normal_psd_4086d072_9.png'
-  },
-  glove: {
-    color: 'glove_hardknuckle_black_color_psd_8f00aa00_2.png',
-    normal: 'glove_hardknuckle_normal_tga_a8df881b_0.png'
-  }
-};
-
-const texLoader = new THREE.TextureLoader();
-
-function loadTex(filename, isColor = false) {
-  return new Promise((resolve) => {
-    if (!filename) { resolve(null); return; }
-    texLoader.load(
-      `${TEX_PATH}${encodeURIComponent(filename)}`,
-      (tex) => {
-        if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
-        tex.flipY = true;
-        tex.needsUpdate = true;
-        resolve(tex);
-      },
-      undefined,
-      () => resolve(null)
-    );
-  });
-}
-
-async function preloadSasTextureSet() {
-  const [
-    bodyColor, bodyNormal, bodyRough,
-    legsColor, legsNormal, legsRough,
-    maskColor, maskNormal,
-    gloveColor, gloveNormal
-  ] = await Promise.all([
-    loadTex(SAS_TEXTURES.body.color, true),
-    loadTex(SAS_TEXTURES.body.normal, false),
-    loadTex(SAS_TEXTURES.body.roughness, false),
-    loadTex(SAS_TEXTURES.legs.color, true),
-    loadTex(SAS_TEXTURES.legs.normal, false),
-    loadTex(SAS_TEXTURES.legs.roughness, false),
-    loadTex(SAS_TEXTURES.gasmask.color, true),
-    loadTex(SAS_TEXTURES.gasmask.normal, false),
-    loadTex(SAS_TEXTURES.glove.color, true),
-    loadTex(SAS_TEXTURES.glove.normal, false)
-  ]);
-
-  return {
-    body: { map: bodyColor, normalMap: bodyNormal, roughnessMap: bodyRough },
-    legs: { map: legsColor, normalMap: legsNormal, roughnessMap: legsRough },
-    gasmask: { map: maskColor, normalMap: maskNormal },
-    glove: { map: gloveColor, normalMap: gloveNormal }
-  };
-}
 
 const LOBBY_ANIMS = [
   { key: 'Angry', file: 'Angry.fbx' },
@@ -96,57 +28,74 @@ function emitLoadState(progress, ready, label) {
   }));
 }
 
-function buildSasPbrMaterial(orig, texSet) {
+function buildSasPbrMaterial(orig) {
   const name = String((orig && orig.name) || '').toLowerCase();
+  const hasRealMap = Boolean(orig && orig.map && orig.map.image);
 
-  if (name.includes('lenses') || name.includes('glass')) {
+  if (hasRealMap) {
+    orig.map.colorSpace = THREE.SRGBColorSpace;
+    orig.map.needsUpdate = true;
     return new THREE.MeshStandardMaterial({
-      name: orig ? orig.name : 'lenses',
-      color: new THREE.Color('#6ba9dc'),
-      emissive: new THREE.Color('#132c42'),
-      emissiveIntensity: 0.4,
-      roughness: 0.12,
-      metalness: 0.88,
+      name: orig.name,
+      map: orig.map,
+      normalMap: orig.normalMap || null,
+      color: new THREE.Color(0xffffff),
+      roughness: 0.68,
+      metalness: 0.14,
       side: THREE.DoubleSide
     });
   }
 
-  let slot = texSet.body;
-  let fallbackHex = '#425a70';
-  let rough = 0.72;
-  let metal = 0.12;
-
-  if (name.includes('gasmask') || name.includes('head')) {
-    slot = texSet.gasmask;
-    fallbackHex = '#343d47';
-    rough = 0.55;
-    metal = 0.18;
-  } else if (name.includes('glove')) {
-    slot = texSet.glove;
-    fallbackHex = '#39414a';
-    rough = 0.62;
-    metal = 0.16;
-  } else if (name.includes('legs')) {
-    slot = texSet.legs;
-    fallbackHex = '#36495c';
-    rough = 0.82;
-    metal = 0.08;
+  // Authentic CS:GO SAS Counter-Terrorist PBR palette when FBX has no embedded image textures
+  if (name.includes('lenses') || name.includes('glass')) {
+    return new THREE.MeshStandardMaterial({
+      name: orig ? orig.name : 'lenses',
+      color: new THREE.Color('#78b4e6'),
+      emissive: new THREE.Color('#1a3954'),
+      emissiveIntensity: 0.45,
+      roughness: 0.14,
+      metalness: 0.85,
+      side: THREE.DoubleSide
+    });
   }
-
+  if (name.includes('gasmask') || name.includes('head')) {
+    return new THREE.MeshStandardMaterial({
+      name: orig ? orig.name : 'gasmask',
+      color: new THREE.Color('#343d47'),
+      roughness: 0.48,
+      metalness: 0.24,
+      side: THREE.DoubleSide
+    });
+  }
+  if (name.includes('glove')) {
+    return new THREE.MeshStandardMaterial({
+      name: orig ? orig.name : 'glove',
+      color: new THREE.Color('#39414a'),
+      roughness: 0.56,
+      metalness: 0.22,
+      side: THREE.DoubleSide
+    });
+  }
+  if (name.includes('legs')) {
+    return new THREE.MeshStandardMaterial({
+      name: orig ? orig.name : 'legs',
+      color: new THREE.Color('#36495c'),
+      roughness: 0.78,
+      metalness: 0.08,
+      side: THREE.DoubleSide
+    });
+  }
+  // ctm_sas_body & default tactical gear
   return new THREE.MeshStandardMaterial({
-    name: orig ? orig.name : 'sas_mat',
-    color: new THREE.Color(slot && slot.map ? '#ffffff' : fallbackHex),
-    map: (slot && slot.map) || null,
-    normalMap: (slot && slot.normalMap) || null,
-    normalScale: new THREE.Vector2(0.85, 0.85),
-    roughnessMap: (slot && slot.roughnessMap) || null,
-    roughness: slot && slot.roughnessMap ? 1.0 : rough,
-    metalness: metal,
+    name: orig ? orig.name : 'body',
+    color: new THREE.Color('#425a70'),
+    roughness: 0.72,
+    metalness: 0.12,
     side: THREE.DoubleSide
   });
 }
 
-function fixMixamoMaterials(root, texSet) {
+function fixMixamoMaterials(root) {
   root.traverse((obj) => {
     if (!obj.isMesh) return;
     obj.frustumCulled = false;
@@ -155,9 +104,9 @@ function fixMixamoMaterials(root, texSet) {
     obj.visible = true;
 
     if (Array.isArray(obj.material)) {
-      obj.material = obj.material.map((m) => buildSasPbrMaterial(m, texSet));
+      obj.material = obj.material.map((m) => buildSasPbrMaterial(m));
     } else {
-      obj.material = buildSasPbrMaterial(obj.material, texSet);
+      obj.material = buildSasPbrMaterial(obj.material);
     }
   });
 }
@@ -341,19 +290,14 @@ function initCharacterStage() {
   const initialIndex = Math.floor(Math.random() * LOBBY_ANIMS.length);
   const initialEntry = LOBBY_ANIMS[initialIndex];
 
-  // Start loading SAS textures in parallel with FBX model
-  const texPromise = preloadSasTextureSet();
-
-  emitLoadState(15, false, 'DESCARGANDO MODELO 3D Y TEXTURAS...');
+  emitLoadState(15, false, 'DESCARGANDO MODELO 3D...');
 
   fbxLoader.load(
     `${BASE_PATH}${initialEntry.file}`,
-    async (fbx) => {
-      emitLoadState(78, false, 'APLICANDO TEXTURAS HD DEL OPERADOR...');
-      const texSet = await texPromise;
-      emitLoadState(90, false, 'CALIBRANDO ANIMACIONES Y LUCES...');
+    (fbx) => {
+      emitLoadState(82, false, 'CALIBRANDO ANIMACIONES Y LUCES...');
 
-      fixMixamoMaterials(fbx, texSet);
+      fixMixamoMaterials(fbx);
 
       modelRoot = new THREE.Group();
       modelRoot.add(fbx);
