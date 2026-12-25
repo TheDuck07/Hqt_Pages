@@ -81,8 +81,82 @@
     storeTab: 'juegos',
     selectedRarity: { color: '#e4ae39', label: '★ ESPECIAL DORADO' },
     currentTrackIdx: -1,
-    audio: new Audio()
+    audio: new Audio(),
+    menuBgm: new Audio('./assets/csgo/csgo-theme.m4a'),
+    menuBgmStarted: false
   };
+
+  state.menuBgm.loop = true;
+  state.menuBgm._hqtChannel = 'music';
+  state.menuBgm.volume = 0.45;
+
+  function playUiButtonSfx() {
+    try {
+      const a = new Audio('./assets/csgo/button.mp3');
+      a._hqtChannel = 'sfx';
+      a.volume = 0.65;
+      a.play().catch(() => {});
+    } catch { /* ignore */ }
+  }
+
+  function startMenuBgm() {
+    if (!state.audio.paused) return;
+    state.menuBgmStarted = true;
+    state.menuBgm.play().catch(() => {});
+  }
+
+  function pauseMenuBgm() {
+    try { state.menuBgm.pause(); } catch { /* ignore */ }
+  }
+
+  function initUnlockIntro() {
+    const intro = document.getElementById('cs-unlock-intro');
+    const bar = document.getElementById('cs-unlock-bar-fill');
+    const status = document.getElementById('cs-unlock-status');
+    const btn = document.getElementById('cs-unlock-enter-btn');
+    if (!intro || !btn) {
+      startMenuBgm();
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      if (bar) bar.classList.add('is-ready');
+    });
+    setTimeout(() => {
+      if (status) status.textContent = '✓ OPERACIÓN 02 LISTA · PRESIONA PARA INICIAR';
+    }, 1300);
+
+    let closed = false;
+    function enterLobby() {
+      if (closed) return;
+      closed = true;
+      playUiButtonSfx();
+      startMenuBgm();
+      intro.classList.add('is-closing');
+      setTimeout(() => intro.remove(), 580);
+    }
+
+    btn.addEventListener('click', enterLobby);
+    window.addEventListener('keydown', (e) => {
+      if (!closed && (e.code === 'Enter' || e.code === 'Space')) {
+        e.preventDefault();
+        enterLobby();
+      }
+    });
+  }
+
+  function initGlobalButtonSfx() {
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#hqt-volume-widget')) return;
+      if (e.target.closest('#cs-unlock-intro')) return;
+      const interactive = e.target.closest(
+        'button, .cs-rail-btn, .cs-mm-card, .cs-store-tile, .cs-track-tile, .cs-drawer-link-btn, .cs-skill-strip, .cs-go-btn, .cs-op-btn'
+      );
+      if (interactive) {
+        playUiButtonSfx();
+      }
+    });
+  }
 
   function cleanSongTitle(raw) {
     return String(raw || 'Tema sin título')
@@ -427,6 +501,7 @@
     const idx = ((index % list.length) + list.length) % list.length;
     const song = list[idx];
     state.currentTrackIdx = idx;
+    pauseMenuBgm();
     state.audio._hqtChannel = 'music';
     state.audio.src = song.audio_url;
     state.audio.play().catch(() => {});
@@ -479,6 +554,7 @@
         return;
       }
       if (state.audio.paused) {
+        pauseMenuBgm();
         state.audio.play().catch(() => {});
         playBtn.textContent = '⏸ PAUSA';
         disc.classList.add('is-playing');
@@ -486,6 +562,7 @@
         state.audio.pause();
         playBtn.textContent = '▶ PLAY';
         disc.classList.remove('is-playing');
+        if (state.menuBgmStarted) startMenuBgm();
       }
     });
     prevBtn.addEventListener('click', () => playTrack(state.currentTrackIdx - 1));
@@ -738,6 +815,8 @@
     const allowed = await checkAccessGuard();
     if (!allowed) return;
 
+    initUnlockIntro();
+    initGlobalButtonSfx();
     initNavigation();
     initCountdown();
     initRadioControls();
