@@ -9,6 +9,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Share+Tech+Mono&family=Space+Grotesk:wght@400;500;700&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
   <script src="./audio-mixer.js"></script>
   <style>
     :root {
@@ -481,37 +489,46 @@
       color: var(--cs-green-bright);
     }
 
-    /* Lobby Right Foreground Operator Showcase */
+    /* Lobby Right Foreground 3D Operator Showcase */
     .cs-lobby-showcase {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      padding-bottom: 18px;
+      padding-bottom: 14px;
       min-height: 460px;
+      height: 100%;
     }
-    .cs-operator-pedestal {
-      width: 260px;
-      height: 36px;
-      border-radius: 50%;
-      background: radial-gradient(ellipse, rgba(0, 0, 0, 0.62) 0%, transparent 72%);
-      margin-top: -22px;
+    .cs-operator-3d-wrap {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 420px;
+      max-height: 680px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .cs-operator-figure {
-      width: min(320px, 85%);
-      max-height: 520px;
-      object-fit: contain;
-      filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.62));
-      animation: csOperatorFloat 4.2s ease-in-out infinite;
-      user-select: none;
+    .cs-operator-3d-wrap canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+      outline: none;
     }
-    @keyframes csOperatorFloat {
-      0%, 100% { transform: translateY(0); }
-      50%      { transform: translateY(-8px); }
+    .cs-operator-loading {
+      position: absolute;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: var(--cs-gold);
+      background: rgba(14, 19, 24, 0.78);
+      border: 1px solid rgba(228, 174, 57, 0.45);
+      padding: 6px 14px;
+      pointer-events: none;
     }
     .cs-operator-tag {
-      margin-top: 12px;
+      margin-top: 4px;
       background: rgba(14, 19, 24, 0.84);
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-left: 3px solid var(--cs-gold);
@@ -1368,11 +1385,12 @@
           </div>
 
           <div class="cs-lobby-showcase">
-            <img src="./assets/sprites/hunters/crt_stalker.png" alt="Operador HQT" class="cs-operator-figure" onerror="this.src='./assets/logo-secreto.png'" />
-            <div class="cs-operator-pedestal"></div>
+            <div id="cs-operator-3d" class="cs-operator-3d-wrap">
+              <div id="cs-operator-loading" class="cs-operator-loading">CARGANDO OPERADOR 3D...</div>
+            </div>
             <div class="cs-operator-tag">
               <strong>AGENTE TÁCTICO HQT // 128 TICK</strong>
-              <span>SERVIDORES OFICIALES EN LÍNEA · EDICIÓN 02</span>
+              <span>ARRASTRA PARA ROTAR · EDICIÓN 02</span>
             </div>
           </div>
         </div>
@@ -1570,5 +1588,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="./supabase-config.js?v=7"></script>
   <script src="./tematica-2.js?v=3"></script>
+  <script type="module" src="./tematica-2-3d.js?v=1"></script>
 </body>
 </html>
