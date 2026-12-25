@@ -1274,6 +1274,13 @@
       background: #5ca645;
       transform: translateY(-2px);
     }
+    .cs-unlock-go:disabled {
+      background: #232f3b;
+      color: #8b9bb0;
+      box-shadow: none;
+      cursor: wait;
+      transform: none;
+    }
 
     /* Responsive */
     @media (max-width: 1120px) {
@@ -1577,8 +1584,8 @@
       <div class="cs-unlock-bar-wrap">
         <div id="cs-unlock-bar-fill" class="cs-unlock-bar-fill"></div>
       </div>
-      <div id="cs-unlock-status" class="cs-unlock-status">DESCIFRANDO EXPEDIENTE DE OPERACIÓN...</div>
-      <button type="button" id="cs-unlock-enter-btn" class="cs-unlock-go">▶ ENTRAR AL LOBBY / GO</button>
+      <div id="cs-unlock-status" class="cs-unlock-status">CARGANDO SERVIDOR Y OPERADOR 3D...</div>
+      <button type="button" id="cs-unlock-enter-btn" class="cs-unlock-go" disabled>⏳ CARGANDO OPERACIÓN...</button>
     </div>
   </div>
 
@@ -1587,7 +1594,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="./supabase-config.js?v=7"></script>
-  <script src="./tematica-2.js?v=3"></script>
-  <script type="module" src="./tematica-2-3d.js?v=1"></script>
+  <script src="./tematica-2.js?v=4"></script>
+  <script type="module" src="./tematica-2-3d.js?v=2"></script>
 </body>
 </html>

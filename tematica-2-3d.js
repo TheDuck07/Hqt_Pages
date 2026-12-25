@@ -1,8 +1,9 @@
 /* =========================================================
    CS★HQT — 3D FBX OPERATOR SHOWCASE (Three.js + FBXLoader)
+   - Fixes Mixamo FBX opacity/frustumCulling/bounding-box quirks
+   - Emits real load progress & ready event for Unlock Intro gate
    - Random pool: Angry, Pointing_Forward, Arm_Stretching
    - Pre-registered (NOT in random pool): Silly_Dancing, Swing_Dancing
-     Trigger later via window.HQTCSCharacter.playDance('Silly_Dancing' | 'Swing_Dancing')
 ========================================================= */
 import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
@@ -20,43 +21,110 @@ const DANCE_ANIMS = [
   { key: 'Swing_Dancing', file: 'Swing_Dancing.fbx' }
 ];
 
+function emitLoadState(progress, ready, label) {
+  window.__hqt3dLoadState = { progress, ready, label };
+  window.dispatchEvent(new CustomEvent('hqt-3d-progress', {
+    detail: { progress, ready, label }
+  }));
+}
+
+function fixMixamoMaterials(root) {
+  root.traverse((obj) => {
+    if (!obj.isMesh) return;
+    obj.frustumCulled = false;
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+    obj.visible = true;
+
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    mats.forEach((m) => {
+      if (!m) return;
+      // Classic Mixamo/Blender FBX bug: TransparencyFactor gets parsed as opacity = 0
+      if (typeof m.opacity === 'number' && m.opacity < 0.15) {
+        m.opacity = 1;
+        m.transparent = false;
+      }
+      if (m.transparent && m.alphaMap == null && m.opacity >= 0.95) {
+        m.transparent = false;
+      }
+      m.depthWrite = true;
+      m.side = THREE.DoubleSide;
+      if (m.map) {
+        m.map.colorSpace = THREE.SRGBColorSpace;
+        m.map.needsUpdate = true;
+        if (m.color && m.color.r < 0.15 && m.color.g < 0.15 && m.color.b < 0.15) {
+          m.color.setHex(0xffffff);
+        }
+      }
+      m.needsUpdate = true;
+    });
+  });
+}
+
+function computeReliableBounds(root) {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  if (!box.isEmpty()) {
+    const s = new THREE.Vector3();
+    box.getSize(s);
+    if (Number.isFinite(s.y) && s.y > 0.01 && s.y < 10000) {
+      return box;
+    }
+  }
+  // Fallback: compute bounds from bone world positions
+  const boneBox = new THREE.Box3();
+  const pos = new THREE.Vector3();
+  root.traverse((o) => {
+    if (o.isBone) {
+      o.getWorldPosition(pos);
+      boneBox.expandByPoint(pos);
+    }
+  });
+  return boneBox;
+}
+
 function initCharacterStage() {
   const container = document.getElementById('cs-operator-3d');
   const loaderLabel = document.getElementById('cs-operator-loading');
-  if (!container) return;
+  if (!container) {
+    emitLoadState(100, true, 'LISTO');
+    return;
+  }
+
+  emitLoadState(8, false, 'INICIALIZANDO MOTOR 3D...');
 
   const scene = new THREE.Scene();
 
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-  camera.position.set(0, 1.32, 4.35);
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 200);
+  camera.position.set(0, 1.28, 3.85);
   camera.lookAt(0, 1.05, 0);
 
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
   // Nuke-style 3-point tactical lighting
-  const hemi = new THREE.HemisphereLight(0xd9ecff, 0x3b4434, 1.25);
+  const hemi = new THREE.HemisphereLight(0xe4f1ff, 0x444e3c, 1.45);
   scene.add(hemi);
 
-  const keyLight = new THREE.DirectionalLight(0xfff1dc, 2.2);
-  keyLight.position.set(2.8, 5.2, 4.0);
+  const keyLight = new THREE.DirectionalLight(0xfff2de, 2.3);
+  keyLight.position.set(2.8, 5.2, 4.2);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
   keyLight.shadow.bias = -0.0005;
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0x7cc4ff, 1.25);
+  const rimLight = new THREE.DirectionalLight(0x7cc4ff, 1.35);
   rimLight.position.set(-3.4, 3.2, -2.6);
   scene.add(rimLight);
 
-  const fillLight = new THREE.DirectionalLight(0xe4ae39, 0.45);
-  fillLight.position.set(-2.2, 1.4, 3.0);
+  const fillLight = new THREE.DirectionalLight(0xe4ae39, 0.55);
+  fillLight.position.set(-2.2, 1.5, 3.2);
   scene.add(fillLight);
 
   // Subtle shadow catcher disc under feet
@@ -104,8 +172,8 @@ function initCharacterStage() {
   renderer.domElement.addEventListener('pointercancel', endDrag);
 
   function resize() {
-    const w = Math.max(240, container.clientWidth || 360);
-    const h = Math.max(360, container.clientHeight || 520);
+    const w = Math.max(260, container.clientWidth || 420);
+    const h = Math.max(380, container.clientHeight || 540);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
@@ -113,6 +181,7 @@ function initCharacterStage() {
   resize();
   const ro = new ResizeObserver(resize);
   ro.observe(container);
+  window.addEventListener('resize', resize);
 
   function switchAction(key, fadeSec = 0.45) {
     const next = actions.get(key);
@@ -171,44 +240,17 @@ function initCharacterStage() {
   const initialIndex = Math.floor(Math.random() * LOBBY_ANIMS.length);
   const initialEntry = LOBBY_ANIMS[initialIndex];
 
+  emitLoadState(15, false, 'DESCARGANDO MODELO 3D...');
+
   fbxLoader.load(
     `${BASE_PATH}${initialEntry.file}`,
     (fbx) => {
-      // Fix shadows & material encoding
-      fbx.traverse((obj) => {
-        if (obj.isMesh) {
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          mats.forEach((m) => {
-            if (!m) return;
-            if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-            m.needsUpdate = true;
-          });
-        }
-      });
+      emitLoadState(82, false, 'CALIBRANDO ANIMACIONES Y LUCES...');
 
-      // Auto-normalize scale & center feet at y = 0
-      const box = new THREE.Box3().setFromObject(fbx);
-      const size = new THREE.Vector3();
-      const center = new THREE.Vector3();
-      box.getSize(size);
-      box.getCenter(center);
-
-      const targetHeight = 2.15;
-      const scale = size.y > 0.001 ? targetHeight / size.y : 0.012;
-      fbx.scale.setScalar(scale);
-
-      const scaledBox = new THREE.Box3().setFromObject(fbx);
-      const scaledCenter = new THREE.Vector3();
-      scaledBox.getCenter(scaledCenter);
-      fbx.position.x -= scaledCenter.x;
-      fbx.position.z -= scaledCenter.z;
-      fbx.position.y -= scaledBox.min.y;
+      fixMixamoMaterials(fbx);
 
       modelRoot = new THREE.Group();
       modelRoot.add(fbx);
-      modelRoot.rotation.y = currentRotY;
       scene.add(modelRoot);
 
       mixer = new THREE.AnimationMixer(fbx);
@@ -220,9 +262,32 @@ function initCharacterStage() {
         action.play();
         actions.set(initialEntry.key, action);
         activeKey = initialEntry.key;
+        // Advance 1 frame so SkinnedMesh pose is evaluated before measuring bounds
+        mixer.update(0.016);
       }
 
+      // Normalize height to ~2.15 units and align feet cleanly on y = 0
+      const box = computeReliableBounds(fbx);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const targetHeight = 2.15;
+      const scale = size.y > 0.01 ? targetHeight / size.y : 0.012;
+      fbx.scale.setScalar(scale);
+
+      const scaledBox = computeReliableBounds(fbx);
+      const scaledCenter = new THREE.Vector3();
+      scaledBox.getCenter(scaledCenter);
+      fbx.position.x -= scaledCenter.x;
+      fbx.position.z -= scaledCenter.z;
+      fbx.position.y -= scaledBox.min.y;
+
+      modelRoot.rotation.y = currentRotY;
+      resize();
+      renderer.compile(scene, camera);
+      renderer.render(scene, camera);
+
       if (loaderLabel) loaderLabel.remove();
+      emitLoadState(100, true, '✓ OPERACIÓN 02 LISTA · OPERADOR 3D DESPLEGADO');
 
       // Preload remaining non-dancing lobby animations in background
       LOBBY_ANIMS.forEach((entry) => {
@@ -230,10 +295,16 @@ function initCharacterStage() {
       });
       scheduleNextRandomLobbyAnim();
     },
-    undefined,
+    (xhr) => {
+      if (xhr && xhr.total > 0) {
+        const pct = Math.min(78, Math.round(15 + (xhr.loaded / xhr.total) * 63));
+        emitLoadState(pct, false, `CARGANDO OPERADOR 3D... ${pct}%`);
+      }
+    },
     (err) => {
       console.error('Error cargando FBX:', err);
       if (loaderLabel) loaderLabel.textContent = 'OPERADOR 3D NO DISPONIBLE';
+      emitLoadState(100, true, '✓ OPERACIÓN 02 LISTA');
     }
   );
 
@@ -241,6 +312,7 @@ function initCharacterStage() {
   window.HQTCSCharacter = {
     lobbyAnims: LOBBY_ANIMS.map((a) => a.key),
     danceAnims: DANCE_ANIMS.map((a) => a.key),
+    forceResize: resize,
     async playDance(key = 'Silly_Dancing') {
       const entry = DANCE_ANIMS.find((d) => d.key === key) || DANCE_ANIMS[0];
       if (!entry || !mixer) return false;

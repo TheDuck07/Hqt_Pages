@@ -109,36 +109,76 @@
     try { state.menuBgm.pause(); } catch { /* ignore */ }
   }
 
-  function initUnlockIntro() {
-    const intro = document.getElementById('cs-unlock-intro');
+  let dataReadyFlag = false;
+  let model3dReadyFlag = false;
+  let unlockEnterReady = false;
+
+  function updateUnlockGateUI(pct, label) {
     const bar = document.getElementById('cs-unlock-bar-fill');
     const status = document.getElementById('cs-unlock-status');
+    const btn = document.getElementById('cs-unlock-enter-btn');
+    if (bar && typeof pct === 'number') {
+      bar.style.transition = 'width 0.25s ease';
+      bar.style.width = `${Math.max(5, Math.min(100, pct))}%`;
+    }
+    if (status && label) status.textContent = label;
+
+    if (dataReadyFlag && model3dReadyFlag && !unlockEnterReady) {
+      unlockEnterReady = true;
+      if (bar) bar.style.width = '100%';
+      if (status) status.textContent = '✓ OPERACIÓN 02 LISTA · TODO CARGADO';
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '▶ ENTRAR AL LOBBY / GO';
+      }
+    }
+  }
+
+  function initUnlockIntro() {
+    const intro = document.getElementById('cs-unlock-intro');
     const btn = document.getElementById('cs-unlock-enter-btn');
     if (!intro || !btn) {
       startMenuBgm();
       return;
     }
 
-    requestAnimationFrame(() => {
-      if (bar) bar.classList.add('is-ready');
+    // Listen to real 3D FBX progress
+    if (window.__hqt3dLoadState) {
+      model3dReadyFlag = Boolean(window.__hqt3dLoadState.ready);
+      updateUnlockGateUI(window.__hqt3dLoadState.progress, window.__hqt3dLoadState.label);
+    }
+    window.addEventListener('hqt-3d-progress', (ev) => {
+      const d = ev.detail || {};
+      if (d.ready) model3dReadyFlag = true;
+      const combinedPct = Math.round((Number(d.progress) || 0) * 0.8 + (dataReadyFlag ? 20 : 8));
+      updateUnlockGateUI(combinedPct, d.label);
     });
+
+    // Safety fallback timeout (12s) so a slow CDN never traps the user
     setTimeout(() => {
-      if (status) status.textContent = '✓ OPERACIÓN 02 LISTA · PRESIONA PARA INICIAR';
-    }, 1300);
+      if (!unlockEnterReady) {
+        dataReadyFlag = true;
+        model3dReadyFlag = true;
+        updateUnlockGateUI(100, '✓ OPERACIÓN 02 LISTA');
+      }
+    }, 12000);
 
     let closed = false;
     function enterLobby() {
-      if (closed) return;
+      if (closed || !unlockEnterReady) return;
       closed = true;
       playUiButtonSfx();
       startMenuBgm();
+      if (window.HQTCSCharacter && typeof window.HQTCSCharacter.forceResize === 'function') {
+        window.HQTCSCharacter.forceResize();
+      }
       intro.classList.add('is-closing');
       setTimeout(() => intro.remove(), 580);
     }
 
     btn.addEventListener('click', enterLobby);
     window.addEventListener('keydown', (e) => {
-      if (!closed && (e.code === 'Enter' || e.code === 'Space')) {
+      if (!closed && unlockEnterReady && (e.code === 'Enter' || e.code === 'Space')) {
         e.preventDefault();
         enterLobby();
       }
@@ -868,5 +908,8 @@
     renderStoreStrip();
 
     await Promise.all([fetchEvents(), fetchSongs(), fetchWishes(), fetchThemes(), fetchLeaderboard()]);
+    dataReadyFlag = true;
+    const p3d = window.__hqt3dLoadState ? window.__hqt3dLoadState.progress : 15;
+    updateUnlockGateUI(Math.round(p3d * 0.8 + 20), window.__hqt3dLoadState ? window.__hqt3dLoadState.label : 'CARGANDO OPERADOR 3D...');
   });
 })();
