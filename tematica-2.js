@@ -145,10 +145,44 @@
     });
   }
 
+  function initPowerSecretTrigger() {
+    const btn = document.getElementById('cs-power-secret-btn');
+    if (!btn) return;
+    let triggered = false;
+    btn.addEventListener('click', () => {
+      if (triggered) return;
+      triggered = true;
+      pauseMenuBgm();
+      try { state.audio.pause(); } catch { /* ignore */ }
+      document.body.classList.add('is-secret-glitching');
+
+      try {
+        const g1 = new Audio('./assets/effects/glitch_2.mp3');
+        g1._hqtChannel = 'sfx';
+        g1.volume = 0.55;
+        g1.play().catch(() => {});
+        const g2 = new Audio('./assets/effects/Static.mp3');
+        g2._hqtChannel = 'sfx';
+        g2.volume = 0.4;
+        g2.play().catch(() => {});
+      } catch { /* ignore */ }
+
+      setTimeout(() => {
+        const curtain = document.getElementById('cs-glitch-curtain');
+        if (curtain) curtain.style.background = '#000000';
+      }, 1150);
+
+      setTimeout(() => {
+        window.location.href = './secreto.html';
+      }, 1450);
+    });
+  }
+
   function initGlobalButtonSfx() {
     document.addEventListener('click', (e) => {
       if (e.target.closest('#hqt-volume-widget')) return;
       if (e.target.closest('#cs-unlock-intro')) return;
+      if (e.target.closest('#cs-power-secret-btn')) return;
       const interactive = e.target.closest(
         'button, .cs-rail-btn, .cs-mm-card, .cs-store-tile, .cs-track-tile, .cs-drawer-link-btn, .cs-skill-strip, .cs-go-btn, .cs-op-btn'
       );
@@ -816,6 +850,7 @@
     if (!allowed) return;
 
     initUnlockIntro();
+    initPowerSecretTrigger();
     initGlobalButtonSfx();
     initNavigation();
     initCountdown();

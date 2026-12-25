@@ -1107,6 +1107,33 @@
     }
     .cs-toast.is-show { opacity: 1; transform: translateY(0); }
 
+    /* Secret Power-Off Glitch Transition */
+    body.is-secret-glitching .cs-shell {
+      animation: csSecretGlitch 0.16s steps(2, end) infinite;
+      filter: contrast(1.8) saturate(2.2);
+    }
+    @keyframes csSecretGlitch {
+      0%   { transform: translate(0, 0) skewX(0deg); filter: hue-rotate(0deg) contrast(1.9); }
+      25%  { transform: translate(-10px, 4px) skewX(7deg); filter: hue-rotate(90deg) invert(0.15) drop-shadow(-6px 0 #ff4757) drop-shadow(6px 0 #5ce1e6); }
+      50%  { transform: translate(12px, -6px) skewX(-9deg); filter: hue-rotate(-60deg) contrast(2.4); }
+      75%  { transform: translate(-6px, 8px) skewX(4deg); filter: invert(0.85) contrast(2.2); }
+      100% { transform: translate(0, 0) skewX(0deg); filter: none; }
+    }
+    .cs-glitch-curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.55) 0 2px, rgba(255,255,255,0.08) 2px 4px),
+        radial-gradient(circle, transparent 35%, rgba(0,0,0,0.92) 100%);
+      transition: opacity 0.2s ease;
+    }
+    body.is-secret-glitching .cs-glitch-curtain {
+      opacity: 1;
+    }
+
     /* CS:GO Operation Unlock Intro Overlay */
     .cs-unlock-intro {
       position: fixed;
@@ -1284,9 +1311,9 @@
         </button>
       </div>
 
-      <a href="./secreto.html" class="cs-rail-btn" data-tip="ZONA SECRETA // BUGS" aria-label="Zona Secreta y Bugs">
+      <button type="button" id="cs-power-secret-btn" class="cs-rail-btn" aria-label="Apagar">
         <svg viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.83 2.17-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17A8.93 8.93 0 0 0 3 12a9 9 0 0 0 18 0c0-2.74-1.23-5.18-3.17-6.83z"/></svg>
-      </a>
+      </button>
     </aside>
 
     <!-- CENTER PANORAMA STAGE -->
@@ -1517,7 +1544,6 @@
       </div>
 
       <div class="cs-drawer-links">
-        <a href="./secreto.html" class="cs-drawer-link-btn">📺 ZONA SECRETA // VHS</a>
         <a href="https://discord.gg/bWJ2bjs9b" target="_blank" rel="noopener noreferrer" class="cs-drawer-link-btn">💬 DISCORD HQT</a>
         <a href="./index.html" class="cs-drawer-link-btn">🎄 VOLVER A 1° TEMÁTICA</a>
       </div>
@@ -1538,10 +1564,11 @@
     </div>
   </div>
 
+  <div id="cs-glitch-curtain" class="cs-glitch-curtain" aria-hidden="true"></div>
   <div id="cs-toast" class="cs-toast"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="./supabase-config.js?v=7"></script>
-  <script src="./tematica-2.js?v=2"></script>
+  <script src="./tematica-2.js?v=3"></script>
 </body>
 </html>
