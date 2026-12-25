@@ -28,6 +28,73 @@ function emitLoadState(progress, ready, label) {
   }));
 }
 
+function buildSasPbrMaterial(orig) {
+  const name = String((orig && orig.name) || '').toLowerCase();
+  const hasRealMap = Boolean(orig && orig.map && orig.map.image);
+
+  if (hasRealMap) {
+    orig.map.colorSpace = THREE.SRGBColorSpace;
+    orig.map.needsUpdate = true;
+    return new THREE.MeshStandardMaterial({
+      name: orig.name,
+      map: orig.map,
+      normalMap: orig.normalMap || null,
+      color: new THREE.Color(0xffffff),
+      roughness: 0.68,
+      metalness: 0.14,
+      side: THREE.DoubleSide
+    });
+  }
+
+  // Authentic CS:GO SAS Counter-Terrorist PBR palette when FBX has no embedded image textures
+  if (name.includes('lenses') || name.includes('glass')) {
+    return new THREE.MeshStandardMaterial({
+      name: orig ? orig.name : 'lenses',
+      color: new THREE.Color('#78b4e6'),
+      emissive: new THREE.Color('#1a3954'),
+      emissiveIntensity: 0.45,
+      roughness: 0.14,
+      metalness: 0.85,
+      side: THREE.DoubleSide
+    });
+  }
+  if (name.includes('gasmask') || name.includes('head')) {
+    return new THREE.MeshStandardMaterial({
+      name: orig ? orig.name : 'gasmask',
+      color: new THREE.Color('#343d47'),
+      roughness: 0.48,
+      metalness: 0.24,
+      side: THREE.DoubleSide
+    });
+  }
+  if (name.includes('glove')) {
+    return new THREE.MeshStandardMaterial({
+      name: orig ? orig.name : 'glove',
+      color: new THREE.Color('#39414a'),
+      roughness: 0.56,
+      metalness: 0.22,
+      side: THREE.DoubleSide
+    });
+  }
+  if (name.includes('legs')) {
+    return new THREE.MeshStandardMaterial({
+      name: orig ? orig.name : 'legs',
+      color: new THREE.Color('#36495c'),
+      roughness: 0.78,
+      metalness: 0.08,
+      side: THREE.DoubleSide
+    });
+  }
+  // ctm_sas_body & default tactical gear
+  return new THREE.MeshStandardMaterial({
+    name: orig ? orig.name : 'body',
+    color: new THREE.Color('#425a70'),
+    roughness: 0.72,
+    metalness: 0.12,
+    side: THREE.DoubleSide
+  });
+}
+
 function fixMixamoMaterials(root) {
   root.traverse((obj) => {
     if (!obj.isMesh) return;
@@ -36,28 +103,11 @@ function fixMixamoMaterials(root) {
     obj.receiveShadow = true;
     obj.visible = true;
 
-    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-    mats.forEach((m) => {
-      if (!m) return;
-      // Classic Mixamo/Blender FBX bug: TransparencyFactor gets parsed as opacity = 0
-      if (typeof m.opacity === 'number' && m.opacity < 0.15) {
-        m.opacity = 1;
-        m.transparent = false;
-      }
-      if (m.transparent && m.alphaMap == null && m.opacity >= 0.95) {
-        m.transparent = false;
-      }
-      m.depthWrite = true;
-      m.side = THREE.DoubleSide;
-      if (m.map) {
-        m.map.colorSpace = THREE.SRGBColorSpace;
-        m.map.needsUpdate = true;
-        if (m.color && m.color.r < 0.15 && m.color.g < 0.15 && m.color.b < 0.15) {
-          m.color.setHex(0xffffff);
-        }
-      }
-      m.needsUpdate = true;
-    });
+    if (Array.isArray(obj.material)) {
+      obj.material = obj.material.map((m) => buildSasPbrMaterial(m));
+    } else {
+      obj.material = buildSasPbrMaterial(obj.material);
+    }
   });
 }
 

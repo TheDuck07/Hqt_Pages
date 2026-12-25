@@ -111,33 +111,48 @@
 
   let dataReadyFlag = false;
   let model3dReadyFlag = false;
-  let unlockEnterReady = false;
+  let introEntered = false;
+
+  function enterLobbyAutomatically() {
+    if (introEntered) return;
+    introEntered = true;
+    const intro = document.getElementById('cs-unlock-intro');
+    startMenuBgm();
+    // Unlock audio cleanly on first interaction if browser blocked autoplay
+    const unlockBgmOnGesture = () => {
+      if (state.menuBgm.paused && state.audio.paused) startMenuBgm();
+    };
+    window.addEventListener('pointerdown', unlockBgmOnGesture, { once: true, passive: true });
+    window.addEventListener('keydown', unlockBgmOnGesture, { once: true, passive: true });
+
+    if (window.HQTCSCharacter && typeof window.HQTCSCharacter.forceResize === 'function') {
+      window.HQTCSCharacter.forceResize();
+    }
+    if (intro) {
+      intro.classList.add('is-closing');
+      setTimeout(() => intro.remove(), 580);
+    }
+  }
 
   function updateUnlockGateUI(pct, label) {
     const bar = document.getElementById('cs-unlock-bar-fill');
     const status = document.getElementById('cs-unlock-status');
-    const btn = document.getElementById('cs-unlock-enter-btn');
     if (bar && typeof pct === 'number') {
       bar.style.transition = 'width 0.25s ease';
       bar.style.width = `${Math.max(5, Math.min(100, pct))}%`;
     }
     if (status && label) status.textContent = label;
 
-    if (dataReadyFlag && model3dReadyFlag && !unlockEnterReady) {
-      unlockEnterReady = true;
+    if (dataReadyFlag && model3dReadyFlag && !introEntered) {
       if (bar) bar.style.width = '100%';
-      if (status) status.textContent = '✓ OPERACIÓN 02 LISTA · TODO CARGADO';
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = '▶ ENTRAR AL LOBBY / GO';
-      }
+      if (status) status.textContent = '✓ OPERACIÓN 02 LISTA · ENTRANDO...';
+      setTimeout(enterLobbyAutomatically, 550);
     }
   }
 
   function initUnlockIntro() {
     const intro = document.getElementById('cs-unlock-intro');
-    const btn = document.getElementById('cs-unlock-enter-btn');
-    if (!intro || !btn) {
+    if (!intro) {
       startMenuBgm();
       return;
     }
@@ -156,33 +171,12 @@
 
     // Safety fallback timeout (12s) so a slow CDN never traps the user
     setTimeout(() => {
-      if (!unlockEnterReady) {
+      if (!introEntered) {
         dataReadyFlag = true;
         model3dReadyFlag = true;
-        updateUnlockGateUI(100, '✓ OPERACIÓN 02 LISTA');
+        updateUnlockGateUI(100, '✓ OPERACIÓN 02 LISTA · ENTRANDO...');
       }
     }, 12000);
-
-    let closed = false;
-    function enterLobby() {
-      if (closed || !unlockEnterReady) return;
-      closed = true;
-      playUiButtonSfx();
-      startMenuBgm();
-      if (window.HQTCSCharacter && typeof window.HQTCSCharacter.forceResize === 'function') {
-        window.HQTCSCharacter.forceResize();
-      }
-      intro.classList.add('is-closing');
-      setTimeout(() => intro.remove(), 580);
-    }
-
-    btn.addEventListener('click', enterLobby);
-    window.addEventListener('keydown', (e) => {
-      if (!closed && unlockEnterReady && (e.code === 'Enter' || e.code === 'Space')) {
-        e.preventDefault();
-        enterLobby();
-      }
-    });
   }
 
   function initPowerSecretTrigger() {
