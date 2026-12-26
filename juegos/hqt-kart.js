@@ -787,18 +787,18 @@ function useItem(r) {
   r.item = null;
   if (item === 'mushroom') {
     r.boostTimer = 1.65;
-    playKartSfx('Win_2.mp3', 0.45);
+    if (r.isPlayer) playKartSfx('jump.mp3', 0.45);
   } else if (item === 'star') {
     r.starTimer = 5.0;
     r.boostTimer = 5.0;
-    playKartSfx('easter_egg_desbloqueado.mp3', 0.45);
+    if (r.isPlayer) playKartSfx('jump.mp3', 0.5);
   } else if (item === 'banana') {
     const back = r.pos.clone().addScaledVector(new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading)), -5.0);
     dropBanana(back);
-    playKartSfx('seleccion.mp3', 0.45);
+    if (r.isPlayer) playKartSfx('seleccion.mp3', 0.4);
   } else if (item === 'shell') {
     fireShell(r);
-    playKartSfx('Explosion.mp3', 0.35);
+    if (r.isPlayer) playKartSfx('seleccion.mp3', 0.4);
   }
 }
 
@@ -949,7 +949,6 @@ function updateRacerPhysics(r, dt) {
     if (prevIdx > TRACK_SAMPLES * 0.82 && r.trackIdx < TRACK_SAMPLES * 0.18 && r.maxCheckpoint >= 1) {
       r.lap += 1;
       r.maxCheckpoint = 0;
-      if (r.isPlayer && r.lap <= TOTAL_LAPS) playKartSfx('aviso.mp3', 0.55);
       if (r.lap > TOTAL_LAPS && !r.finished) {
         r.finished = true;
         r.finishTime = raceClock;

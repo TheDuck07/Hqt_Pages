@@ -95,11 +95,54 @@
     jbAudio.addEventListener('ended', () => playJb(jbIdx + 1));
   }
 
+  /* ================= REAL USER POINTS SYNC (SUPABASE + LOCAL) ================= */
+  let authUser = null;
+  let userProfile = null;
+  let eggBasePts = 0;
+
+  async function loadUserPoints() {
+    if (sb) {
+      const { data: sess } = await sb.auth.getSession();
+      authUser = sess && sess.session ? sess.session.user : null;
+      if (authUser) {
+        const { data: prof } = await sb.from('profiles').select('*').eq('id', authUser.id).maybeSingle();
+        if (prof) {
+          userProfile = prof;
+          eggBasePts = (Array.isArray(prof.found_eggs) ? prof.found_eggs.length : 0) * 30;
+          state.chips = Math.max(0, eggBasePts + (Number(prof.extra_pts) || 0));
+          return;
+        }
+      }
+    }
+    try {
+      const p = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}');
+      eggBasePts = (Array.isArray(p.guestEggs) ? p.guestEggs.length : 0) * 30;
+      state.chips = Math.max(0, eggBasePts + (Number(p.guestExtraPts) || 0));
+    } catch {
+      state.chips = 0;
+    }
+  }
+
+  async function adjustUserPoints(delta) {
+    state.chips = Math.max(0, state.chips + delta);
+    const newExtra = state.chips - eggBasePts;
+    if (sb && authUser && userProfile) {
+      userProfile.extra_pts = newExtra;
+      await sb.from('profiles').update({ extra_pts: newExtra }).eq('id', authUser.id);
+    } else {
+      try {
+        const p = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}');
+        p.guestExtraPts = newExtra;
+        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(p));
+      } catch { /* ignore */ }
+    }
+  }
+
   /* ================= GAME STATE ================= */
   const state = {
     mode: 'blackjack', // blackjack | slots
     phase: 'bet',      // bet | playerTurn | dealerTurn | winOffer | slotReady | slotSpin | slotResult
-    chips: 500,
+    chips: 0,
     bet: 0,
     pendingWin: 0,
     deck: [],
@@ -107,7 +150,7 @@
     dealerHand: [],
     hideDealerHole: true,
     duckMood: 'idle', // idle | smug | sweat | laugh | shocked
-    msg: 'Elige tu apuesta para jugar Blackjack contra El Pato.',
+    msg: 'Elige cuántos de tus PUNTOS quieres apostar contra El Pato.',
     // Slots state
     reels: [0, 0, 0], // 0:duck, 1:cherry, 2:diamond, 3:seven, 4:bell
     reelSpinTimers: [0, 0, 0],
@@ -159,7 +202,7 @@
     if (amount <= 0 || amount > state.chips) return;
     state.mode = 'blackjack';
     state.bet = amount;
-    state.chips -= amount;
+    adjustUserPoints(-amount);
     state.pendingWin = 0;
     state.deck = buildDeck();
     state.playerHand = [state.deck.pop(), state.deck.pop()];
@@ -188,14 +231,10 @@
     if (pv > 21) {
       state.hideDealerHole = false;
       state.duckMood = 'laugh';
-      state.msg = `Te pasaste (${pv}). El Pato se queda con ${state.bet} fichas.`;
+      state.msg = `Te pasaste (${pv}). El Pato se queda con tus ${state.bet} PTS.`;
       state.bet = 0;
       state.phase = 'bet';
       playSfx('Error.mp3', 0.48);
-      if (state.chips <= 0) {
-        state.chips = 200;
-        state.msg += ' (La casa te presta 200 fichas de cortesía).';
-      }
     } else if (pv === 21) {
       standHand();
       return;
@@ -207,18 +246,17 @@
 
   function doubleHand() {
     if (state.phase !== 'playerTurn' || state.chips < state.bet) return;
-    state.chips -= state.bet;
+    adjustUserPoints(-state.bet);
     state.bet *= 2;
     state.playerHand.push(state.deck.pop());
     playSfx('jump.mp3', 0.5);
     if (handValue(state.playerHand) > 21) {
       state.hideDealerHole = false;
       state.duckMood = 'laugh';
-      state.msg = `Doblaste y te pasaste (${handValue(state.playerHand)}). El Pato gana.`;
+      state.msg = `Doblaste y te pasaste (${handValue(state.playerHand)}). Perdiste ${state.bet} PTS.`;
       state.bet = 0;
       state.phase = 'bet';
       playSfx('Error.mp3', 0.48);
-      if (state.chips <= 0) state.chips = 200;
       syncUI();
     } else {
       standHand();
@@ -243,24 +281,20 @@
         state.pendingWin = state.bet * 2;
         state.duckMood = 'sweat';
         state.phase = 'winOffer';
-        state.msg = `¡GANASTE (${pv} vs ${dv})! Premio: ${state.pendingWin} fichas. ¿Cobras o arriesgas TODO en la TRAGAPERRAS x2?`;
+        state.msg = `¡GANASTE (${pv} vs ${dv})! Premio: ${state.pendingWin} PTS. ¿Cobras o arriesgas TODO en la TRAGAPERRAS x2?`;
         playSfx('Win_2.mp3', 0.5);
       } else if (pv === dv) {
-        state.chips += state.bet;
+        adjustUserPoints(state.bet);
         state.bet = 0;
         state.duckMood = 'idle';
         state.phase = 'bet';
-        state.msg = `Empate (${pv} vs ${dv}). Recuperas tus fichas.`;
+        state.msg = `Empate (${pv} vs ${dv}). Recuperas tus puntos.`;
       } else {
         state.bet = 0;
         state.duckMood = 'smug';
         state.phase = 'bet';
-        state.msg = `El Pato gana (${dv} vs ${pv}). Intenta otra mano.`;
+        state.msg = `El Pato gana (${dv} vs ${pv}).`;
         playSfx('Error.mp3', 0.45);
-        if (state.chips <= 0) {
-          state.chips = 200;
-          state.msg += ' (+200 fichas de cortesía).';
-        }
       }
       syncUI();
     };
@@ -268,13 +302,13 @@
   }
 
   function collectSafeWin() {
-    state.chips += state.pendingWin;
+    adjustUserPoints(state.pendingWin);
     state.pendingWin = 0;
     state.bet = 0;
     state.mode = 'blackjack';
     state.phase = 'bet';
     state.duckMood = 'idle';
-    state.msg = `¡Fichas cobradas! Total: ${state.chips} fichas. Haz tu siguiente apuesta.`;
+    state.msg = `¡Puntos guardados! Ahora tienes ${state.chips} PTS.`;
     playSfx('jump.mp3', 0.5);
     syncUI();
   }
@@ -284,7 +318,7 @@
     state.phase = 'slotReady';
     state.reels = [0, 0, 0];
     state.leverPull = 0;
-    state.msg = `🎰 DOBLE O NADA (${state.pendingWin} → ${state.pendingWin * 2} fichas): ¡Saca 3 PATOS para doblar o pierde todo!`;
+    state.msg = `🎰 DOBLE O NADA (${state.pendingWin} → ${state.pendingWin * 2} PTS): ¡Saca 3 PATOS para doblar o pierde todo!`;
     playSfx('seleccion.mp3', 0.5);
     syncUI();
   }
@@ -295,8 +329,8 @@
     state.leverPull = 1.0;
     playSfx('jump.mp3', 0.55);
 
-    // 32% exciting chance of triple ducks!
-    const winTripleDuck = Math.random() < 0.32;
+    // Small realistic probability (~6%) to hit Triple Duck jackpot
+    const winTripleDuck = Math.random() < 0.06;
     const finalReels = winTripleDuck
       ? [0, 0, 0]
       : [
@@ -318,24 +352,20 @@
     const isJackpot = state.reels[0] === 0 && state.reels[1] === 0 && state.reels[2] === 0;
     if (isJackpot) {
       const doubled = state.pendingWin * 2;
-      state.chips += doubled;
+      adjustUserPoints(doubled);
       state.pendingWin = 0;
       state.bet = 0;
       state.duckMood = 'shocked';
-      state.msg = `🦆🦆🦆 ¡TRIPLE PATO! ¡DOBLASTE TU APUESTA (+${doubled} FICHAS)!`;
+      state.msg = `🦆🦆🦆 ¡TRIPLE PATO! ¡DOBLASTE TU APUESTA (+${doubled} PTS)!`;
       spawnCoinBurst();
-      playSfx('easter_egg_desbloqueado.mp3', 0.6);
+      playSfx('Win_2.mp3', 0.6);
     } else {
       const lost = state.pendingWin;
       state.pendingWin = 0;
       state.bet = 0;
       state.duckMood = 'laugh';
-      state.msg = `💀 No salieron 3 Patos... Perdiste las ${lost} fichas de esta ronda.`;
+      state.msg = `💀 No salieron 3 Patos... Perdiste los ${lost} PTS de esta ronda.`;
       playSfx('Error.mp3', 0.55);
-      if (state.chips <= 0) {
-        state.chips = 200;
-        state.msg += ' (+200 fichas de cortesía).';
-      }
     }
     state.phase = 'slotResult';
     syncUI();
@@ -361,10 +391,14 @@
     };
 
     if (state.phase === 'bet') {
-      [25, 50, 100, 250].forEach((amt) => {
-        addBtn(`APOSTAR ${amt}`, 'is-gold', () => startHand(amt), state.chips < amt);
-      });
-      addBtn(`ALL-IN (${state.chips})`, 'is-red', () => startHand(state.chips), state.chips <= 0);
+      if (state.chips <= 0) {
+        document.getElementById('casino-msg').textContent = 'No tienes puntos disponibles. Gana puntos en los otros minijuegos para volver a apostar.';
+      } else {
+        [10, 25, 50, 100].forEach((amt) => {
+          addBtn(`APOSTAR ${amt} PTS`, 'is-gold', () => startHand(amt), state.chips < amt);
+        });
+        addBtn(`ALL-IN (${state.chips} PTS)`, 'is-red', () => startHand(state.chips), state.chips <= 0);
+      }
     } else if (state.phase === 'playerTurn') {
       addBtn('🃏 PEDIR CARTA', 'is-green', hitHand);
       addBtn('✋ PLANTARSE', 'is-gold', standHand);
@@ -763,21 +797,11 @@
     syncUI();
   });
 
-  document.getElementById('btn-cashout').addEventListener('click', () => {
-    const profit = Math.max(0, state.chips - 500);
-    const pts = Math.max(10, Math.min(100, Math.round(10 + profit / 12)));
-    if (window.HQTGameShell && typeof window.HQTGameShell.submitScore === 'function') {
-      window.HQTGameShell.submitScore('casino_pato', pts);
-    }
-    state.msg = `🏆 ¡Cobraste +${pts} PTS para tu cuenta HQT!`;
-    playSfx('Win_2.mp3', 0.55);
-    syncUI();
-  });
-
   (async () => {
     if (window.HQTGameShell && typeof window.HQTGameShell.initSession === 'function') {
       await window.HQTGameShell.initSession();
     }
+    await loadUserPoints();
     await initJukebox();
     syncUI();
     requestAnimationFrame(loop);
