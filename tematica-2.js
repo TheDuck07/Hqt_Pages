@@ -55,14 +55,13 @@
       status: 'Modo espectador · En línea'
     },
     {
-      id: 'soon',
-      tag: 'PRÓXIMA ACTUALIZACIÓN',
-      title: 'Más Juegos Próximamente',
-      desc: 'Nuevos modos tácticos en preparación para la comunidad de HQT.',
-      emoji: '🔒',
-      href: '',
-      status: 'Bloqueado · Muy pronto',
-      locked: true
+      id: 'kart',
+      tag: 'EXCLUSIVO CS:GO · 1–7 JUGADORES',
+      title: 'HQT Kart DS',
+      desc: 'Carreras estilo Mario Kart DS con 7 pilotos pixel art, drift con mini-turbo, objetos y multijugador online.',
+      emoji: '🏎️',
+      href: './juegos/hqt-kart.html',
+      status: '10–100 PTS · Exclusivo Temática 02'
     }
   ];
 

@@ -1,0 +1,226 @@
+﻿{
+    "jacket":  {
+                   "sheet":  "jacket.png",
+                   "sheetH":  576,
+                   "name":  "Piloto Fur",
+                   "frames":  {
+                                  "left":  {
+                                               "y":  198,
+                                               "w":  229,
+                                               "h":  197,
+                                               "x":  272
+                                           },
+                                  "straight":  {
+                                                   "y":  197,
+                                                   "w":  187,
+                                                   "h":  191,
+                                                   "x":  43
+                                               },
+                                  "right":  {
+                                                "y":  198,
+                                                "w":  225,
+                                                "h":  196,
+                                                "x":  528
+                                            },
+                                  "crash":  {
+                                                "y":  196,
+                                                "w":  223,
+                                                "h":  198,
+                                                "x":  768
+                                            }
+                              },
+                   "sheetW":  1024
+               },
+    "winter":  {
+                   "sheet":  "winter.png",
+                   "sheetH":  576,
+                   "name":  "Piloto Boina",
+                   "frames":  {
+                                  "left":  {
+                                               "y":  188,
+                                               "w":  219,
+                                               "h":  205,
+                                               "x":  279
+                                           },
+                                  "straight":  {
+                                                   "y":  188,
+                                                   "w":  180,
+                                                   "h":  201,
+                                                   "x":  45
+                                               },
+                                  "right":  {
+                                                "y":  188,
+                                                "w":  222,
+                                                "h":  205,
+                                                "x":  524
+                                            },
+                                  "crash":  {
+                                                "y":  203,
+                                                "w":  215,
+                                                "h":  192,
+                                                "x":  779
+                                            }
+                              },
+                   "sheetW":  1024
+               },
+    "corolla":  {
+                    "sheet":  "corolla.png",
+                    "sheetH":  576,
+                    "name":  "Toyota Corolla",
+                    "frames":  {
+                                   "left":  {
+                                                "y":  225,
+                                                "w":  216,
+                                                "h":  149,
+                                                "x":  279
+                                            },
+                                   "straight":  {
+                                                    "y":  225,
+                                                    "w":  184,
+                                                    "h":  146,
+                                                    "x":  53
+                                                },
+                                   "right":  {
+                                                 "y":  225,
+                                                 "w":  215,
+                                                 "h":  149,
+                                                 "x":  530
+                                             },
+                                   "crash":  {
+                                                 "y":  230,
+                                                 "w":  214,
+                                                 "h":  144,
+                                                 "x":  771
+                                             }
+                               },
+                    "sheetW":  1024
+                },
+    "miata":  {
+                  "sheet":  "miata.png",
+                  "sheetH":  576,
+                  "name":  "Mazda Miata",
+                  "frames":  {
+                                 "left":  {
+                                              "y":  228,
+                                              "w":  222,
+                                              "h":  137,
+                                              "x":  274
+                                          },
+                                 "straight":  {
+                                                  "y":  228,
+                                                  "w":  176,
+                                                  "h":  137,
+                                                  "x":  57
+                                              },
+                                 "right":  {
+                                               "y":  228,
+                                               "w":  222,
+                                               "h":  138,
+                                               "x":  529
+                                           },
+                                 "crash":  {
+                                               "y":  223,
+                                               "w":  176,
+                                               "h":  142,
+                                               "x":  792
+                                           }
+                             },
+                  "sheetW":  1024
+              },
+    "redbull":  {
+                    "sheet":  "redbull.png",
+                    "sheetH":  576,
+                    "name":  "Red Bull F1",
+                    "frames":  {
+                                   "left":  {
+                                                "y":  230,
+                                                "w":  240,
+                                                "h":  151,
+                                                "x":  258
+                                            },
+                                   "straight":  {
+                                                    "y":  227,
+                                                    "w":  194,
+                                                    "h":  152,
+                                                    "x":  39
+                                                },
+                                   "right":  {
+                                                 "y":  229,
+                                                 "w":  241,
+                                                 "h":  152,
+                                                 "x":  526
+                                             },
+                                   "crash":  {
+                                                 "y":  237,
+                                                 "w":  193,
+                                                 "h":  143,
+                                                 "x":  792
+                                             }
+                               },
+                    "sheetW":  1024
+                },
+    "shadow":  {
+                   "sheet":  "shadow.png",
+                   "sheetH":  576,
+                   "name":  "Oso Sombra",
+                   "frames":  {
+                                  "left":  {
+                                               "y":  201,
+                                               "w":  227,
+                                               "h":  192,
+                                               "x":  274
+                                           },
+                                  "straight":  {
+                                                   "y":  198,
+                                                   "w":  178,
+                                                   "h":  183,
+                                                   "x":  47
+                                               },
+                                  "right":  {
+                                                "y":  201,
+                                                "w":  228,
+                                                "h":  192,
+                                                "x":  523
+                                            },
+                                  "crash":  {
+                                                "y":  201,
+                                                "w":  223,
+                                                "h":  187,
+                                                "x":  776
+                                            }
+                              },
+                   "sheetW":  1024
+               },
+    "catmech":  {
+                    "sheet":  "catmech.png",
+                    "sheetH":  576,
+                    "name":  "Gato Mech",
+                    "frames":  {
+                                   "left":  {
+                                                "y":  197,
+                                                "w":  228,
+                                                "h":  199,
+                                                "x":  269
+                                            },
+                                   "straight":  {
+                                                    "y":  199,
+                                                    "w":  193,
+                                                    "h":  190,
+                                                    "x":  33
+                                                },
+                                   "right":  {
+                                                 "y":  197,
+                                                 "w":  228,
+                                                 "h":  196,
+                                                 "x":  527
+                                             },
+                                   "crash":  {
+                                                 "y":  188,
+                                                 "w":  223,
+                                                 "h":  208,
+                                                 "x":  783
+                                             }
+                               },
+                    "sheetW":  1024
+                }
+}
