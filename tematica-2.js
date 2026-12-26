@@ -62,6 +62,24 @@
       emoji: '🏎️',
       href: './juegos/hqt-kart.html',
       status: '10–100 PTS · Exclusivo Temática 02'
+    },
+    {
+      id: 'cs_melee',
+      tag: 'EXCLUSIVO CS:GO · 3v3 T vs CT',
+      title: 'CS:HQT Cuchillo & Zeus',
+      desc: 'Combate táctico cuerpo a cuerpo con cuchillo, Tazer Zeus, Molotov, Humo y Flashbang. Primero a 13 rondas o empate 12–12.',
+      emoji: '🔪',
+      href: './juegos/cs-melee.html',
+      status: 'Solo / Online · Exclusivo Temática 02'
+    },
+    {
+      id: 'casino',
+      tag: 'EXCLUSIVO CS:GO · PIXEL ART 1° PERSONA',
+      title: 'Casino del Pato',
+      desc: 'Blackjack en primera persona contra El Pato + Tragaperras Doble o Nada (3 Patos) y Jukebox con tus temas desbloqueados.',
+      emoji: '🎰',
+      href: './juegos/casino-pato.html',
+      status: '10–100 PTS · Exclusivo Temática 02'
     }
   ];
 
