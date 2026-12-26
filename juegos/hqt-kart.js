@@ -217,7 +217,7 @@ let kartAtlas = null;
 const kartPoseTextures = {}; // kartId -> { straight, left, right, crash }
 
 async function loadAllKartSprites() {
-  const res = await fetch('../assets/kart/atlas.json');
+  const res = await fetch('../assets/kart/atlas.json?v=2');
   kartAtlas = await res.json();
 
   await Promise.all(KART_ROSTER.map((k) => new Promise((resolve) => {
@@ -246,7 +246,7 @@ async function loadAllKartSprites() {
       resolve();
     };
     img.onerror = resolve;
-    img.src = `../assets/kart/${info.sheet}`;
+    img.src = `../assets/kart/${info.sheet}?v=2`;
   })));
 }
 
