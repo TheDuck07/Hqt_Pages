@@ -876,10 +876,12 @@
     pane.innerHTML = ops.map((t, i) => {
       const isCurrent = t.slug === 'tematica-2';
       const emblem = t.slug === 'navidad' ? '★' : (t.slug === 'tematica-2' ? 'CS' : '?');
-      const openHref = t.enabled || state.isAdmin ? t.href : '';
+      const isDisabledNavidad = t.slug === 'navidad' && !t.enabled;
+      const openHref = (!isDisabledNavidad && (t.enabled || state.isAdmin)) ? t.href : '';
+      const badgeState = isCurrent ? 'EN PANTALLA' : (isDisabledNavidad ? 'FINALIZADA' : (t.enabled ? 'ACTIVA' : 'CLASIFICADA'));
       return `
         <article class="cs-op-card ${isCurrent ? 'is-current' : ''}">
-          <div class="cs-op-badge">OPERACIÓN 0${i + 1} · ${isCurrent ? 'EN PANTALLA' : (t.enabled ? 'ACTIVA' : 'CLASIFICADA')}</div>
+          <div class="cs-op-badge">OPERACIÓN 0${i + 1} · ${badgeState}</div>
           <div class="cs-op-emblem">${emblem}</div>
           <div>
             <h3>${escapeHtml(t.title)}</h3>
@@ -889,7 +891,7 @@
             ? '<span class="cs-op-btn is-active">OPERACIÓN ACTUAL</span>'
             : (openHref
               ? `<a href="${escapeHtml(openHref)}" class="cs-op-btn is-active">ENTRAR A OPERACIÓN</a>`
-              : '<span class="cs-op-btn">BLOQUEADO</span>')}
+              : `<span class="cs-op-btn">${isDisabledNavidad ? 'DESHABILITADA' : 'BLOQUEADO'}</span>`)}
         </article>
       `;
     }).join('');
