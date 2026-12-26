@@ -63,15 +63,28 @@ function playKartSfx(name, vol = 0.5) {
   } catch { /* ignore */ }
 }
 
+const RACE_TRACKS = [
+  '../assets/kart/music/race_1.m4a',
+  '../assets/kart/music/race_2.m4a',
+  '../assets/kart/music/race_3.m4a',
+  '../assets/kart/music/race_4.m4a'
+];
+
 let bgmAudio = null;
+let lastTrackIdx = -1;
 function startRaceMusic() {
   if (bgmAudio) {
     try { bgmAudio.pause(); } catch { /* ignore */ }
   }
-  bgmAudio = new Audio('../assets/sound_musics/8bit-music-for-game-68698.mp3');
+  let idx = Math.floor(Math.random() * RACE_TRACKS.length);
+  if (RACE_TRACKS.length > 1 && idx === lastTrackIdx) {
+    idx = (idx + 1) % RACE_TRACKS.length;
+  }
+  lastTrackIdx = idx;
+  bgmAudio = new Audio(RACE_TRACKS[idx]);
   bgmAudio.loop = true;
   bgmAudio._hqtChannel = 'music';
-  bgmAudio.volume = 0.34;
+  bgmAudio.volume = 0.42;
   bgmAudio.play().catch(() => {});
 }
 function stopRaceMusic() {
@@ -455,10 +468,40 @@ function findClosestTrackIndex(pos, hintIdx = 0) {
   return { idx: bestIdx, dist: Math.sqrt(bestDistSq) };
 }
 
-/* ================= RACERS, HAZARDS & PROJECTILES ================= */
+/* ================= RACERS, HAZARDS, EXPLOSIONS & PROJECTILES ================= */
 const racers = [];
 const bananas = [];
 const shells = [];
+const explosionParticles = [];
+let cameraShakeTimer = 0;
+
+const expPalette = ['#ff4500', '#ff8c00', '#ffd65a', '#ffffff', '#475569'];
+function spawnCrashExplosion(pos, isPlayerHit = false) {
+  playKartSfx('Explosion.mp3', isPlayerHit ? 0.65 : 0.35);
+  if (isPlayerHit) cameraShakeTimer = 0.48;
+  for (let i = 0; i < 24; i++) {
+    const size = 0.55 + Math.random() * 0.95;
+    const mat = new THREE.MeshBasicMaterial({
+      color: expPalette[i % expPalette.length],
+      transparent: true,
+      opacity: 1
+    });
+    const cube = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), mat);
+    cube.position.set(pos.x, pos.y + 2.0, pos.z);
+    const angle = Math.random() * Math.PI * 2;
+    const spd = 8 + Math.random() * 18;
+    const vy = 6 + Math.random() * 14;
+    scene.add(cube);
+    explosionParticles.push({
+      mesh: cube,
+      vx: Math.cos(angle) * spd,
+      vy,
+      vz: Math.sin(angle) * spd,
+      life: 0.75 + Math.random() * 0.45,
+      maxLife: 1.15
+    });
+  }
+}
 
 function createKartEntity({ id, name, kartId, isPlayer, isRemote, remoteId, gridSlot }) {
   const spec = KART_ROSTER.find((k) => k.id === kartId) || KART_ROSTER[0];
@@ -657,6 +700,9 @@ function clearRaceEntities() {
   bananas.length = 0;
   shells.forEach((s) => scene.remove(s.mesh));
   shells.length = 0;
+  explosionParticles.forEach((ep) => scene.remove(ep.mesh));
+  explosionParticles.length = 0;
+  cameraShakeTimer = 0;
   itemBoxes.forEach((ib) => { ib.active = true; ib.respawn = 0; ib.mesh.visible = true; });
 }
 
@@ -931,7 +977,7 @@ function updateRacerPhysics(r, dt) {
       if (!r.item) {
         const pool = ['mushroom', 'banana', 'shell', 'star'];
         r.item = pool[Math.floor(Math.random() * pool.length)];
-        if (r.isPlayer) playKartSfx('seleccion.mp3', 0.5);
+        if (r.isPlayer) playKartSfx('jump.mp3', 0.62);
       }
     }
   }
@@ -979,6 +1025,7 @@ function renderMinimap() {
 /* ================= MAIN RENDER LOOP ================= */
 const clock = new THREE.Clock();
 const ITEM_ICONS = { mushroom: '🍄', banana: '🍌', shell: '🐢', star: '⭐' };
+const ITEM_NAMES = { mushroom: 'TURBO', banana: 'BANANA', shell: 'CAPARAZÓN', star: 'ESTRELLA' };
 
 function tick() {
   requestAnimationFrame(tick);
@@ -1008,7 +1055,7 @@ function tick() {
         if (r.starTimer <= 0 && r.spinTimer <= 0 && r.pos.distanceTo(b.pos) < 2.8) {
           r.spinTimer = 1.35;
           hit = true;
-          if (r.isPlayer) playKartSfx('Error.mp3', 0.55);
+          spawnCrashExplosion(r.pos, r.isPlayer);
           break;
         }
       }
@@ -1029,13 +1076,30 @@ function tick() {
         if (r.id !== s.ownerId && r.starTimer <= 0 && r.spinTimer <= 0 && r.pos.distanceTo(s.pos) < 3.4) {
           r.spinTimer = 1.6;
           hit = true;
-          if (r.isPlayer) playKartSfx('Explosion.mp3', 0.5);
+          spawnCrashExplosion(r.pos, r.isPlayer);
           break;
         }
       }
       if (hit || s.life <= 0) {
         scene.remove(s.mesh);
         shells.splice(i, 1);
+      }
+    }
+
+    // Update 3D crash explosion particles
+    for (let i = explosionParticles.length - 1; i >= 0; i--) {
+      const ep = explosionParticles[i];
+      ep.life -= dt;
+      ep.vy -= 28 * dt;
+      ep.mesh.position.x += ep.vx * dt;
+      ep.mesh.position.y += ep.vy * dt;
+      ep.mesh.position.z += ep.vz * dt;
+      ep.mesh.rotation.x += dt * 7;
+      ep.mesh.rotation.y += dt * 9;
+      ep.mesh.material.opacity = Math.max(0, ep.life / ep.maxLife);
+      if (ep.life <= 0) {
+        scene.remove(ep.mesh);
+        explosionParticles.splice(i, 1);
       }
     }
 
@@ -1084,6 +1148,11 @@ function tick() {
       myRacer.pos.z - Math.cos(myRacer.heading) * camBack
     );
     camera.position.lerp(desiredCam, Math.min(1, dt * 8.5));
+    if (cameraShakeTimer > 0) {
+      cameraShakeTimer -= dt;
+      camera.position.x += (Math.random() - 0.5) * 1.4;
+      camera.position.y += (Math.random() - 0.5) * 1.1;
+    }
     const lookTarget = new THREE.Vector3(
       myRacer.pos.x + Math.sin(myRacer.heading) * 14,
       myRacer.pos.y + 2.2,
@@ -1103,6 +1172,10 @@ function tick() {
     document.getElementById('hud-lap').textContent = `VUELTA ${Math.min(TOTAL_LAPS, myRacer.lap)}/${TOTAL_LAPS}`;
     document.getElementById('hud-speed').textContent = `${Math.round(Math.abs(myRacer.speed) * 2.4)} KM/H`;
     document.getElementById('hud-item-icon').textContent = myRacer.item ? ITEM_ICONS[myRacer.item] : '—';
+    const itemNameEl = document.getElementById('hud-item-name');
+    if (itemNameEl) itemNameEl.textContent = myRacer.item ? ITEM_NAMES[myRacer.item] : 'SIN OBJETO';
+    const itemSlotEl = document.getElementById('hud-item-slot');
+    if (itemSlotEl) itemSlotEl.classList.toggle('has-item', Boolean(myRacer.item));
     const driftEl = document.getElementById('hud-drift-bar');
     if (driftEl) {
       driftEl.classList.toggle('is-active', myRacer.drifting && myRacer.driftCharge > 0.35);
@@ -1174,6 +1247,10 @@ async function boot() {
 
   await loadAllKartSprites();
   buildRacerPicker();
+
+  document.getElementById('hud-item-slot').addEventListener('click', () => {
+    if (raceState === 'racing' && myRacer) useItem(myRacer);
+  });
 
   document.getElementById('btn-start-solo').addEventListener('click', () => {
     beginRace(buildSoloGrid());
