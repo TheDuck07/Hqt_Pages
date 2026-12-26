@@ -83,8 +83,57 @@
     currentTrackIdx: -1,
     audio: new Audio(),
     menuBgm: new Audio('./assets/csgo/csgo-theme.m4a'),
-    menuBgmStarted: false
+    menuBgmStarted: false,
+    unlockedCodes: []
   };
+
+  function loadUnlockedCodes() {
+    try {
+      const prefs = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}');
+      state.unlockedCodes = Array.isArray(prefs.unlockedCodes) ? prefs.unlockedCodes : [];
+    } catch {
+      state.unlockedCodes = [];
+    }
+  }
+  loadUnlockedCodes();
+
+  function saveUnlockedCodes() {
+    try {
+      const prefs = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}');
+      prefs.unlockedCodes = state.unlockedCodes;
+      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(prefs));
+    } catch { /* ignore */ }
+  }
+
+  function normalizeSecretWord(raw) {
+    return String(raw || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/\s+/g, '')
+      .trim();
+  }
+
+  function getSongCodeVariants(song) {
+    if (!song || !song.secret_code) return [];
+    return String(song.secret_code)
+      .split(/[,;|]+/)
+      .map(normalizeSecretWord)
+      .filter(Boolean);
+  }
+
+  function isSongUnlocked(song) {
+    const variants = getSongCodeVariants(song);
+    if (!variants.length) return true;
+    return variants.some((v) => state.unlockedCodes.includes(v));
+  }
+
+  function computeProfilePoints(prof) {
+    if (!prof) return 0;
+    const eggs = Array.isArray(prof.found_eggs) ? prof.found_eggs.length : 0;
+    const extra = Number(prof.extra_pts) || 0;
+    return eggs * 30 + extra;
+  }
 
   state.menuBgm.loop = true;
   state.menuBgm._hqtChannel = 'music';
@@ -364,8 +413,9 @@
       }
     ];
     state.events.slice(0, 3).forEach((ev) => {
+      const dateStamp = [ev.day, ev.date_label, ev.time_label].filter(Boolean).join(' · ') || 'EVENTO HQT';
       slides.push({
-        date: `EVENTO · ${ev.event_date || ev.day_label || 'PRÓXIMAMENTE'}`,
+        date: dateStamp,
         title: ev.title || 'Evento de la Comunidad',
         desc: ev.description || 'Participa con la comunidad de HQT y suma puntos para el ranking oficial.',
         img: ev.image_url || ''
@@ -422,12 +472,11 @@
         <div class="cs-store-tile" data-go-view="eventos">
           <div class="cs-store-icon">${ev.image_url ? `<img src="${escapeHtml(ev.image_url)}" style="width:100%;height:100%;object-fit:cover;" />` : '📅'}</div>
           <div class="cs-store-tile-name">${escapeHtml(ev.title)}</div>
-          <div class="cs-store-tile-sub">${escapeHtml(formatBolivianCountdown(ev.event_date))}</div>
+          <div class="cs-store-tile-sub">${escapeHtml(ev.date_label || ev.day || formatBolivianCountdown(ev))}</div>
         </div>
       `).join('') : '<div style="grid-column:1/-1;font-size:12px;color:#9db0c4;">Sin eventos activos todavía.</div>';
     } else if (state.storeTab === 'radio') {
-      const unlocked = getUnlockedSongIds();
-      const visible = state.songs.filter((s) => !s.locked || unlocked.includes(s.id)).slice(0, 4);
+      const visible = getVisibleSongs().slice(0, 4);
       box.innerHTML = visible.length ? visible.map((s) => `
         <div class="cs-store-tile" data-go-view="radio">
           <div class="cs-store-icon"><span class="cs-stattrak">Music Kit</span>💿</div>
@@ -499,19 +548,48 @@
   }
 
   /* ================= EVENTOS VIEW (Bolivian UTC-4 Countdown) ================= */
-  function formatBolivianCountdown(eventDateStr) {
-    if (!eventDateStr) return 'Fecha por confirmar';
-    let target = new Date(eventDateStr);
-    if (Number.isNaN(target.getTime())) {
-      target = new Date(`${eventDateStr}T20:00:00-04:00`);
+  function parseEventTargetBoliviaMs(ev) {
+    if (!ev) return null;
+    const monthsMap = {
+      ENERO: 1, FEBRERO: 2, MARZO: 3, ABRIL: 4, MAYO: 5, JUNIO: 6,
+      JULIO: 7, AGOSTO: 8, SEPTIEMBRE: 9, OCTUBRE: 10, NOVIEMBRE: 11, DICIEMBRE: 12,
+      ENE: 1, FEB: 2, MAR: 3, ABR: 4, MAY: 5, JUN: 6, JUL: 7, AGO: 8, SEP: 9, OCT: 10, NOV: 11, DIC: 12
+    };
+    const dateStr = String(ev.date_label || '').toUpperCase();
+    let month = 12;
+    for (const [k, v] of Object.entries(monthsMap)) {
+      if (dateStr.includes(k)) { month = v; break; }
     }
-    if (Number.isNaN(target.getTime())) return eventDateStr;
-    const diff = target.getTime() - Date.now();
-    if (diff <= 0) return 'Evento ya iniciado / finalizado';
-    const d = Math.floor(diff / 86400000);
-    const h = Math.floor((diff % 86400000) / 3600000);
-    const m = Math.floor((diff % 3600000) / 60000);
-    return `Faltan ${d}d ${h}h ${m}m (Hora Bolivia)`;
+    const dayMatch = dateStr.match(/\b(\d{1,2})\b/);
+    const day = dayMatch ? Number(dayMatch[1]) : (Number(String(ev.num || ev.day || '').replace(/\D/g, '')) || 24);
+
+    const timeStr = String(ev.time_label || '19:00').toUpperCase();
+    const tm = timeStr.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/);
+    let hh = tm ? Number(tm[1]) : 19;
+    const mm = tm && tm[2] ? Number(tm[2]) : 0;
+    const ampm = tm && tm[3];
+    if (ampm === 'PM' && hh < 12) hh += 12;
+    if (ampm === 'AM' && hh === 12) hh = 0;
+
+    const year = new Date().getFullYear();
+    const pad = (n) => String(n).padStart(2, '0');
+    const iso = `${year}-${pad(month)}-${pad(day)}T${pad(hh)}:${pad(mm)}:00-04:00`;
+    const ms = Date.parse(iso);
+    return Number.isNaN(ms) ? null : ms;
+  }
+
+  function formatBolivianCountdown(ev) {
+    const targetMs = parseEventTargetBoliviaMs(ev);
+    if (!targetMs) return (ev && ev.time_label) || 'Horario por confirmar';
+    const diff = targetMs - Date.now();
+    if (diff <= 0) {
+      return diff > -3 * 3600 * 1000 ? '¡EN CURSO AHORA!' : 'Evento finalizado';
+    }
+    const totalSec = Math.floor(diff / 1000);
+    const d = Math.floor(totalSec / 86400);
+    const h = Math.floor((totalSec % 86400) / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    return d > 0 ? `Faltan ${d}d ${h}h ${m}m (Bolivia)` : `Faltan ${h}h ${m}m (Bolivia)`;
   }
 
   function renderEvents() {
@@ -533,27 +611,31 @@
     const slice = state.events.slice(state.eventPage * perPage, state.eventPage * perPage + perPage);
     counter.textContent = `★ Página ${state.eventPage + 1} / ${maxPage + 1} (${state.events.length})`;
 
-    grid.innerHTML = slice.map((ev, idx) => `
+    grid.innerHTML = slice.map((ev, idx) => {
+      const headLabel = [ev.day, ev.date_label].filter(Boolean).join(' · ') || 'EVENTO HQT';
+      const timeBadge = ev.time_label ? `🕒 ${ev.time_label} (UTC-4)` : '';
+      return `
       <article class="cs-mm-card ${idx === 0 ? 'is-selected' : ''}">
-        <div class="cs-mm-card-head">${escapeHtml(ev.day_label || ev.event_date || 'EVENTO HQT')}</div>
+        <div class="cs-mm-card-head">${escapeHtml(headLabel)}</div>
         <div class="cs-mm-card-art">
           ${ev.image_url ? `<img src="${escapeHtml(ev.image_url)}" alt="${escapeHtml(ev.title)}" />` : '<span class="cs-mm-emoji">🎯</span>'}
         </div>
         <div class="cs-mm-card-foot">
           <h3>${escapeHtml(ev.title || 'Evento HQT')}</h3>
           <p>${escapeHtml(ev.description || 'Evento especial de la comunidad.')}</p>
-          <div class="cs-mm-status">⏱ ${escapeHtml(formatBolivianCountdown(ev.event_date))}</div>
+          ${timeBadge ? `<div style="font-family:'Share Tech Mono',monospace; font-size:11px; color:#e4ae39; margin-top:4px;">${escapeHtml(timeBadge)}</div>` : ''}
+          <div class="cs-mm-status">⏱ ${escapeHtml(formatBolivianCountdown(ev))}</div>
         </div>
       </article>
-    `).join('');
+    `;
+    }).join('');
 
     info.textContent = `Mostrando ${slice.length} de ${state.events.length} eventos · Hora oficial Bolivia (UTC-4)`;
   }
 
   /* ================= RADIO VIEW (Music Kits) ================= */
   function getVisibleSongs() {
-    const unlocked = getUnlockedSongIds();
-    return state.songs.filter((s) => !s.locked || unlocked.includes(s.id));
+    return state.songs.filter((s) => isSongUnlocked(s));
   }
 
   function formatTime(sec) {
@@ -568,6 +650,7 @@
     if (!list.length) return;
     const idx = ((index % list.length) + list.length) % list.length;
     const song = list[idx];
+    if (!song || !isSongUnlocked(song)) return;
     state.currentTrackIdx = idx;
     pauseMenuBgm();
     state.audio._hqtChannel = 'music';
@@ -585,24 +668,28 @@
     const visible = getVisibleSongs();
     const lockedCount = state.songs.length - visible.length;
 
-    if (!visible.length) {
-      box.innerHTML = `<div style="grid-column:1/-1; padding:24px; background:#161d24; color:#cfd8e2;">Aún no tienes Music Kits desbloqueados. Usa el botón de pista aleatoria para descubrir la palabra secreta.</div>`;
+    if (!visible.length && lockedCount === 0) {
+      box.innerHTML = `<div style="grid-column:1/-1; padding:24px; background:#161d24; color:#cfd8e2;">Aún no hay Music Kits cargados en el servidor.</div>`;
       return;
     }
 
-    box.innerHTML = visible.map((s, i) => `
+    const cardsHtml = visible.map((s, i) => `
       <div class="cs-track-tile ${i === state.currentTrackIdx ? 'is-playing' : ''}" data-track-idx="${i}">
-        <div class="cs-track-rarity">${s.locked ? '★ MUSIC KIT DESBLOQUEADO' : 'MUSIC KIT · BASE'}</div>
+        <div class="cs-track-rarity">${getSongCodeVariants(s).length ? '★ MUSIC KIT DESBLOQUEADO' : 'MUSIC KIT · BASE'}</div>
         <div class="cs-track-title">${escapeHtml(cleanSongTitle(s.title))}</div>
-        <div class="cs-track-meta">${escapeHtml(s.duration || 'AUDIO HQT')}</div>
+        <div class="cs-track-meta">${escapeHtml(s.duration_label || 'AUDIO HQT')}</div>
       </div>
-    `).join('') + (lockedCount > 0 ? `
-      <div class="cs-track-tile" style="opacity:0.65; border-bottom-color:#4b5563; cursor:default;">
-        <div class="cs-track-rarity" style="color:#9db0c4;">CLASIFICADO</div>
-        <div class="cs-track-title">+${lockedCount} tema(s) oculto(s)</div>
+    `).join('');
+
+    const lockedHtml = lockedCount > 0 ? `
+      <div class="cs-track-tile" style="opacity:0.72; border-bottom-color:#4b5563; cursor:default;">
+        <div class="cs-track-rarity" style="color:#9db0c4;">🔒 CLASIFICADO</div>
+        <div class="cs-track-title">+${lockedCount} tema${lockedCount === 1 ? '' : 's'} oculto${lockedCount === 1 ? '' : 's'}</div>
         <div class="cs-track-meta">Descifra las palabras secretas</div>
       </div>
-    ` : '');
+    ` : '';
+
+    box.innerHTML = cardsHtml + lockedHtml;
 
     box.querySelectorAll('[data-track-idx]').forEach((el) => {
       el.addEventListener('click', () => playTrack(Number(el.dataset.trackIdx)));
@@ -650,51 +737,41 @@
     });
 
     document.getElementById('cs-radio-hint-btn').addEventListener('click', () => {
-      const unlocked = getUnlockedSongIds();
-      const lockedWithHints = state.songs.filter((s) => s.locked && !unlocked.includes(s.id) && s.secret_hint);
+      const lockedWithHints = state.songs.filter((s) => !isSongUnlocked(s) && s.hint && String(s.hint).trim());
       const hintBox = document.getElementById('cs-radio-hint-box');
       if (!lockedWithHints.length) {
         hintBox.textContent = 'No hay pistas pendientes por desbloquear.';
         return;
       }
       const pick = lockedWithHints[Math.floor(Math.random() * lockedWithHints.length)];
-      hintBox.textContent = `💡 Pista: ${pick.secret_hint}`;
+      hintBox.textContent = `💡 Pista: ${pick.hint}`;
     });
 
     document.getElementById('cs-radio-unlock-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const inp = document.getElementById('cs-radio-code-input');
-      const raw = inp.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const norm = normalizeSecretWord(inp.value);
       inp.value = '';
-      if (!raw) return;
+      if (!norm) return;
 
-      const unlocked = getUnlockedSongIds();
-      const match = state.songs.find((s) => {
-        if (!s.locked || !s.secret_word) return false;
-        const words = String(s.secret_word).split(/[,;\n|]+/).map((w) => w.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')).filter(Boolean);
-        return words.includes(raw);
-      });
-
+      const match = state.songs.find((s) => getSongCodeVariants(s).includes(norm));
       if (!match) {
         showToast('Código incorrecto. Usa el botón de pista aleatoria.');
         return;
       }
-      if (unlocked.includes(match.id)) {
+      if (isSongUnlocked(match)) {
         showToast(`Ya tenías desbloqueado: ${cleanSongTitle(match.title)}`);
         return;
       }
 
+      const primaryCode = getSongCodeVariants(match)[0];
+      state.unlockedCodes.push(primaryCode);
+      saveUnlockedCodes();
+
       if (sb && state.user && state.profile) {
-        const updatedSongs = [...unlocked, match.id];
-        const newPts = (Number(state.profile.points) || 0) + 30;
-        const { data } = await sb.from('profiles').update({ unlocked_songs: updatedSongs, points: newPts }).eq('id', state.user.id).select().single();
+        const newExtra = (Number(state.profile.extra_pts) || 0) + 30;
+        const { data } = await sb.from('profiles').update({ extra_pts: newExtra }).eq('id', state.user.id).select().single();
         if (data) state.profile = data;
-      } else {
-        try {
-          const prefs = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}');
-          prefs.guestSongs = [...unlocked, match.id];
-          localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(prefs));
-        } catch { /* ignore */ }
       }
 
       renderProfileDrawer();
@@ -803,7 +880,7 @@
     const xpEl = document.getElementById('cs-user-xp');
 
     if (state.profile) {
-      const pts = Number(state.profile.points) || 0;
+      const pts = computeProfilePoints(state.profile);
       const lvl = Math.max(1, Math.floor(pts / 100) + 1);
       const pct = Math.min(100, pts % 100);
       nameEl.textContent = state.profile.username || 'Agente HQT';
@@ -873,8 +950,12 @@
 
   async function fetchLeaderboard() {
     if (!sb) return;
-    const { data } = await sb.from('profiles').select('username, points, avatar').order('points', { ascending: false }).limit(8);
-    state.leaderboard = data || [];
+    const { data } = await sb.from('profiles').select('username, found_eggs, extra_pts, avatar');
+    const ranked = (data || [])
+      .map((p) => ({ ...p, points: computeProfilePoints(p) }))
+      .sort((a, b) => b.points - a.points)
+      .slice(0, 8);
+    state.leaderboard = ranked;
     renderLeaderboard();
   }
 
