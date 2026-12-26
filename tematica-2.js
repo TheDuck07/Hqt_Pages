@@ -328,11 +328,17 @@
     }
   }
 
-  /* ================= ACCESS GUARD (?preview=1 or admin or enabled) ================= */
+  /* ================= ACCESS GUARD (?preview=1 or admin or enabled or >=23:00 BO) ================= */
   async function checkAccessGuard() {
     const params = new URLSearchParams(window.location.search);
     const isPreview = params.get('preview') === '1';
     let isEnabled = false;
+
+    // Auto-unlock at 23:00 Bolivia time (UTC-4)
+    const boliviaNow = new Date(Date.now() - 4 * 3600 * 1000);
+    if (boliviaNow.getUTCHours() >= 23) {
+      isEnabled = true;
+    }
 
     if (sb) {
       const { data: theme } = await sb.from('themes_config').select('enabled').eq('slug', 'tematica-2').maybeSingle();
