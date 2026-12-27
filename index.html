@@ -81,7 +81,8 @@
     (() => {
       const params = new URLSearchParams(window.location.search);
       const curtain = document.getElementById('t2-launch-curtain');
-      if (params.get('navidad') === '1') {
+      const isAdminRoute = params.get('admin') === '1' || window.location.pathname === '/admin';
+      if (params.get('navidad') === '1' || isAdminRoute) {
         if (curtain) curtain.hidden = true;
         return;
       }

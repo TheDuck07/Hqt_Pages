@@ -2406,18 +2406,36 @@
 
     await fetchAllData();
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const isAdminRoute = urlParams.get('admin') === '1' || window.location.pathname === '/admin';
+
+    function applyAdminRouteView() {
+      if (!isAdminRoute) return;
+      const navLinks = document.getElementById('nav-links');
+      if (navLinks) navLinks.style.display = 'none';
+      if (state.isAdmin) {
+        switchView('admin');
+      } else {
+        switchView('login');
+      }
+    }
+
     if (sb) {
       const { data: sessionData } = await sb.auth.getSession();
       await loadUserProfile(sessionData && sessionData.session ? sessionData.session.user : null);
+      applyAdminRouteView();
 
       // IMPORTANT: Never await Supabase calls synchronously inside onAuthStateChange (causes navigator.locks deadlock!)
       sb.auth.onAuthStateChange((_event, session) => {
-        setTimeout(() => {
-          loadUserProfile(session ? session.user : null);
+        setTimeout(async () => {
+          await loadUserProfile(session ? session.user : null);
+          applyAdminRouteView();
         }, 0);
       });
 
       initRealtime();
+    } else {
+      applyAdminRouteView();
     }
 
     const firstUnlocked = getActiveSongs().findIndex((s) => isSongUnlocked(s));
