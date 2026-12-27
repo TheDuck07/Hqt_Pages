@@ -1124,6 +1124,131 @@
     }
     .cs-toast.is-show { opacity: 1; transform: translateY(0); }
 
+    /* CS:GO Auth & Profile Modal */
+    .cs-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9600;
+      background: rgba(8, 12, 18, 0.84);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .cs-modal-backdrop[hidden] { display: none !important; }
+    .cs-modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: #141c24;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-top: 4px solid var(--cs-gold);
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.82);
+    }
+    .cs-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      padding-bottom: 10px;
+    }
+    .cs-modal-head h2 {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: 0.08em;
+      color: var(--cs-gold);
+    }
+    .cs-modal-close {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #cbd5e1;
+      width: 30px;
+      height: 30px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .cs-modal-close:hover { border-color: #fff; color: #fff; }
+    .cs-google-btn {
+      width: 100%;
+      background: #ffffff;
+      color: #111827;
+      border: none;
+      padding: 11px 14px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .cs-google-btn:hover { background: #f1f5f9; }
+    .cs-auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .cs-auth-tab {
+      background: #0e141b;
+      color: #9db0c4;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+    .cs-auth-tab.is-active {
+      background: #233040;
+      color: #ffffff;
+      border-color: var(--cs-gold);
+    }
+    .cs-auth-drawer-bar {
+      padding: 0 16px 12px;
+      display: flex;
+      gap: 6px;
+    }
+    .cs-auth-drawer-btn {
+      flex: 1;
+      background: var(--cs-green);
+      color: #ffffff;
+      border: none;
+      padding: 8px 10px;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+    .cs-auth-drawer-btn:hover { background: #5ca645; }
+    .cs-auth-drawer-btn.secondary {
+      background: rgba(14, 19, 24, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #e2e8f0;
+    }
+    .cs-egg-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .cs-egg-chip {
+      background: rgba(228, 174, 57, 0.14);
+      border: 1px solid rgba(228, 174, 57, 0.45);
+      color: #fde68a;
+      padding: 4px 8px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+    }
+
     /* Secret Power-Off Glitch Transition */
     body.is-secret-glitching .cs-shell {
       animation: csSecretGlitch 0.16s steps(2, end) infinite;
@@ -1332,6 +1457,10 @@
 
         <button type="button" class="cs-rail-btn" data-view="inventario" data-tip="DESEOS Y OPERACIONES" aria-label="Deseos y Operaciones">
           <svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v2H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 0h-4V4h4v2z"/></svg>
+        </button>
+
+        <button type="button" class="cs-rail-btn" id="cs-rail-account-btn" data-tip="CUENTA / INICIAR SESIÓN" aria-label="Cuenta e Iniciar Sesión">
+          <svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg>
         </button>
       </div>
 
@@ -1551,6 +1680,10 @@
         </div>
       </div>
 
+      <div class="cs-auth-drawer-bar" id="cs-auth-drawer-bar">
+        <button type="button" class="cs-auth-drawer-btn" id="cs-drawer-auth-btn">🔑 INICIAR SESIÓN</button>
+      </div>
+
       <div class="cs-skill-strip" id="cs-theme-strip">
         <span>★ 2° Temática: Counter-Strike</span>
         <span>⌄</span>
@@ -1587,12 +1720,64 @@
     </div>
   </div>
 
+  <!-- AUTH & PROFILE MODAL -->
+  <div id="cs-auth-modal" class="cs-modal-backdrop" hidden>
+    <div class="cs-modal-card">
+      <div class="cs-modal-head">
+        <h2 id="cs-modal-title">CUENTA DE OPERADOR // HQT</h2>
+        <button type="button" id="cs-modal-close" class="cs-modal-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <!-- LOGGED OUT VIEW -->
+      <div id="cs-auth-logged-out" style="display:flex; flex-direction:column; gap:12px;">
+        <button type="button" id="cs-btn-google" class="cs-google-btn">
+          <span>G</span> CONTINUAR CON GOOGLE
+        </button>
+
+        <div style="text-align:center; font-family:'Share Tech Mono',monospace; font-size:11px; color:#8b9bb0;">— O CON CORREO Y CONTRASEÑA —</div>
+
+        <div class="cs-auth-tabs">
+          <button type="button" class="cs-auth-tab is-active" data-cs-auth-mode="login">INICIAR SESIÓN</button>
+          <button type="button" class="cs-auth-tab" data-cs-auth-mode="register">CREAR CUENTA</button>
+        </div>
+
+        <form id="cs-auth-form" style="display:flex; flex-direction:column; gap:9px;">
+          <input type="text" id="cs-auth-username" class="cs-input" placeholder="Nombre de usuario (o ADMIN)" autocomplete="username" />
+          <input type="email" id="cs-auth-email" class="cs-input" placeholder="Correo electrónico" autocomplete="email" />
+          <input type="password" id="cs-auth-password" class="cs-input" placeholder="Contraseña (mín. 6 caracteres)" autocomplete="current-password" required />
+          <button type="submit" id="cs-auth-submit" class="cs-go-btn" style="width:100%; font-size:16px; padding:11px;">ENTRAR A LA OPERACIÓN</button>
+        </form>
+      </div>
+
+      <!-- LOGGED IN PROFILE VIEW -->
+      <div id="cs-auth-logged-in" hidden style="display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; align-items:center; gap:12px; background:#0e141b; padding:12px; border:1px solid rgba(255,255,255,0.12);">
+          <div id="cs-prof-avatar" style="font-size:34px;">🎯</div>
+          <div>
+            <div id="cs-prof-name" style="font-size:18px; font-weight:700; color:#fff;">Operador</div>
+            <div id="cs-prof-pts" style="font-family:'Share Tech Mono',monospace; font-size:13px; color:#4dff88;">0 PTS</div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12px; color:#9db0c4; margin-bottom:6px; font-family:'Share Tech Mono',monospace;">EASTER EGGS DESBLOQUEADOS:</div>
+          <div id="cs-prof-eggs" class="cs-egg-chip-list"></div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a href="./admin" id="cs-prof-admin-link" class="cs-auth-drawer-btn secondary" style="text-align:center; text-decoration:none;" hidden>⚙ PANEL ADMIN</a>
+          <button type="button" id="cs-btn-logout" class="cs-auth-drawer-btn secondary" style="border-color:#eb4b4b; color:#fca5a5;">CERRAR SESIÓN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="cs-glitch-curtain" class="cs-glitch-curtain" aria-hidden="true"></div>
   <div id="cs-toast" class="cs-toast"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="./supabase-config.js?v=7"></script>
-  <script src="./tematica-2.js?v=11"></script>
+  <script src="./tematica-2.js?v=12"></script>
   <script type="module" src="./tematica-2-3d.js?v=6"></script>
 </body>
 </html>

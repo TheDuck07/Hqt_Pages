@@ -899,12 +899,201 @@
     }).join('');
   }
 
-  /* ================= RIGHT DRAWER PROFILE & LEADERBOARD ================= */
+  /* ================= RIGHT DRAWER PROFILE & AUTH MODAL ================= */
+  async function reloadCurrentUser(user) {
+    state.user = user || null;
+    state.profile = null;
+    state.isAdmin = false;
+    if (sb && state.user) {
+      const { data: prof } = await sb.from('profiles').select('*').eq('id', state.user.id).maybeSingle();
+      if (prof) {
+        state.profile = prof;
+        state.isAdmin = Boolean(prof.is_admin);
+      }
+    }
+    renderProfileDrawer();
+    renderOperations();
+    renderRadioTracks();
+    renderAuthModalState();
+  }
+
+  function renderAuthModalState() {
+    const outBox = document.getElementById('cs-auth-logged-out');
+    const inBox = document.getElementById('cs-auth-logged-in');
+    const title = document.getElementById('cs-modal-title');
+    if (!outBox || !inBox) return;
+
+    if (state.user && state.profile) {
+      outBox.hidden = true;
+      inBox.hidden = false;
+      title.textContent = 'PERFIL DE OPERADOR // HQT';
+      const pts = computeProfilePoints(state.profile);
+      document.getElementById('cs-prof-avatar').textContent = state.profile.avatar || '🎯';
+      document.getElementById('cs-prof-name').textContent = state.profile.username || 'Operador HQT';
+      document.getElementById('cs-prof-pts').textContent = `${pts} PTS TOTALES`;
+      const adminLink = document.getElementById('cs-prof-admin-link');
+      if (adminLink) adminLink.hidden = !state.isAdmin;
+
+      const eggsBox = document.getElementById('cs-prof-eggs');
+      const found = Array.isArray(state.profile.found_eggs) ? state.profile.found_eggs : [];
+      eggsBox.innerHTML = found.length
+        ? found.map((id) => `<span class="cs-egg-chip">★ ${escapeHtml(id.replace('egg-', '').toUpperCase())}</span>`).join('')
+        : '<span style="font-size:12px; color:#8b9bb0;">Aún no descubriste secretos. Explora la Zona Secreta.</span>';
+    } else {
+      outBox.hidden = false;
+      inBox.hidden = true;
+      title.textContent = 'CUENTA DE OPERADOR // HQT';
+    }
+  }
+
+  function openAuthModal() {
+    const modal = document.getElementById('cs-auth-modal');
+    if (!modal) return;
+    renderAuthModalState();
+    modal.hidden = false;
+  }
+
+  function closeAuthModal() {
+    const modal = document.getElementById('cs-auth-modal');
+    if (modal) modal.hidden = true;
+  }
+
+  function initAuthModal() {
+    const railBtn = document.getElementById('cs-rail-account-btn');
+    const drawerBtn = document.getElementById('cs-drawer-auth-btn');
+    const closeBtn = document.getElementById('cs-modal-close');
+    const modal = document.getElementById('cs-auth-modal');
+    if (railBtn) railBtn.addEventListener('click', openAuthModal);
+    if (drawerBtn) drawerBtn.addEventListener('click', openAuthModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeAuthModal);
+    if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeAuthModal(); });
+
+    let authMode = 'login';
+    const submitBtn = document.getElementById('cs-auth-submit');
+    document.querySelectorAll('[data-cs-auth-mode]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        authMode = tab.dataset.csAuthMode;
+        document.querySelectorAll('[data-cs-auth-mode]').forEach((t) => t.classList.toggle('is-active', t === tab));
+        if (submitBtn) submitBtn.textContent = authMode === 'login' ? 'ENTRAR A LA OPERACIÓN' : 'CREAR CUENTA AL INSTANTE';
+      });
+    });
+
+    const gBtn = document.getElementById('cs-btn-google');
+    if (gBtn) {
+      gBtn.addEventListener('click', async () => {
+        if (!sb) return;
+        const { error } = await sb.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: window.location.origin + '/tematica-2.html',
+            queryParams: { prompt: 'select_account' }
+          }
+        });
+        if (error) showToast('Error Google: ' + error.message);
+      });
+    }
+
+    const form = document.getElementById('cs-auth-form');
+    if (form) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!sb) return;
+        const username = document.getElementById('cs-auth-username').value.trim();
+        const email = document.getElementById('cs-auth-email').value.trim();
+        const password = document.getElementById('cs-auth-password').value;
+
+        if (window.ESTACIONES_CONFIG && username.toUpperCase() === window.ESTACIONES_CONFIG.ADMIN_USERNAME) {
+          const { data, error } = await sb.auth.signInWithPassword({
+            email: window.ESTACIONES_CONFIG.ADMIN_EMAIL,
+            password
+          });
+          if (error || !data.user) {
+            showToast('Contraseña incorrecta para ADMIN.');
+            return;
+          }
+          form.reset();
+          await reloadCurrentUser(data.user);
+          showToast('★ Sesión ADMIN iniciada.');
+          closeAuthModal();
+          return;
+        }
+
+        if (!email) {
+          showToast('Ingresa tu correo electrónico.');
+          return;
+        }
+
+        if (authMode === 'register') {
+          if (password.length < 6) {
+            showToast('Usa una contraseña de al menos 6 caracteres.');
+            return;
+          }
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'CREANDO CUENTA...';
+          try {
+            const displayName = username || email.split('@')[0];
+            const { data: fnData, error: fnErr } = await sb.functions.invoke('instant-signup', {
+              body: { email, password, username: displayName }
+            });
+            if (fnErr || (fnData && fnData.error)) {
+              showToast((fnData && fnData.error) || (fnErr && fnErr.message) || 'Error creando cuenta.');
+              return;
+            }
+            const { data: sData, error: sErr } = await sb.auth.signInWithPassword({ email, password });
+            if (sErr || !sData.user) {
+              showToast('Cuenta creada. Ahora inicia sesión.');
+              return;
+            }
+            form.reset();
+            await reloadCurrentUser(sData.user);
+            await fetchLeaderboard();
+            showToast('★ ¡Cuenta creada y conectada!');
+            closeAuthModal();
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'CREAR CUENTA AL INSTANTE';
+          }
+          return;
+        }
+
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error || !data.user) {
+          showToast('Correo o contraseña incorrectos.');
+          return;
+        }
+        form.reset();
+        await reloadCurrentUser(data.user);
+        showToast('★ ¡Sesión iniciada!');
+        closeAuthModal();
+      });
+    }
+
+    const logoutBtn = document.getElementById('cs-btn-logout');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', async () => {
+        if (!sb) return;
+        await sb.auth.signOut();
+        await reloadCurrentUser(null);
+        showToast('Sesión cerrada.');
+        closeAuthModal();
+      });
+    }
+
+    if (sb) {
+      sb.auth.onAuthStateChange((_ev, sess) => {
+        setTimeout(() => {
+          reloadCurrentUser(sess ? sess.user : null);
+        }, 0);
+      });
+    }
+  }
+
   function renderProfileDrawer() {
     const nameEl = document.getElementById('cs-user-name');
     const avEl = document.getElementById('cs-user-avatar');
     const rankEl = document.getElementById('cs-user-rank');
     const xpEl = document.getElementById('cs-user-xp');
+    const authBtn = document.getElementById('cs-drawer-auth-btn');
 
     if (state.profile) {
       const pts = computeProfilePoints(state.profile);
@@ -914,6 +1103,10 @@
       avEl.textContent = state.profile.avatar || '🎯';
       rankEl.textContent = `Rango ${lvl} · ${pts} PTS`;
       xpEl.style.width = `${Math.max(8, pct)}%`;
+      if (authBtn) {
+        authBtn.textContent = '👤 VER MI PERFIL';
+        authBtn.classList.add('secondary');
+      }
       const authorInp = document.getElementById('cs-wish-author');
       if (authorInp && !authorInp.value) authorInp.value = state.profile.username || '';
     } else {
@@ -921,6 +1114,10 @@
       avEl.textContent = '🎯';
       rankEl.textContent = 'Sin sesión · 0 PTS';
       xpEl.style.width = '10%';
+      if (authBtn) {
+        authBtn.textContent = '🔑 INICIAR SESIÓN';
+        authBtn.classList.remove('secondary');
+      }
     }
   }
 
@@ -995,6 +1192,7 @@
     initPowerSecretTrigger();
     initGlobalButtonSfx();
     initNavigation();
+    initAuthModal();
     initCountdown();
     initRadioControls();
     initWishForm();
