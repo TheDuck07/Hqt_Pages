@@ -7,7 +7,16 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>HQT — Navidad en el Caos</title>
+  <title>HQT — Temática 02</title>
+  <script>
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      const isAdminRoute = params.get('admin') === '1' || window.location.pathname === '/admin';
+      if (params.get('navidad') !== '1' && !isAdminRoute) {
+        window.location.replace('./tematica-2.html');
+      }
+    })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon-tree.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,79 +27,6 @@
 </head>
 
 <body>
-  <!-- TEMÁTICA #2 LAUNCH COUNTDOWN CURTAIN (23:00 HRS BOLIVIA UTC-4) -->
-  <style>
-    #t2-launch-curtain {
-      position: fixed;
-      inset: 0;
-      z-index: 999999;
-      background: #000000;
-      color: #f8fafc;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 22px;
-      padding: 24px;
-      text-align: center;
-      font-family: 'DM Mono', monospace;
-      user-select: none;
-    }
-    #t2-launch-curtain[hidden] { display: none !important; }
-    .t2-curtain-title {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: clamp(1.1rem, 3.2vw, 1.8rem);
-      letter-spacing: 0.24em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.72);
-    }
-    .t2-curtain-clock {
-      font-family: 'DM Mono', monospace;
-      font-size: clamp(3.2rem, 12vw, 7.6rem);
-      font-weight: 500;
-      letter-spacing: 0.08em;
-      color: #ffffff;
-      text-shadow: 0 0 28px rgba(255, 255, 255, 0.22);
-      line-height: 1;
-    }
-    .t2-curtain-sub {
-      font-size: 0.82rem;
-      letter-spacing: 0.16em;
-      color: rgba(255, 255, 255, 0.35);
-      text-transform: uppercase;
-    }
-    .t2-curtain-audio-hint {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 0.74rem;
-      letter-spacing: 0.12em;
-      color: rgba(255, 255, 255, 0.35);
-      transition: opacity 0.4s ease;
-    }
-    .t2-curtain-audio-hint.is-hidden { opacity: 0; pointer-events: none; }
-  </style>
-  <div id="t2-launch-curtain" aria-live="polite">
-    <div class="t2-curtain-title">tematica #2 llega en:</div>
-    <div id="t2-curtain-clock" class="t2-curtain-clock">00:00:00</div>
-    <div class="t2-curtain-sub">22:36 HRS · HORA BOLIVIA (UTC-4)</div>
-    <div id="t2-curtain-audio-hint" class="t2-curtain-audio-hint">haz clic en la pantalla para activar el sonido del reloj</div>
-  </div>
-  <script>
-    (() => {
-      const params = new URLSearchParams(window.location.search);
-      const curtain = document.getElementById('t2-launch-curtain');
-      const isAdminRoute = params.get('admin') === '1' || window.location.pathname === '/admin';
-      if (params.get('navidad') === '1' || isAdminRoute) {
-        if (curtain) curtain.hidden = true;
-        return;
-      }
-      // Temática #2 is live — redirect immediately without countdown
-      window.location.replace('./tematica-2.html');
-    })();
-  </script>
-
   <!-- Ambient Snowfall Layer -->
   <canvas id="snow-canvas" aria-hidden="true"></canvas>
 
