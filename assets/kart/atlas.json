@@ -2,7 +2,7 @@
     "jacket":  {
                    "sheet":  "jacket.png",
                    "sheetH":  576,
-                   "name":  "Piloto Fur",
+                   "name":  "Ale",
                    "frames":  {
                                   "left":  {
                                                "y":  196,
@@ -34,7 +34,7 @@
     "winter":  {
                    "sheet":  "winter.png",
                    "sheetH":  576,
-                   "name":  "Piloto Boina",
+                   "name":  "Xray",
                    "frames":  {
                                   "left":  {
                                                "y":  187,
@@ -162,7 +162,7 @@
     "shadow":  {
                    "sheet":  "shadow.png",
                    "sheetH":  576,
-                   "name":  "Oso Sombra",
+                   "name":  "Ninjacr",
                    "frames":  {
                                   "left":  {
                                                "y":  200,
@@ -194,7 +194,7 @@
     "catmech":  {
                     "sheet":  "catmech.png",
                     "sheetH":  576,
-                    "name":  "Gato Mech",
+                    "name":  "Perroserio",
                     "frames":  {
                                    "left":  {
                                                 "y":  197,

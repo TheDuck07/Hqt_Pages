@@ -11,11 +11,11 @@ import * as THREE from 'three';
 const KART_ROSTER = [
   { id: 'corolla', name: 'Toyota Corolla', color: '#f8fafc', maxSpd: 62, accel: 34, turn: 2.35 },
   { id: 'redbull', name: 'Red Bull F1',    color: '#3b82f6', maxSpd: 66, accel: 33, turn: 2.20 },
-  { id: 'catmech', name: 'Gato Mech',      color: '#eab308', maxSpd: 61, accel: 37, turn: 2.40 },
-  { id: 'jacket',  name: 'Piloto Fur',     color: '#60a5fa', maxSpd: 63, accel: 35, turn: 2.32 },
+  { id: 'catmech', name: 'Perroserio',     color: '#eab308', maxSpd: 61, accel: 37, turn: 2.40 },
+  { id: 'jacket',  name: 'Ale',            color: '#60a5fa', maxSpd: 63, accel: 35, turn: 2.32 },
   { id: 'miata',   name: 'Mazda Miata',    color: '#ef4444', maxSpd: 62, accel: 36, turn: 2.45 },
-  { id: 'shadow',  name: 'Oso Sombra',     color: '#38bdf8', maxSpd: 64, accel: 34, turn: 2.30 },
-  { id: 'winter',  name: 'Piloto Boina',   color: '#a5f3fc', maxSpd: 61, accel: 37, turn: 2.42 }
+  { id: 'shadow',  name: 'Ninjacr',        color: '#38bdf8', maxSpd: 64, accel: 34, turn: 2.30 },
+  { id: 'winter',  name: 'Xray',           color: '#a5f3fc', maxSpd: 61, accel: 37, turn: 2.42 }
 ];
 
 const TOTAL_LAPS = 3;
