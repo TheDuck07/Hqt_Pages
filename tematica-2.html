@@ -67,7 +67,9 @@
       overflow: hidden;
       pointer-events: none;
       filter: blur(11px);
-      transform: scale(1.04);
+      transform: translateZ(0) scale(1.04);
+      will-change: transform;
+      contain: strict;
     }
     .nuke-cloud-1 {
       position: absolute;
@@ -141,9 +143,7 @@
        LEFT RAIL (CSGO_PanoramaLeftRail)
     ====================================================== */
     .cs-left-rail {
-      backdrop-filter: blur(9px);
-      -webkit-backdrop-filter: blur(9px);
-      background: var(--cs-glass-rail);
+      background: rgba(24, 33, 42, 0.86);
       border-right: 1px solid rgba(255, 255, 255, 0.22);
       display: flex;
       flex-direction: column;
@@ -254,9 +254,8 @@
       gap: 14px;
     }
     .cs-glass-box {
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      background: var(--cs-glass-panel);
+      background: rgba(32, 43, 54, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       padding: 12px 14px 14px;
       display: flex;
       flex-direction: column;
@@ -406,11 +405,9 @@
 
     /* Bottom Store Strip */
     .cs-store-strip {
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      background: var(--cs-glass-store);
+      background: rgba(26, 36, 46, 0.84);
       padding: 10px 14px 14px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -552,9 +549,7 @@
        PANORAMA FULL PANEL (JUEGOS / EVENTOS / RADIO / DESEOS)
     ====================================================== */
     .cs-panel {
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      background: rgba(54, 68, 82, 0.66);
+      background: rgba(34, 45, 56, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.16);
       padding: 20px 24px;
       min-height: calc(100dvh - 40px);
@@ -940,9 +935,7 @@
        RIGHT DRAWER (CSGO_PanoramaRightDrawer)
     ====================================================== */
     .cs-right-drawer {
-      backdrop-filter: blur(11px);
-      -webkit-backdrop-filter: blur(11px);
-      background: var(--cs-glass-drawer);
+      background: rgba(24, 33, 42, 0.88);
       border-left: 1px solid rgba(255, 255, 255, 0.18);
       display: flex;
       flex-direction: column;
@@ -1065,21 +1058,65 @@
       gap: 8px;
     }
     .cs-player-row {
-      background: rgba(31, 42, 54, 0.48);
+      background: rgba(31, 42, 54, 0.62);
       padding: 8px 10px;
       border-radius: 2px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
     }
-    .cs-player-row strong { display: block; font-size: 13px; color: #ffffff; }
-    .cs-player-row small { font-size: 11px; color: #a9d18e; }
+    .cs-player-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+    .cs-lb-avatar {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      border-radius: 3px;
+      background: #1b242e;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      overflow: hidden;
+      transition: transform 0.15s ease;
+    }
+    .cs-lb-avatar.is-top1 { border-color: #e4ae39; box-shadow: 0 0 8px rgba(228, 174, 57, 0.35); }
+    .cs-lb-avatar.is-top2 { border-color: #cbd5e1; }
+    .cs-lb-avatar.is-top3 { border-color: #cd7f32; }
+    .cs-lb-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cs-player-row:hover .cs-lb-avatar { transform: scale(1.08); }
+    .cs-player-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .cs-player-row strong {
+      display: block;
+      font-size: 13px;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cs-player-row small { display: block; font-size: 11px; color: #a9d18e; }
     .cs-player-pts {
       font-family: 'Share Tech Mono', monospace;
       font-size: 12px;
       color: var(--cs-gold);
       font-weight: 700;
+      flex-shrink: 0;
     }
     .cs-drawer-links {
       margin-top: auto;
@@ -1129,8 +1166,7 @@
       position: fixed;
       inset: 0;
       z-index: 9600;
-      background: rgba(8, 12, 18, 0.84);
-      backdrop-filter: blur(6px);
+      background: rgba(8, 12, 18, 0.88);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1379,6 +1415,7 @@
       0%, 100% { box-shadow: 0 0 28px rgba(228, 174, 57, 0.38); transform: scale(1); }
       50%      { box-shadow: 0 0 46px rgba(228, 174, 57, 0.72); transform: scale(1.04); }
     }
+    .cs-unlock-overlay.is-hidden .cs-unlock-coin { animation: none; }
     .cs-unlock-kicker {
       font-family: 'Share Tech Mono', monospace;
       font-size: 12px;

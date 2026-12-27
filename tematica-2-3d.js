@@ -99,8 +99,8 @@ function fixMixamoMaterials(root) {
   root.traverse((obj) => {
     if (!obj.isMesh) return;
     obj.frustumCulled = false;
-    obj.castShadow = true;
-    obj.receiveShadow = true;
+    obj.castShadow = false;
+    obj.receiveShadow = false;
     obj.visible = true;
 
     if (Array.isArray(obj.material)) {
@@ -109,6 +109,22 @@ function fixMixamoMaterials(root) {
       obj.material = buildSasPbrMaterial(obj.material);
     }
   });
+}
+
+function createSoftContactShadowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+  g.addColorStop(0, 'rgba(0, 0, 0, 0.42)');
+  g.addColorStop(0.55, 'rgba(0, 0, 0, 0.18)');
+  g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
 }
 
 function computeReliableBounds(root) {
@@ -149,24 +165,20 @@ function initCharacterStage() {
   camera.position.set(0, 1.28, 3.85);
   camera.lookAt(0, 1.05, 0);
 
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'default' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = false;
   container.appendChild(renderer.domElement);
 
-  // Nuke-style 3-point tactical lighting
+  // Nuke-style 3-point tactical lighting (no expensive per-frame shadowMap pass)
   const hemi = new THREE.HemisphereLight(0xe4f1ff, 0x444e3c, 1.45);
   scene.add(hemi);
 
   const keyLight = new THREE.DirectionalLight(0xfff2de, 2.3);
   keyLight.position.set(2.8, 5.2, 4.2);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
-  keyLight.shadow.bias = -0.0005;
   scene.add(keyLight);
 
   const rimLight = new THREE.DirectionalLight(0x7cc4ff, 1.35);
@@ -177,14 +189,17 @@ function initCharacterStage() {
   fillLight.position.set(-2.2, 1.5, 3.2);
   scene.add(fillLight);
 
-  // Subtle shadow catcher disc under feet
+  // Lightweight baked contact shadow disc under feet (0 extra render passes)
   const ground = new THREE.Mesh(
-    new THREE.CircleGeometry(1.35, 36),
-    new THREE.ShadowMaterial({ opacity: 0.34 })
+    new THREE.CircleGeometry(1.15, 24),
+    new THREE.MeshBasicMaterial({
+      map: createSoftContactShadowTexture(),
+      transparent: true,
+      depthWrite: false
+    })
   );
   ground.rotation.x = -Math.PI / 2;
-  ground.position.y = 0;
-  ground.receiveShadow = true;
+  ground.position.y = 0.005;
   scene.add(ground);
 
   const fbxLoader = new FBXLoader();
@@ -339,10 +354,14 @@ function initCharacterStage() {
       if (loaderLabel) loaderLabel.remove();
       emitLoadState(100, true, '✓ OPERACIÓN 02 LISTA · OPERADOR 3D DESPLEGADO');
 
-      // Preload remaining non-dancing lobby animations in background
-      LOBBY_ANIMS.forEach((entry) => {
-        if (entry.key !== initialEntry.key) loadExtraClip(entry);
-      });
+      // Lazily preload remaining non-dancing lobby animations sequentially to avoid CPU spikes
+      const remaining = LOBBY_ANIMS.filter((entry) => entry.key !== initialEntry.key);
+      (async () => {
+        for (const entry of remaining) {
+          await new Promise((r) => setTimeout(r, 2500));
+          await loadExtraClip(entry);
+        }
+      })();
       scheduleNextRandomLobbyAnim();
     },
     (xhr) => {
@@ -380,20 +399,37 @@ function initCharacterStage() {
     }
   };
 
-  // Render loop (pauses automatically when Lobby view is not active)
-  const clock = new THREE.Clock();
+  // Optimized render loop:
+  // - Pauses when tab is hidden, when Lobby view is inactive, or when a modal covers the screen
+  // - Throttled to ~30 FPS idle (~60 FPS while dragging) to save CPU/GPU
   const lobbyView = document.getElementById('view-lobby');
+  const authModal = document.getElementById('cs-auth-modal');
+  let lastRenderTime = performance.now();
 
-  function animate() {
+  function animate(now) {
     requestAnimationFrame(animate);
-    if (lobbyView && !lobbyView.classList.contains('is-active')) {
-      clock.getDelta();
+    if (document.hidden) {
+      lastRenderTime = now;
       return;
     }
-    const dt = Math.min(clock.getDelta(), 0.05);
+    if (lobbyView && !lobbyView.classList.contains('is-active')) {
+      lastRenderTime = now;
+      return;
+    }
+    if (authModal && !authModal.hidden) {
+      lastRenderTime = now;
+      return;
+    }
+
+    const minFrameMs = isDragging ? 16 : 33; // 60 FPS while rotating, 30 FPS idle
+    const elapsedMs = now - lastRenderTime;
+    if (elapsedMs < minFrameMs) return;
+    lastRenderTime = now;
+
+    const dt = Math.min(elapsedMs / 1000, 0.08);
     if (mixer) mixer.update(dt);
     if (modelRoot) {
-      currentRotY += (targetRotY - currentRotY) * 0.12;
+      currentRotY += (targetRotY - currentRotY) * (isDragging ? 0.25 : 0.14);
       modelRoot.rotation.y = currentRotY;
     }
     renderer.render(scene, camera);

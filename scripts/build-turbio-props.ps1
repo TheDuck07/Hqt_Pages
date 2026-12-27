@@ -1,4 +1,4 @@
-﻿Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Drawing
 
 $ErrorActionPreference = 'Stop'
 $srcDir = 'C:\Users\ducka\.gemini\antigravity\brain\bd0e9592-ea34-4db4-a928-015862658dbc\.user_uploaded'

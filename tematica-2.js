@@ -407,6 +407,7 @@
   function initCountdown() {
     const targetDate = new Date('2026-12-31T23:59:59-04:00').getTime();
     function tick() {
+      if (document.hidden) return;
       const diff = Math.max(0, targetDate - Date.now());
       const d = Math.floor(diff / 86400000);
       const h = Math.floor((diff % 86400000) / 3600000);
@@ -1221,6 +1222,16 @@
     }
   }
 
+  function renderLeaderboardAvatarHtml(avatarVal, rankIdx) {
+    const val = String(avatarVal || '🎯').trim();
+    const topClass = rankIdx === 0 ? ' is-top1' : (rankIdx === 1 ? ' is-top2' : (rankIdx === 2 ? ' is-top3' : ''));
+    const isImage = val.startsWith('data:image/') || val.startsWith('http://') || val.startsWith('https://');
+    if (isImage) {
+      return `<div class="cs-lb-avatar${topClass}"><img src="${escapeHtml(val)}" alt="Avatar" loading="lazy" decoding="async" onerror="this.replaceWith(document.createTextNode('🎯'))" /></div>`;
+    }
+    return `<div class="cs-lb-avatar${topClass}">${escapeHtml(val || '🎯')}</div>`;
+  }
+
   function renderLeaderboard() {
     const list = document.getElementById('cs-leaderboard-list');
     if (!list) return;
@@ -1230,9 +1241,12 @@
     }
     list.innerHTML = state.leaderboard.slice(0, 6).map((p, idx) => `
       <div class="cs-player-row">
-        <div>
-          <strong>#${idx + 1} ${escapeHtml(p.username || 'Agente')}</strong>
-          <small>En línea · HQT CS:GO</small>
+        <div class="cs-player-left">
+          ${renderLeaderboardAvatarHtml(p.avatar, idx)}
+          <div class="cs-player-meta">
+            <strong>#${idx + 1} ${escapeHtml(p.username || 'Agente')}</strong>
+            <small>En línea · HQT CS:GO</small>
+          </div>
         </div>
         <span class="cs-player-pts">${Number(p.points) || 0} PTS</span>
       </div>
