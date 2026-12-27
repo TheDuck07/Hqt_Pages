@@ -36,7 +36,8 @@ Cada Easter Egg desbloqueado por primera vez otorga **`+30 PTS`** en el perfil d
 | **19** | `egg-finos` | `finos`<br>`fino señores` (`fino senores`)<br>`finos señores` | *A SU ORDEN ESTIMADO OPRESOR* | Superpone la imagen **`unknown`** (`finos-unknown.jpg`) mientras reproduce **`musica-caballeros.m4a`**. |
 | **20** | `egg-rickroll` | `741596387412369.25879` | *(Sin subtítulo)* | Todo comienza a buguearse entrelazando texturas de juegos, sprites y audios distorsionados a distintas velocidades; luego cae en silencio absoluto y pantalla negra antes de lanzar de golpe el video **Rick Roll** a pantalla completa. |
 | **21** | `egg-4` | `4` | *(Silencio total)* | Pone la pantalla completamente negra en silencio absoluto durante **1 minuto (60 segundos)**; al terminar, disuelve lentamente la imagen de los monitores (`hqt-4-monitors.jpg`) junto con **`Mr. Sandman (Old and Distorted)`**. |
+| **22** | `egg-33` | **33 clics al Operador 3D** *(Temática #2 CS:GO)* | *(Baile + Radio)* | Al hacer clic **33 veces** sobre el operador 3D en el lobby de Temática #2, revela el Easter Egg **`33`**, el operador comienza a bailar (`Silly_Dancing` / `Swing_Dancing`) y se desbloquea + reproduce automáticamente **`EZ4ENCE — The Verkkars`** en la Radio (+30 PTS). |
 
 ---
 
-*Última actualización: 26 de diciembre de 2026 — HQT Estaciones.*
+*Última actualización: 27 de diciembre de 2026 — HQT Estaciones.*

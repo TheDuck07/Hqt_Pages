@@ -143,6 +143,9 @@
   function isSongUnlocked(song) {
     const variants = getSongCodeVariants(song);
     if (!variants.length) return true;
+    if (variants.includes('33') && state.profile && Array.isArray(state.profile.found_eggs) && state.profile.found_eggs.includes('egg-33')) {
+      return true;
+    }
     return variants.some((v) => state.unlockedCodes.includes(v));
   }
 
@@ -1304,6 +1307,68 @@
     renderLeaderboard();
   }
 
+  /* ================= EASTER EGG "33" (33 CLICKS AL OPERADOR 3D) ================= */
+  function initOperator33EasterEgg() {
+    window.addEventListener('hqt-easter-egg-33', async () => {
+      // 1) Desbloquear código "33" para la Radio (EZ4ENCE)
+      if (!state.unlockedCodes.includes('33')) {
+        state.unlockedCodes.push('33');
+        saveUnlockedCodes();
+      }
+
+      // 2) Registrar Easter Egg "egg-33" en el perfil de Supabase (+30 PTS automáticos)
+      let newlyUnlockedEgg = false;
+      if (sb && state.user && state.profile) {
+        const curEggs = Array.isArray(state.profile.found_eggs) ? [...state.profile.found_eggs] : [];
+        if (!curEggs.includes('egg-33')) {
+          curEggs.push('egg-33');
+          newlyUnlockedEgg = true;
+          const { data } = await sb
+            .from('profiles')
+            .update({ found_eggs: curEggs })
+            .eq('id', state.user.id)
+            .select()
+            .single();
+          if (data) state.profile = data;
+        }
+      }
+
+      // 3) Actualizar UI (Radio, Perfil, Leaderboard, Store)
+      renderProfileDrawer();
+      renderAuthModalState();
+      renderRadioTracks();
+      renderStoreStrip();
+      fetchLeaderboard();
+
+      // 4) Reproducir inmediatamente EZ4ENCE en la Radio
+      const visible = getVisibleSongs();
+      const ezIdx = visible.findIndex((s) =>
+        String(s.file_name || '').toLowerCase().includes('ez4ence') ||
+        getSongCodeVariants(s).includes('33')
+      );
+      if (ezIdx >= 0) {
+        playTrack(ezIdx);
+      } else {
+        pauseMenuBgm();
+        state.audio._hqtChannel = 'music';
+        state.audio.src = './assets/csgo/ez4ence.m4a';
+        state.audio.play().catch(() => {});
+        const titleEl = document.getElementById('cs-radio-now-title');
+        const playBtn = document.getElementById('cs-radio-play');
+        const disc = document.getElementById('cs-radio-disc');
+        if (titleEl) titleEl.textContent = 'EZ4ENCE — The Verkkars';
+        if (playBtn) playBtn.textContent = '⏸ PAUSA';
+        if (disc) disc.classList.add('is-playing');
+      }
+
+      showToast(
+        newlyUnlockedEgg
+          ? '★ EASTER EGG "33" DESBLOQUEADO (+30 PTS) · 💃 ¡EZ4ENCE sonando y añadido a la Radio!'
+          : '💃 ¡EASTER EGG "33" ACTIVADO · EZ4ENCE sonando y disponible en la Radio!'
+      );
+    });
+  }
+
   /* ================= BOOT ================= */
   document.addEventListener('DOMContentLoaded', async () => {
     const allowed = await checkAccessGuard();
@@ -1317,6 +1382,7 @@
     initCountdown();
     initRadioControls();
     initWishForm();
+    initOperator33EasterEgg();
 
     document.getElementById('cs-news-prev').addEventListener('click', () => { state.newsIdx -= 1; renderNews(); });
     document.getElementById('cs-news-next').addEventListener('click', () => { state.newsIdx += 1; renderNews(); });

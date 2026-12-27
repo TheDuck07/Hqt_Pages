@@ -210,9 +210,16 @@ function initCharacterStage() {
   let randomTimer = null;
   let isDancingMode = false;
 
-  // Interactive drag-to-rotate (like real CS:GO Panorama)
+  // Interactive drag-to-rotate + 33-click Dance Easter Egg
   let isDragging = false;
   let lastPointerX = 0;
+  let downX = 0;
+  let downY = 0;
+  let downTime = 0;
+  let operatorClicks = 0;
+  let egg33Unlocked = false;
+  let danceCycleTimer = null;
+  let clickBounce = 0;
   let targetRotY = -0.18;
   let currentRotY = -0.18;
 
@@ -220,6 +227,9 @@ function initCharacterStage() {
   renderer.domElement.addEventListener('pointerdown', (e) => {
     isDragging = true;
     lastPointerX = e.clientX;
+    downX = e.clientX;
+    downY = e.clientY;
+    downTime = performance.now();
     renderer.domElement.style.cursor = 'grabbing';
     renderer.domElement.setPointerCapture(e.pointerId);
   });
@@ -229,7 +239,43 @@ function initCharacterStage() {
     lastPointerX = e.clientX;
     targetRotY += dx * 0.011;
   });
-  const endDrag = () => {
+  const handleOperatorTap = async () => {
+    if (!modelRoot) return;
+    clickBounce = 1.0;
+    if (egg33Unlocked && isDancingMode) {
+      // Clicking again after unlock alternates between the two dances
+      const other = DANCE_ANIMS.find((d) => d.key !== activeKey) || DANCE_ANIMS[0];
+      await window.HQTCSCharacter.playDance(other.key);
+      return;
+    }
+    operatorClicks += 1;
+    if (operatorClicks >= 33 && !egg33Unlocked) {
+      egg33Unlocked = true;
+      const pick = DANCE_ANIMS[Math.floor(Math.random() * DANCE_ANIMS.length)];
+      await window.HQTCSCharacter.playDance(pick.key);
+      window.dispatchEvent(new CustomEvent('hqt-easter-egg-33', { detail: { dance: pick.key } }));
+      // Preload the second dance clip and cycle dances while active
+      const other = DANCE_ANIMS.find((d) => d.key !== pick.key);
+      if (other) {
+        loadExtraClip(other).then(() => {
+          clearInterval(danceCycleTimer);
+          danceCycleTimer = setInterval(() => {
+            if (!isDancingMode) return;
+            const next = DANCE_ANIMS.find((d) => d.key !== activeKey) || DANCE_ANIMS[0];
+            if (actions.has(next.key)) switchAction(next.key, 0.45);
+          }, 12000);
+        });
+      }
+    }
+  };
+  const endDrag = (e) => {
+    if (isDragging && e && typeof e.clientX === 'number') {
+      const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      const elapsed = performance.now() - downTime;
+      if (dist <= 8 && elapsed < 450) {
+        handleOperatorTap();
+      }
+    }
     isDragging = false;
     renderer.domElement.style.cursor = 'grab';
   };
@@ -431,6 +477,12 @@ function initCharacterStage() {
     if (modelRoot) {
       currentRotY += (targetRotY - currentRotY) * (isDragging ? 0.25 : 0.14);
       modelRoot.rotation.y = currentRotY;
+      if (clickBounce > 0.01) {
+        clickBounce *= 0.82;
+        modelRoot.position.y = Math.sin(clickBounce * Math.PI) * 0.06;
+      } else if (modelRoot.position.y !== 0) {
+        modelRoot.position.y = 0;
+      }
     }
     renderer.render(scene, camera);
   }
