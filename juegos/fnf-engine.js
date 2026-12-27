@@ -479,6 +479,35 @@
     };
   }
 
+  async function unlockEgg200() {
+    try {
+      const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+      if (sb) {
+        const { data: sess } = await sb.auth.getSession();
+        const user = sess && sess.session ? sess.session.user : null;
+        if (user) {
+          const { data: prof } = await sb.from('profiles').select('found_eggs').eq('id', user.id).maybeSingle();
+          const existing = Array.isArray(prof && prof.found_eggs) ? prof.found_eggs : [];
+          if (!existing.includes('egg-200')) {
+            await sb.from('profiles').update({ found_eggs: [...existing, 'egg-200'] }).eq('id', user.id);
+          }
+          return;
+        }
+      }
+    } catch { /* ignore */ }
+
+    try {
+      const key = 'estaciones_navidad_local_v5';
+      const prefs = JSON.parse(localStorage.getItem(key) || '{}');
+      const guestEggs = Array.isArray(prefs.guestEggs) ? prefs.guestEggs : [];
+      if (!guestEggs.includes('egg-200')) {
+        guestEggs.push('egg-200');
+        prefs.guestEggs = guestEggs;
+        localStorage.setItem(key, JSON.stringify(prefs));
+      }
+    } catch { /* ignore */ }
+  }
+
   function triggerPerfectFCSequence(acc, normalizedScore) {
     const overlay = document.getElementById('fnf-ending-overlay');
     const loseView = document.getElementById('fnf-lose-view');
@@ -489,6 +518,7 @@
     if (loseView) loseView.hidden = true;
     if (winView) winView.hidden = true;
 
+    unlockEgg200();
     savePerfectFCUnlock();
     if (window.HQTGameShell && typeof window.HQTGameShell.saveScore === 'function') {
       window.HQTGameShell.saveScore('fnf', normalizedScore).catch(() => {});
@@ -556,6 +586,9 @@
     const bonusEl = document.getElementById('fnf-fc-bonus-banner');
     if (loseView) loseView.hidden = true;
     if (bonusEl) bonusEl.hidden = true;
+
+    // Unlock Easter Egg #2 ("200") ONLY upon completing the FNF song
+    unlockEgg200();
 
     // Save score silently in Supabase/localStorage
     if (window.HQTGameShell && typeof window.HQTGameShell.saveScore === 'function') {
