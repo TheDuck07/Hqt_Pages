@@ -91,6 +91,7 @@
     songs: [],
     wishes: [],
     themes: [],
+    eggsConfig: [],
     leaderboard: [],
     selectedGameIdx: 0,
     eventPage: 0,
@@ -917,6 +918,34 @@
     renderAuthModalState();
   }
 
+  const AVATAR_EMOJIS = ['🎯', '🦆', '🔥', '💀', '🦊', '🐱', '👑', '⚡', '🎮', '🕵️', '🤖', '🎄'];
+  let pendingAvatarVal = '';
+
+  function renderAvatarContent(el, avatarVal) {
+    if (!el) return;
+    const val = String(avatarVal || '🎯');
+    if (val.startsWith('data:image/') || val.startsWith('http://') || val.startsWith('https://')) {
+      el.innerHTML = `<img src="${escapeHtml(val)}" alt="Avatar" class="cs-avatar-img" />`;
+    } else {
+      el.textContent = val;
+    }
+  }
+
+  function renderAvatarPicker() {
+    const box = document.getElementById('cs-avatar-picker');
+    if (!box) return;
+    box.innerHTML = AVATAR_EMOJIS.map((em) => `
+      <button type="button" class="cs-av-opt ${pendingAvatarVal === em ? 'is-selected' : ''}" data-pick-av="${em}">${em}</button>
+    `).join('');
+    box.querySelectorAll('[data-pick-av]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pendingAvatarVal = btn.dataset.pickAv;
+        renderAvatarContent(document.getElementById('cs-prof-avatar'), pendingAvatarVal);
+        renderAvatarPicker();
+      });
+    });
+  }
+
   function renderAuthModalState() {
     const outBox = document.getElementById('cs-auth-logged-out');
     const inBox = document.getElementById('cs-auth-logged-in');
@@ -926,19 +955,34 @@
     if (state.user && state.profile) {
       outBox.hidden = true;
       inBox.hidden = false;
-      title.textContent = 'PERFIL DE OPERADOR // HQT';
+      title.textContent = 'MI PERFIL DE OPERADOR // HQT';
       const pts = computeProfilePoints(state.profile);
-      document.getElementById('cs-prof-avatar').textContent = state.profile.avatar || '🎯';
+      pendingAvatarVal = state.profile.avatar || '🎯';
+      renderAvatarContent(document.getElementById('cs-prof-avatar'), pendingAvatarVal);
       document.getElementById('cs-prof-name').textContent = state.profile.username || 'Operador HQT';
       document.getElementById('cs-prof-pts').textContent = `${pts} PTS TOTALES`;
+      const nameInp = document.getElementById('cs-prof-name-input');
+      if (nameInp) nameInp.value = state.profile.username || '';
+      renderAvatarPicker();
+
       const adminLink = document.getElementById('cs-prof-admin-link');
       if (adminLink) adminLink.hidden = !state.isAdmin;
 
       const eggsBox = document.getElementById('cs-prof-eggs');
+      const eggsHeader = document.getElementById('cs-prof-eggs-header');
       const found = Array.isArray(state.profile.found_eggs) ? state.profile.found_eggs : [];
-      eggsBox.innerHTML = found.length
-        ? found.map((id) => `<span class="cs-egg-chip">★ ${escapeHtml(id.replace('egg-', '').toUpperCase())}</span>`).join('')
-        : '<span style="font-size:12px; color:#8b9bb0;">Aún no descubriste secretos. Explora la Zona Secreta.</span>';
+      const totalEggs = state.eggsConfig.length || 21;
+      if (eggsHeader) eggsHeader.textContent = `EASTER EGGS DESBLOQUEADOS (${found.length} / ${totalEggs}):`;
+
+      if (!found.length) {
+        eggsBox.innerHTML = '<span style="font-size:12px; color:#8b9bb0;">Aún no descubriste secretos. Explora la Zona Secreta (los secretos bloqueados permanecen ocultos).</span>';
+      } else {
+        eggsBox.innerHTML = found.map((id) => {
+          const cfg = state.eggsConfig.find((e) => e.id === id);
+          const label = cfg ? cfg.title : id.replace('egg-', '').toUpperCase();
+          return `<div class="cs-egg-chip"><span>★ ${escapeHtml(label)}</span><span style="color:#4dff88; font-size:10px;">+30 PTS</span></div>`;
+        }).join('');
+      }
     } else {
       outBox.hidden = false;
       inBox.hidden = true;
@@ -1079,6 +1123,69 @@
       });
     }
 
+    // Upload custom profile photo (resized to 128x128 JPEG dataURL)
+    const photoInp = document.getElementById('cs-prof-photo-input');
+    if (photoInp) {
+      photoInp.addEventListener('change', (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = 128; c.height = 128;
+            const g = c.getContext('2d');
+            const side = Math.min(img.width, img.height);
+            const sx = (img.width - side) / 2;
+            const sy = (img.height - side) / 2;
+            g.drawImage(img, sx, sy, side, side, 0, 0, 128, 128);
+            pendingAvatarVal = c.toDataURL('image/jpeg', 0.82);
+            renderAvatarContent(document.getElementById('cs-prof-avatar'), pendingAvatarVal);
+            renderAvatarPicker();
+            showToast('Foto lista. Presiona GUARDAR para aplicar.');
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+        photoInp.value = '';
+      });
+    }
+
+    // Save edited username & avatar to Supabase
+    const editForm = document.getElementById('cs-prof-edit-form');
+    if (editForm) {
+      editForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!sb || !state.user) return;
+        const newName = document.getElementById('cs-prof-name-input').value.trim();
+        if (!newName) return;
+        const saveBtn = document.getElementById('cs-prof-save-btn');
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'GUARDANDO...';
+        try {
+          const { data, error } = await sb
+            .from('profiles')
+            .update({ username: newName, avatar: pendingAvatarVal || '🎯' })
+            .eq('id', state.user.id)
+            .select()
+            .single();
+          if (error) {
+            showToast('Error al guardar perfil: ' + error.message);
+            return;
+          }
+          if (data) state.profile = data;
+          renderProfileDrawer();
+          renderAuthModalState();
+          await fetchLeaderboard();
+          showToast('★ ¡Perfil actualizado!');
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = '💾 GUARDAR';
+        }
+      });
+    }
+
     if (sb) {
       sb.auth.onAuthStateChange((_ev, sess) => {
         setTimeout(() => {
@@ -1100,7 +1207,7 @@
       const lvl = Math.max(1, Math.floor(pts / 100) + 1);
       const pct = Math.min(100, pts % 100);
       nameEl.textContent = state.profile.username || 'Agente HQT';
-      avEl.textContent = state.profile.avatar || '🎯';
+      renderAvatarContent(avEl, state.profile.avatar || '🎯');
       rankEl.textContent = `Rango ${lvl} · ${pts} PTS`;
       xpEl.style.width = `${Math.max(8, pct)}%`;
       if (authBtn) {
@@ -1172,6 +1279,13 @@
     renderStoreStrip();
   }
 
+  async function fetchEggsConfig() {
+    if (!sb) return;
+    const { data } = await sb.from('easter_eggs_config').select('id, title, sort_order').order('sort_order', { ascending: true });
+    state.eggsConfig = data || [];
+    renderAuthModalState();
+  }
+
   async function fetchLeaderboard() {
     if (!sb) return;
     const { data } = await sb.from('profiles').select('username, found_eggs, extra_pts, avatar');
@@ -1207,7 +1321,7 @@
     renderNews();
     renderStoreStrip();
 
-    await Promise.all([fetchEvents(), fetchSongs(), fetchWishes(), fetchThemes(), fetchLeaderboard()]);
+    await Promise.all([fetchEvents(), fetchSongs(), fetchWishes(), fetchThemes(), fetchEggsConfig(), fetchLeaderboard()]);
     dataReadyFlag = true;
     const p3d = window.__hqt3dLoadState ? window.__hqt3dLoadState.progress : 15;
     updateUnlockGateUI(Math.round(p3d * 0.8 + 20), window.__hqt3dLoadState ? window.__hqt3dLoadState.label : 'CARGANDO OPERADOR 3D...');

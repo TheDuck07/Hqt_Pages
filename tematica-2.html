@@ -1244,9 +1244,40 @@
       background: rgba(228, 174, 57, 0.14);
       border: 1px solid rgba(228, 174, 57, 0.45);
       color: #fde68a;
-      padding: 4px 8px;
-      font-family: 'Share Tech Mono', monospace;
-      font-size: 11px;
+      padding: 6px 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .cs-avatar-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .cs-av-opt {
+      width: 34px;
+      height: 34px;
+      background: #0e141b;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .cs-av-opt.is-selected, .cs-av-opt:hover {
+      border-color: var(--cs-gold);
+      background: rgba(228, 174, 57, 0.22);
+    }
+    .cs-avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     /* Secret Power-Off Glitch Transition */
@@ -1751,16 +1782,30 @@
 
       <!-- LOGGED IN PROFILE VIEW -->
       <div id="cs-auth-logged-in" hidden style="display:flex; flex-direction:column; gap:12px;">
-        <div style="display:flex; align-items:center; gap:12px; background:#0e141b; padding:12px; border:1px solid rgba(255,255,255,0.12);">
-          <div id="cs-prof-avatar" style="font-size:34px;">🎯</div>
-          <div>
-            <div id="cs-prof-name" style="font-size:18px; font-weight:700; color:#fff;">Operador</div>
-            <div id="cs-prof-pts" style="font-family:'Share Tech Mono',monospace; font-size:13px; color:#4dff88;">0 PTS</div>
+        <div style="display:flex; align-items:center; gap:14px; background:#0e141b; padding:12px; border:1px solid rgba(255,255,255,0.12);">
+          <div id="cs-prof-avatar" style="width:58px; height:58px; border:2px solid var(--cs-gold); background:#1c2530; display:flex; align-items:center; justify-content:center; font-size:32px; overflow:hidden; flex-shrink:0;">🎯</div>
+          <div style="flex:1; min-width:0;">
+            <div id="cs-prof-name" style="font-size:18px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Operador</div>
+            <div id="cs-prof-pts" style="font-family:'Share Tech Mono',monospace; font-size:13px; color:#4dff88;">0 PTS TOTALES</div>
           </div>
+          <label class="cs-auth-drawer-btn secondary" style="flex:0 0 auto; padding:6px 10px; font-size:11px; cursor:pointer;">
+            📷 SUBIR FOTO
+            <input type="file" id="cs-prof-photo-input" accept="image/*" hidden />
+          </label>
         </div>
 
+        <form id="cs-prof-edit-form" style="display:flex; flex-direction:column; gap:8px;">
+          <div style="font-size:11px; color:#9db0c4; font-family:'Share Tech Mono',monospace;">EDITAR NOMBRE DE OPERADOR:</div>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="cs-prof-name-input" class="cs-input" maxlength="24" placeholder="Tu nombre..." required />
+            <button type="submit" id="cs-prof-save-btn" class="cs-go-btn" style="padding:8px 14px; font-size:14px; white-space:nowrap;">💾 GUARDAR</button>
+          </div>
+          <div style="font-size:11px; color:#9db0c4; font-family:'Share Tech Mono',monospace; margin-top:2px;">O ELIGE UN AVATAR RÁPIDO:</div>
+          <div id="cs-avatar-picker" class="cs-avatar-picker"></div>
+        </form>
+
         <div>
-          <div style="font-size:12px; color:#9db0c4; margin-bottom:6px; font-family:'Share Tech Mono',monospace;">EASTER EGGS DESBLOQUEADOS:</div>
+          <div id="cs-prof-eggs-header" style="font-size:12px; color:#9db0c4; margin-bottom:6px; font-family:'Share Tech Mono',monospace;">EASTER EGGS DESBLOQUEADOS (0):</div>
           <div id="cs-prof-eggs" class="cs-egg-chip-list"></div>
         </div>
 
@@ -1777,7 +1822,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="./supabase-config.js?v=7"></script>
-  <script src="./tematica-2.js?v=12"></script>
+  <script src="./tematica-2.js?v=13"></script>
   <script type="module" src="./tematica-2-3d.js?v=6"></script>
 </body>
 </html>
