@@ -611,7 +611,7 @@
     const dlBtn = document.getElementById('btn-download-reward');
 
     if (imgEl) imgEl.src = pick.file;
-    if (capEl) capEl.textContent = `${pick.label} · ESPECIAL 200 SUBS`;
+    if (capEl) capEl.textContent = `${pick.label} · ESPECIAL 100 SUBS`;
     if (statsEl) {
       statsEl.textContent = `PRECISIÓN: ${acc}% · COMBO MÁX: ${state.maxCombo} · MISSES: ${state.misses} · +${normalizedScore} PTS`;
     }
