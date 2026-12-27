@@ -74,7 +74,7 @@
   <div id="t2-launch-curtain" aria-live="polite">
     <div class="t2-curtain-title">tematica #2 llega en:</div>
     <div id="t2-curtain-clock" class="t2-curtain-clock">00:00:00</div>
-    <div class="t2-curtain-sub">23:00 HRS · HORA BOLIVIA (UTC-4)</div>
+    <div class="t2-curtain-sub">22:36 HRS · HORA BOLIVIA (UTC-4)</div>
     <div id="t2-curtain-audio-hint" class="t2-curtain-audio-hint">haz clic en la pantalla para activar el sonido del reloj</div>
   </div>
   <script>
@@ -87,14 +87,14 @@
         return;
       }
 
-      // Compute 23:00:00 Bolivia time (UTC-4) for the current Bolivian day
+      // Compute 22:36:00 Bolivia time (UTC-4) for the current Bolivian day
       const BOLIVIA_OFFSET_MS = -4 * 3600 * 1000;
       const nowUtc = Date.now();
       const boliviaNow = new Date(nowUtc + BOLIVIA_OFFSET_MS);
       const bYear = boliviaNow.getUTCFullYear();
       const bMonth = boliviaNow.getUTCMonth();
       const bDay = boliviaNow.getUTCDate();
-      const targetUtcMs = Date.UTC(bYear, bMonth, bDay, 23, 0, 0) - BOLIVIA_OFFSET_MS;
+      const targetUtcMs = Date.UTC(bYear, bMonth, bDay, 22, 36, 0) - BOLIVIA_OFFSET_MS;
 
       // If it is already >= 23:00 Bolivia time, go straight to Temática #2!
       if (nowUtc >= targetUtcMs) {

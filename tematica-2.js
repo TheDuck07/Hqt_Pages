@@ -334,9 +334,11 @@
     const isPreview = params.get('preview') === '1';
     let isEnabled = false;
 
-    // Auto-unlock at 23:00 Bolivia time (UTC-4)
+    // Auto-unlock at 22:36 Bolivia time (UTC-4)
     const boliviaNow = new Date(Date.now() - 4 * 3600 * 1000);
-    if (boliviaNow.getUTCHours() >= 23) {
+    const bH = boliviaNow.getUTCHours();
+    const bM = boliviaNow.getUTCMinutes();
+    if (bH > 22 || (bH === 22 && bM >= 36)) {
       isEnabled = true;
     }
 
