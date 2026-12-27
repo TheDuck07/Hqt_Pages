@@ -333,19 +333,12 @@
   async function checkAccessGuard() {
     const params = new URLSearchParams(window.location.search);
     const isPreview = params.get('preview') === '1';
-    let isEnabled = false;
-
-    // Auto-unlock at 22:36 Bolivia time (UTC-4)
-    const boliviaNow = new Date(Date.now() - 4 * 3600 * 1000);
-    const bH = boliviaNow.getUTCHours();
-    const bM = boliviaNow.getUTCMinutes();
-    if (bH > 22 || (bH === 22 && bM >= 36)) {
-      isEnabled = true;
-    }
+    // Temática #2 is officially live
+    let isEnabled = true;
 
     if (sb) {
       const { data: theme } = await sb.from('themes_config').select('enabled').eq('slug', 'tematica-2').maybeSingle();
-      if (theme && theme.enabled) isEnabled = true;
+      if (theme && theme.enabled === false) isEnabled = false;
 
       const { data: sess } = await sb.auth.getSession();
       if (sess && sess.session) {

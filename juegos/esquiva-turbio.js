@@ -549,7 +549,7 @@
     }, 1200);
     // Return to landing page after showing "lo hiciste... felicidades"
     setTimeout(() => {
-      window.location.href = '../index.html';
+      window.location.href = '../tematica-2.html';
     }, 5200);
   }
 

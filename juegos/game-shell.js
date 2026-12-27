@@ -334,7 +334,7 @@ window.HQTGameShell = (() => {
         <p class="arcade-finish-msg">${message} ${isRecord ? '<strong>¡Nuevo récord guardado!</strong>' : ''}</p>
         <div class="arcade-finish-actions">
           <button type="button" class="arcade-btn arcade-btn-gold" id="arcade-replay-btn">JUGAR OTRA VEZ</button>
-          <a href="../index.html#minijuegos" class="arcade-btn arcade-btn-outline">← VOLVER A NAVIDAD</a>
+          <a href="../tematica-2.html" class="arcade-btn arcade-btn-outline">← VOLVER AL MENÚ</a>
         </div>
       </div>
     `;

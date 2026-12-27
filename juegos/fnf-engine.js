@@ -417,7 +417,7 @@
       const goHome = () => {
         if (redirected) return;
         redirected = true;
-        window.location.href = '../index.html';
+        window.location.href = '../tematica-2.html';
       };
 
       if (vacioAudio) {
@@ -1009,7 +1009,7 @@
       if (e.code === 'Escape') {
         state.playing = false;
         stopAudio();
-        window.location.href = '../index.html';
+        window.location.href = '../tematica-2.html';
         return;
       }
       const lane = KEY_TO_LANE[e.code];
