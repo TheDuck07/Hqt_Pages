@@ -29,12 +29,12 @@
     },
     {
       id: 'adivina',
-      tag: 'MODO DJ · 30 PTS / TEMA',
+      tag: 'MODO OST · SIN AYUDA · 30 PTS',
       title: 'Adivina el Tema',
-      desc: 'Escucha fragmentos cortos y escribe el nombre del tema o autor antes de quedarte sin intentos.',
+      desc: 'Escucha fragmentos de soundtracks y OST de videojuegos sin pistas ni ayuda antes de quedarte sin intentos.',
       emoji: '🎧',
       href: './juegos/adivina.html',
-      status: 'Catálogo DJ · En línea'
+      status: 'Solo OST Videojuegos · En línea'
     },
     {
       id: 'isla',

@@ -407,21 +407,21 @@
 
     <div id="arcade-stage">
       <div class="arcade-cabinet-menu menu-adivina" style="max-width:960px; min-height:auto; padding:42px 28px;">
-        <div class="arcade-coin-blink">★ LIVE DJ CLUB · 32 TEMAS REALES ★</div>
+        <div class="arcade-coin-blink">★ SOLO OST DE VIDEOJUEGOS · SIN AYUDA ★</div>
         <h1 class="arcade-skew-logo">ADIVINA EL TEMA</h1>
-        <div class="arcade-sub-pill">NAVIDAD · VIDEOJUEGOS · DJ CLUB · ANIME · 1s A 12s</div>
+        <div class="arcade-sub-pill">SOUNDTRACKS &amp; OST DE VIDEOJUEGOS · 1s A 12s · SIN PISTAS</div>
         <p class="arcade-menu-desc">
-          Sube a la cabina de DJ y escucha desde <strong>1 segundo</strong> de temas reales. Adivina por título o artista/juego: ¡menos segundos = más puntos!
+          Pon a prueba tu oído gamer: escucha desde <strong>1 segundo</strong> de soundtracks reales de videojuegos, <strong>sin pistas ni sugerencias</strong>. Adivina el tema, juego o compositor (+30 PTS por acierto).
         </p>
         <div style="background:rgba(8,10,20,0.86); border:2px solid #5CE1E6; border-radius:12px; padding:11px 16px; max-width:660px; width:100%; font-family:'DM Mono',monospace; font-size:0.76rem; color:#e2e8f0; display:flex; flex-direction:column; gap:5px; margin-bottom:6px;">
           <div style="color:#5CE1E6; font-weight:700;">🎮 TUTORIAL DE CONTROLES</div>
           <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px;">
             <span><strong style="color:#FFD65A;">▶ PLAY</strong> ESCUCHAR FRAGMENTO</span>
-            <span><strong style="color:#FFD65A;">ESCRIBIR</strong> TEMA O AUTOR</span>
-            <span><strong style="color:#FF4FD8;">+SEGUNDOS</strong> DESBLOQUEAR MÁS AUDIO</span>
+            <span><strong style="color:#FFD65A;">ESCRIBIR</strong> TEMA, JUEGO O COMPOSITOR</span>
+            <span><strong style="color:#FF4FD8;">SALTAR</strong> DESBLOQUEAR MÁS SEGUNDOS</span>
           </div>
         </div>
-        <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-game" style="font-size:1.4rem; padding:15px 38px;">▶ INICIAR SET DJ</button>
+        <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-game" style="font-size:1.4rem; padding:15px 38px;">▶ INICIAR OST CHALLENGE</button>
       </div>
     </div>
   </div>
@@ -447,43 +447,44 @@
       const MAX_SEC = STEPS_SEC[STEPS_SEC.length - 1];
       const ROUNDS_PER_MATCH = 5;
 
-      // Curated real tracks fetched via official iTunes 30s Preview API (no API key, no ads!)
+      // Curated Video Game OSTs / Soundtracks ONLY (fetched via official iTunes 30s Preview API)
       const SONG_CATALOG = [
-        // Navidad
-        { query: 'All I Want for Christmas Is You Mariah Carey', title: 'All I Want for Christmas Is You', artist: 'Mariah Carey', cat: '🎄 NAVIDAD', aliases: ['all i want for christmas', 'mariah carey'] },
-        { query: 'Last Christmas Wham', title: 'Last Christmas', artist: 'Wham!', cat: '🎄 NAVIDAD', aliases: ['last christmas', 'wham', 'george michael'] },
-        { query: 'Jingle Bell Rock Bobby Helms', title: 'Jingle Bell Rock', artist: 'Bobby Helms', cat: '🎄 NAVIDAD', aliases: ['jingle bell rock', 'bobby helms'] },
-        { query: 'Feliz Navidad Jose Feliciano', title: 'Feliz Navidad', artist: 'José Feliciano', cat: '🎄 NAVIDAD', aliases: ['feliz navidad', 'jose feliciano'] },
-        { query: 'Santa Tell Me Ariana Grande', title: 'Santa Tell Me', artist: 'Ariana Grande', cat: '🎄 NAVIDAD', aliases: ['santa tell me', 'ariana grande'] },
-        { query: 'Rockin Around the Christmas Tree Brenda Lee', title: "Rockin' Around the Christmas Tree", artist: 'Brenda Lee', cat: '🎄 NAVIDAD', aliases: ['rockin around', 'brenda lee'] },
-        { query: 'It Is Beginning to Look a Lot Like Christmas Michael Buble', title: "It's Beginning to Look a Lot Like Christmas", artist: 'Michael Bublé', cat: '🎄 NAVIDAD', aliases: ['beginning to look a lot like christmas', 'michael buble'] },
-        { query: 'Snowman Sia', title: 'Snowman', artist: 'Sia', cat: '🎄 NAVIDAD', aliases: ['snowman', 'sia'] },
-        { query: 'Underneath the Tree Kelly Clarkson', title: 'Underneath the Tree', artist: 'Kelly Clarkson', cat: '🎄 NAVIDAD', aliases: ['underneath the tree', 'kelly clarkson'] },
-        { query: 'Mi Burrito Sabanero', title: 'Mi Burrito Sabanero', artist: 'Villancico', cat: '🎄 NAVIDAD', aliases: ['burrito sabanero', 'mi burrito', 'sabanero'] },
-        // Videojuegos Clásicos
-        { query: 'Sweden C418 Minecraft', title: 'Sweden (Minecraft)', artist: 'C418', cat: '🎮 VIDEOJUEGOS', aliases: ['sweden', 'minecraft', 'c418'] },
-        { query: 'Subwoofer Lullaby C418 Minecraft', title: 'Subwoofer Lullaby (Minecraft)', artist: 'C418', cat: '🎮 VIDEOJUEGOS', aliases: ['subwoofer lullaby', 'minecraft', 'c418'] },
-        { query: 'Megalovania Toby Fox Undertale', title: 'Megalovania (Undertale)', artist: 'Toby Fox', cat: '🎮 VIDEOJUEGOS', aliases: ['megalovania', 'undertale', 'toby fox', 'sans'] },
-        { query: 'Halo Theme Martin O Donnell', title: 'Halo Theme', artist: "Martin O'Donnell", cat: '🎮 VIDEOJUEGOS', aliases: ['halo', 'halo theme'] },
-        { query: 'Super Mario Bros Theme Koji Kondo', title: 'Super Mario Bros. Theme', artist: 'Nintendo / Koji Kondo', cat: '🎮 VIDEOJUEGOS', aliases: ['super mario', 'mario bros', 'mario'] },
-        { query: 'Still Alive Portal Jonathan Coulton', title: 'Still Alive (Portal)', artist: 'Portal / GLaDOS', cat: '🎮 VIDEOJUEGOS', aliases: ['still alive', 'portal', 'glados'] },
-        { query: 'At Dooms Gate Mick Gordon Doom', title: "At Doom's Gate (DOOM)", artist: 'DOOM', cat: '🎮 VIDEOJUEGOS', aliases: ['doom', 'at dooms gate', 'e1m1'] },
-        { query: 'Grand Theft Auto San Andreas Theme', title: 'GTA San Andreas Theme', artist: 'Michael Hunter', cat: '🎮 VIDEOJUEGOS', aliases: ['gta', 'san andreas', 'grand theft auto'] },
-        { query: 'Wii Sports Theme', title: 'Wii Sports Theme', artist: 'Nintendo', cat: '🎮 VIDEOJUEGOS', aliases: ['wii', 'wii sports'] },
-        { query: 'Green Hill Zone Sonic', title: 'Green Hill Zone (Sonic)', artist: 'SEGA / Masato Nakamura', cat: '🎮 VIDEOJUEGOS', aliases: ['sonic', 'green hill'] },
-        { query: 'Loonboon Plants vs Zombies Laura Shigihara', title: 'Loonboon (Plants vs Zombies)', artist: 'Laura Shigihara', cat: '🎮 VIDEOJUEGOS', aliases: ['plants vs zombies', 'pvz', 'loonboon'] },
-        { query: 'Pokemon Theme Jason Paige', title: 'Pokémon Theme', artist: 'Jason Paige', cat: '🎮 VIDEOJUEGOS', aliases: ['pokemon', 'atrapalos ya'] },
-        // Clásicos Pop / Club / Anime / Meme
-        { query: 'Blinding Lights The Weeknd', title: 'Blinding Lights', artist: 'The Weeknd', cat: '🎵 CLUB / POP', aliases: ['blinding lights', 'the weeknd', 'weeknd'] },
-        { query: 'Take On Me a-ha', title: 'Take On Me', artist: 'a-ha', cat: '🎵 CLÁSICO POP', aliases: ['take on me', 'a-ha', 'aha'] },
-        { query: 'Never Gonna Give You Up Rick Astley', title: 'Never Gonna Give You Up', artist: 'Rick Astley', cat: '🎵 MEME / POP', aliases: ['never gonna give you up', 'rick astley', 'rickroll'] },
-        { query: 'Get Lucky Daft Punk', title: 'Get Lucky', artist: 'Daft Punk', cat: '🎧 DJ / ELECTRO', aliases: ['get lucky', 'daft punk'] },
-        { query: 'One More Time Daft Punk', title: 'One More Time', artist: 'Daft Punk', cat: '🎧 DJ / ELECTRO', aliases: ['one more time', 'daft punk'] },
-        { query: 'Levels Avicii', title: 'Levels', artist: 'Avicii', cat: '🎧 DJ / ELECTRO', aliases: ['levels', 'avicii'] },
-        { query: 'Billie Jean Michael Jackson', title: 'Billie Jean', artist: 'Michael Jackson', cat: '🎵 CLÁSICO POP', aliases: ['billie jean', 'michael jackson'] },
-        { query: 'Bohemian Rhapsody Queen', title: 'Bohemian Rhapsody', artist: 'Queen', cat: '🎸 CLÁSICO ROCK', aliases: ['bohemian rhapsody', 'queen'] },
-        { query: 'A Cruel Angels Thesis Evangelion', title: "A Cruel Angel's Thesis", artist: 'Yoko Takahashi (Evangelion)', cat: '🎌 ANIME', aliases: ['evangelion', 'cruel angel', 'zankoku'] },
-        { query: 'Gas Gas Gas Manuel', title: 'Gas Gas Gas (Initial D)', artist: 'Manuel', cat: '🎧 EUROBEAT', aliases: ['gas gas gas', 'initial d', 'eurobeat'] }
+        { query: 'Sweden C418 Minecraft', title: 'Sweden (Minecraft)', artist: 'C418', cat: '🎮 OST VIDEOJUEGO', aliases: ['sweden', 'minecraft', 'c418'] },
+        { query: 'Subwoofer Lullaby C418 Minecraft', title: 'Subwoofer Lullaby (Minecraft)', artist: 'C418', cat: '🎮 OST VIDEOJUEGO', aliases: ['subwoofer lullaby', 'minecraft', 'c418'] },
+        { query: 'Wet Hands C418 Minecraft', title: 'Wet Hands (Minecraft)', artist: 'C418', cat: '🎮 OST VIDEOJUEGO', aliases: ['wet hands', 'minecraft', 'c418'] },
+        { query: 'Pigstep Lena Raine Minecraft', title: 'Pigstep (Minecraft)', artist: 'Lena Raine', cat: '🎮 OST VIDEOJUEGO', aliases: ['pigstep', 'minecraft', 'lena raine'] },
+        { query: 'Megalovania Toby Fox Undertale', title: 'Megalovania (Undertale)', artist: 'Toby Fox', cat: '🎮 OST VIDEOJUEGO', aliases: ['megalovania', 'undertale', 'toby fox', 'sans'] },
+        { query: 'Hopes and Dreams Toby Fox Undertale', title: 'Hopes and Dreams (Undertale)', artist: 'Toby Fox', cat: '🎮 OST VIDEOJUEGO', aliases: ['hopes and dreams', 'undertale', 'toby fox', 'asriel'] },
+        { query: 'Fallen Down Toby Fox Undertale', title: 'Fallen Down (Undertale)', artist: 'Toby Fox', cat: '🎮 OST VIDEOJUEGO', aliases: ['fallen down', 'undertale', 'toby fox'] },
+        { query: 'Spider Dance Toby Fox Undertale', title: 'Spider Dance (Undertale)', artist: 'Toby Fox', cat: '🎮 OST VIDEOJUEGO', aliases: ['spider dance', 'undertale', 'toby fox', 'muffet'] },
+        { query: 'Halo Theme Martin O Donnell', title: 'Halo Theme', artist: "Martin O'Donnell", cat: '🎮 OST VIDEOJUEGO', aliases: ['halo', 'halo theme', 'martin o donnell'] },
+        { query: 'Super Mario Bros Theme Koji Kondo', title: 'Super Mario Bros. Theme', artist: 'Koji Kondo / Nintendo', cat: '🎮 OST VIDEOJUEGO', aliases: ['super mario', 'mario bros', 'mario', 'koji kondo'] },
+        { query: 'Gusty Garden Galaxy Super Mario Galaxy', title: 'Gusty Garden Galaxy (Mario Galaxy)', artist: 'Mahito Yokota / Nintendo', cat: '🎮 OST VIDEOJUEGO', aliases: ['gusty garden', 'mario galaxy', 'super mario galaxy'] },
+        { query: 'Still Alive Portal Jonathan Coulton', title: 'Still Alive (Portal)', artist: 'Jonathan Coulton / Portal', cat: '🎮 OST VIDEOJUEGO', aliases: ['still alive', 'portal', 'glados', 'jonathan coulton'] },
+        { query: 'At Dooms Gate Mick Gordon Doom', title: "At Doom's Gate (DOOM)", artist: 'Mick Gordon / DOOM', cat: '🎮 OST VIDEOJUEGO', aliases: ['doom', 'at dooms gate', 'e1m1', 'mick gordon'] },
+        { query: 'BFG Division Mick Gordon Doom', title: 'BFG Division (DOOM)', artist: 'Mick Gordon / DOOM', cat: '🎮 OST VIDEOJUEGO', aliases: ['bfg division', 'doom', 'mick gordon'] },
+        { query: 'Grand Theft Auto San Andreas Theme', title: 'GTA San Andreas Theme', artist: 'Michael Hunter', cat: '🎮 OST VIDEOJUEGO', aliases: ['gta', 'san andreas', 'grand theft auto', 'michael hunter'] },
+        { query: 'Wii Sports Theme', title: 'Wii Sports Theme', artist: 'Kazumi Totaka / Nintendo', cat: '🎮 OST VIDEOJUEGO', aliases: ['wii', 'wii sports'] },
+        { query: 'Green Hill Zone Sonic', title: 'Green Hill Zone (Sonic)', artist: 'Masato Nakamura / SEGA', cat: '🎮 OST VIDEOJUEGO', aliases: ['sonic', 'green hill', 'green hill zone'] },
+        { query: 'Live and Learn Crush 40 Sonic', title: 'Live and Learn (Sonic Adventure 2)', artist: 'Crush 40', cat: '🎮 OST VIDEOJUEGO', aliases: ['live and learn', 'sonic', 'sonic adventure', 'crush 40'] },
+        { query: 'Escape from the City Sonic Adventure 2', title: 'Escape from the City (Sonic Adventure 2)', artist: 'Ted Poley & Tony Harnell', cat: '🎮 OST VIDEOJUEGO', aliases: ['escape from the city', 'city escape', 'sonic', 'sonic adventure'] },
+        { query: 'Loonboon Plants vs Zombies Laura Shigihara', title: 'Loonboon (Plants vs Zombies)', artist: 'Laura Shigihara', cat: '🎮 OST VIDEOJUEGO', aliases: ['plants vs zombies', 'pvz', 'loonboon', 'laura shigihara'] },
+        { query: 'Grasswalk Plants vs Zombies Laura Shigihara', title: 'Grasswalk (Plants vs Zombies)', artist: 'Laura Shigihara', cat: '🎮 OST VIDEOJUEGO', aliases: ['grasswalk', 'plants vs zombies', 'pvz', 'laura shigihara'] },
+        { query: 'Dirtmouth Christopher Larkin Hollow Knight', title: 'Dirtmouth (Hollow Knight)', artist: 'Christopher Larkin', cat: '🎮 OST VIDEOJUEGO', aliases: ['dirtmouth', 'hollow knight', 'christopher larkin'] },
+        { query: 'Greenpath Christopher Larkin Hollow Knight', title: 'Greenpath (Hollow Knight)', artist: 'Christopher Larkin', cat: '🎮 OST VIDEOJUEGO', aliases: ['greenpath', 'hollow knight', 'christopher larkin'] },
+        { query: 'Floral Fury Kristofer Maddigan Cuphead', title: 'Floral Fury (Cuphead)', artist: 'Kristofer Maddigan', cat: '🎮 OST VIDEOJUEGO', aliases: ['floral fury', 'cuphead', 'kristofer maddigan'] },
+        { query: 'Rules of Nature Metal Gear Rising', title: 'Rules of Nature (Metal Gear Rising)', artist: 'Jamie Christopherson', cat: '🎮 OST VIDEOJUEGO', aliases: ['rules of nature', 'metal gear', 'metal gear rising', 'mgr'] },
+        { query: 'The Only Thing I Know For Real Metal Gear Rising', title: 'The Only Thing I Know For Real (MGR)', artist: 'Tyson Yen / MGR', cat: '🎮 OST VIDEOJUEGO', aliases: ['the only thing i know for real', 'metal gear', 'metal gear rising', 'jetstream sam', 'mgr'] },
+        { query: 'Dragonborn Jeremy Soule Skyrim', title: 'Dragonborn (Skyrim)', artist: 'Jeremy Soule', cat: '🎮 OST VIDEOJUEGO', aliases: ['dragonborn', 'skyrim', 'elder scrolls', 'jeremy soule'] },
+        { query: 'Last Surprise Lyn Persona 5', title: 'Last Surprise (Persona 5)', artist: 'Lyn / Shoji Meguro', cat: '🎮 OST VIDEOJUEGO', aliases: ['last surprise', 'persona 5', 'persona', 'shoji meguro'] },
+        { query: 'Song of Storms Legend of Zelda', title: 'Song of Storms (Zelda)', artist: 'Koji Kondo / Nintendo', cat: '🎮 OST VIDEOJUEGO', aliases: ['song of storms', 'zelda', 'ocarina of time', 'legend of zelda'] },
+        { query: 'Gerudo Valley Legend of Zelda', title: 'Gerudo Valley (Zelda)', artist: 'Koji Kondo / Nintendo', cat: '🎮 OST VIDEOJUEGO', aliases: ['gerudo valley', 'zelda', 'ocarina of time', 'legend of zelda'] },
+        { query: 'Stardew Valley Overture ConcernedApe', title: 'Stardew Valley Overture', artist: 'ConcernedApe', cat: '🎮 OST VIDEOJUEGO', aliases: ['stardew valley', 'stardew', 'concernedape'] },
+        { query: 'Resurrections Lena Raine Celeste', title: 'Resurrections (Celeste)', artist: 'Lena Raine', cat: '🎮 OST VIDEOJUEGO', aliases: ['resurrections', 'celeste', 'lena raine'] },
+        { query: 'Hydrogen M O O N Hotline Miami', title: 'Hydrogen (Hotline Miami)', artist: 'M|O|O|N', cat: '🎮 OST VIDEOJUEGO', aliases: ['hydrogen', 'hotline miami', 'moon'] },
+        { query: 'Overworld Day Scott Lloyd Shelly Terraria', title: 'Overworld Day (Terraria)', artist: 'Scott Lloyd Shelly', cat: '🎮 OST VIDEOJUEGO', aliases: ['terraria', 'overworld day', 'scott lloyd shelly'] },
+        { query: 'God of War Bear McCreary', title: 'God of War Theme', artist: 'Bear McCreary', cat: '🎮 OST VIDEOJUEGO', aliases: ['god of war', 'kratos', 'bear mccreary'] },
+        { query: 'Tetris Theme Korobeiniki', title: 'Tetris Theme (Korobeiniki)', artist: 'Tetris OST', cat: '🎮 OST VIDEOJUEGO', aliases: ['tetris', 'korobeiniki'] }
       ];
 
       let matchQueue = [];
@@ -579,7 +580,7 @@
         stage.innerHTML = `
           <div class="heardle-wrap">
             <div class="heardle-category-bar">
-              <span class="heardle-cat-pill">${currentTrack.cat}</span>
+              <span class="heardle-cat-pill">🎮 OST VIDEOJUEGO · SIN AYUDA</span>
               <span class="mono-label text-gold">INTENTO ${attemptIdx + 1} / ${STEPS_SEC.length} · CLIP: ${currentSec}s</span>
             </div>
 
@@ -626,7 +627,7 @@
                 id="heardle-input"
                 class="heardle-input"
                 autocomplete="off"
-                placeholder="Escribe el nombre del tema o el autor..."
+                placeholder="Escribe el juego, nombre del tema o compositor..."
               />
               <div class="heardle-btn-row">
                 <button type="submit" class="arcade-btn arcade-btn-gold">ADIVINAR ★</button>
@@ -706,7 +707,7 @@
               statusEl,
               gameKey: 'adivina',
               score: totalScore,
-              message: `¡Adivinaste temas reales de Navidad y videojuegos clásicos!`,
+              message: `¡Adivinaste soundtracks y OST de videojuegos sin ayuda!`,
               onReplay: startGame
             });
           } else {
