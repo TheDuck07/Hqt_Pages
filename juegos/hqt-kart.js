@@ -22,35 +22,121 @@ const TOTAL_LAPS = 3;
 const ROAD_HALF_WIDTH = 13.5;
 const TRACK_SAMPLES = 360;
 
-// Closed Mario Kart DS circuit control points (sweeping turns + hills)
-const CONTROL_PTS = [
-  new THREE.Vector3(0,    0,    0),
-  new THREE.Vector3(0,    0,  -85),
-  new THREE.Vector3(45,   2, -155),
-  new THREE.Vector3(125,  4, -165),
-  new THREE.Vector3(185,  1, -110),
-  new THREE.Vector3(165,  0,  -35),
-  new THREE.Vector3(115,  2,   15),
-  new THREE.Vector3(155,  4,   85),
-  new THREE.Vector3(115,  1,  155),
-  new THREE.Vector3(35,   0,  150),
-  new THREE.Vector3(-20,  0,   95),
-  new THREE.Vector3(-12,  0,   42)
-];
+// 3 Distinct Circuits: Classic DS, Futuristic Neon, Wild West Canyon
+const TRACK_DEFS = {
+  classic: {
+    id: 'classic',
+    name: '🌿 HQT Circuit DS',
+    desc: 'Pradera clásica estilo Mario Kart DS con curvas amplias.',
+    sky: '#6ec0ff',
+    fog: '#8bd1ff',
+    hemiTop: 0xdff3ff,
+    hemiBot: 0x3b7a38,
+    sunColor: 0xfff7dc,
+    roadBg: '#3c414c',
+    roadGrainA: '#464c58',
+    roadGrainB: '#323741',
+    curbA: '#ef4444',
+    curbB: '#f8fafc',
+    centerLine: '#ffd65a',
+    groundA: '#3b8c38',
+    groundB: '#479c43',
+    groundDotA: '#2f752d',
+    groundDotB: '#58b353',
+    boostIndices: [42, 118, 215, 305],
+    itemRows: [75, 170, 265],
+    controlPts: [
+      [0, 0, 0], [0, 0, -85], [45, 2, -155], [125, 4, -165],
+      [185, 1, -110], [165, 0, -35], [115, 2, 15], [155, 4, 85],
+      [115, 1, 155], [35, 0, 150], [-20, 0, 95], [-12, 0, 42]
+    ]
+  },
+  futuristic: {
+    id: 'futuristic',
+    name: '🌆 Neon Cyberway 2099',
+    desc: 'Autopista nocturna futurista con neones, arcos láser y velocidad.',
+    sky: '#090d1f',
+    fog: '#151236',
+    hemiTop: 0x67e8f9,
+    hemiBot: 0x1e1b4b,
+    sunColor: 0xe0f2fe,
+    roadBg: '#111827',
+    roadGrainA: '#1e293b',
+    roadGrainB: '#0b1020',
+    curbA: '#06b6d4',
+    curbB: '#ec4899',
+    centerLine: '#38bdf8',
+    groundA: '#0b1024',
+    groundB: '#121833',
+    groundDotA: '#1d4ed8',
+    groundDotB: '#9333ea',
+    boostIndices: [32, 96, 155, 220, 285, 330],
+    itemRows: [65, 185, 260],
+    controlPts: [
+      [0, 0, 0], [0, 2, -115], [75, 6, -180], [175, 4, -150],
+      [215, 0, -55], [150, 3, 10], [205, 6, 95], [140, 2, 175],
+      [45, 0, 165], [-30, 3, 110], [-45, 1, 35], [-10, 0, 48]
+    ]
+  },
+  wildwest: {
+    id: 'wildwest',
+    name: '🌵 Cañón del Lejano Oeste',
+    desc: 'Pista polvorienta entre cactus, rocas rojas y atardecer vaquero.',
+    sky: '#f97316',
+    fog: '#fb923c',
+    hemiTop: 0xfde68a,
+    hemiBot: 0x9a3412,
+    sunColor: 0xffedd5,
+    roadBg: '#8c5a32',
+    roadGrainA: '#9e683b',
+    roadGrainB: '#734725',
+    curbA: '#d97706',
+    curbB: '#fef3c7',
+    centerLine: '#fde68a',
+    groundA: '#c26d3a',
+    groundB: '#b56131',
+    groundDotA: '#9a4f25',
+    groundDotB: '#d98a52',
+    boostIndices: [50, 140, 240, 310],
+    itemRows: [85, 175, 275],
+    controlPts: [
+      [0, 0, 0], [-18, 1, -78], [32, 4, -150], [110, 6, -140],
+      [150, 2, -70], [195, 4, -10], [170, 5, 75], [95, 2, 65],
+      [110, 0, 145], [25, 2, 160], [-35, 1, 90], [-14, 0, 40]
+    ]
+  }
+};
 
-const spline = new THREE.CatmullRomCurve3(CONTROL_PTS, true, 'catmullrom', 0.45);
+let selectedTrackId = 'classic';
+let spline = null;
 const trackPts = [];
 const trackTangents = [];
 const trackRights = [];
+let mapBounds = { minX: -50, maxX: 220, minZ: -195, maxZ: 185 };
 
-for (let i = 0; i < TRACK_SAMPLES; i++) {
-  const t = i / TRACK_SAMPLES;
-  const p = spline.getPointAt(t);
-  const tan = spline.getTangentAt(t).normalize();
-  const right = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
-  trackPts.push(p);
-  trackTangents.push(tan);
-  trackRights.push(right);
+function computeTrackSpline(trackId) {
+  const def = TRACK_DEFS[trackId] || TRACK_DEFS.classic;
+  const pts = def.controlPts.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+  spline = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.45);
+  trackPts.length = 0;
+  trackTangents.length = 0;
+  trackRights.length = 0;
+
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (let i = 0; i < TRACK_SAMPLES; i++) {
+    const t = i / TRACK_SAMPLES;
+    const p = spline.getPointAt(t);
+    const tan = spline.getTangentAt(t).normalize();
+    const right = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+    trackPts.push(p);
+    trackTangents.push(tan);
+    trackRights.push(right);
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.z < minZ) minZ = p.z;
+    if (p.z > maxZ) maxZ = p.z;
+  }
+  mapBounds = { minX: minX - 24, maxX: maxX + 24, minZ: minZ - 24, maxZ: maxZ + 24 };
 }
 
 /* ================= AUDIO HELPERS ================= */
@@ -94,29 +180,25 @@ function stopRaceMusic() {
 }
 
 /* ================= PROCEDURAL DS PIXEL TEXTURES ================= */
-function makeRoadTexture() {
+function makeRoadTexture(def) {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#3c414c';
+  g.fillStyle = def.roadBg;
   g.fillRect(0, 0, 128, 128);
-  // Subtle pixel grain
   for (let i = 0; i < 420; i++) {
-    g.fillStyle = i % 2 === 0 ? '#464c58' : '#323741';
+    g.fillStyle = i % 2 === 0 ? def.roadGrainA : def.roadGrainB;
     g.fillRect(Math.floor(Math.random() * 128), Math.floor(Math.random() * 128), 2, 2);
   }
-  // Red & white Mario Kart DS curbs on left & right edges
   for (let y = 0; y < 128; y += 32) {
-    g.fillStyle = (y / 32) % 2 === 0 ? '#ef4444' : '#f8fafc';
+    g.fillStyle = (y / 32) % 2 === 0 ? def.curbA : def.curbB;
     g.fillRect(0, y, 10, 32);
     g.fillRect(118, y, 10, 32);
   }
-  // White shoulder stripes
-  g.fillStyle = '#e2e8f0';
+  g.fillStyle = def.curbB;
   g.fillRect(10, 0, 3, 128);
   g.fillRect(115, 0, 3, 128);
-  // Dashed center line
-  g.fillStyle = '#ffd65a';
+  g.fillStyle = def.centerLine;
   g.fillRect(62, 16, 4, 48);
   g.fillRect(62, 84, 4, 32);
 
@@ -130,17 +212,17 @@ function makeRoadTexture() {
   return tex;
 }
 
-function makeGrassTexture() {
+function makeGrassTexture(def) {
   const c = document.createElement('canvas');
   c.width = 64; c.height = 64;
   const g = c.getContext('2d');
-  g.fillStyle = '#3b8c38';
+  g.fillStyle = def.groundA;
   g.fillRect(0, 0, 64, 64);
-  g.fillStyle = '#479c43';
+  g.fillStyle = def.groundB;
   g.fillRect(0, 0, 32, 32);
   g.fillRect(32, 32, 32, 32);
   for (let i = 0; i < 90; i++) {
-    g.fillStyle = i % 2 === 0 ? '#2f752d' : '#58b353';
+    g.fillStyle = i % 2 === 0 ? def.groundDotA : def.groundDotB;
     g.fillRect(Math.floor(Math.random() * 64), Math.floor(Math.random() * 64), 2, 2);
   }
   const tex = new THREE.CanvasTexture(c);
@@ -269,179 +351,268 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-scene.add(new THREE.HemisphereLight(0xdff3ff, 0x3b7a38, 1.25));
+const hemiLight = new THREE.HemisphereLight(0xdff3ff, 0x3b7a38, 1.25);
+scene.add(hemiLight);
 const sun = new THREE.DirectionalLight(0xfff7dc, 1.35);
 sun.position.set(80, 130, 50);
 scene.add(sun);
 
-// Grass ground plane
-const groundMesh = new THREE.Mesh(
-  new THREE.PlaneGeometry(900, 900),
-  new THREE.MeshLambertMaterial({ map: makeGrassTexture() })
-);
-groundMesh.rotation.x = -Math.PI / 2;
-groundMesh.position.y = -0.35;
-scene.add(groundMesh);
+let trackWorldGroup = new THREE.Group();
+scene.add(trackWorldGroup);
 
-// Build Ribbon Road Geometry along spline
-function buildTrackMesh() {
+const boostPads = [];
+const itemBoxes = [];
+const boostTex = makeBoostPadTexture();
+const qTex = makeQuestionTexture();
+const checkerTex = makeCheckerTexture();
+
+function loadTrackWorld(trackId) {
+  selectedTrackId = TRACK_DEFS[trackId] ? trackId : 'classic';
+  const def = TRACK_DEFS[selectedTrackId];
+  computeTrackSpline(selectedTrackId);
+
+  // Clear previous track meshes
+  scene.remove(trackWorldGroup);
+  trackWorldGroup = new THREE.Group();
+  scene.add(trackWorldGroup);
+  boostPads.length = 0;
+  itemBoxes.length = 0;
+
+  // Sky, fog & lighting
+  scene.background = new THREE.Color(def.sky);
+  scene.fog = new THREE.Fog(def.fog, 140, 410);
+  hemiLight.color.setHex(def.hemiTop);
+  hemiLight.groundColor.setHex(def.hemiBot);
+  sun.color.setHex(def.sunColor);
+
+  // Ground plane
+  const groundMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1000, 1000),
+    new THREE.MeshLambertMaterial({ map: makeGrassTexture(def) })
+  );
+  groundMesh.rotation.x = -Math.PI / 2;
+  groundMesh.position.y = -0.35;
+  trackWorldGroup.add(groundMesh);
+
+  // Road Ribbon
   const positions = [];
   const uvs = [];
   const indices = [];
-
   for (let i = 0; i <= TRACK_SAMPLES; i++) {
     const idx = i % TRACK_SAMPLES;
     const p = trackPts[idx];
     const r = trackRights[idx];
     const v = i / TRACK_SAMPLES;
-
     const leftP = p.clone().addScaledVector(r, -ROAD_HALF_WIDTH);
     const rightP = p.clone().addScaledVector(r, ROAD_HALF_WIDTH);
     positions.push(leftP.x, leftP.y + 0.05, leftP.z, rightP.x, rightP.y + 0.05, rightP.z);
     uvs.push(0, v, 1, v);
-
     if (i < TRACK_SAMPLES) {
-      const a = i * 2;
-      const b = a + 1;
-      const c = a + 2;
-      const d = a + 3;
+      const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
       indices.push(a, c, b, b, c, d);
     }
   }
-
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  const roadMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: makeRoadTexture(def), side: THREE.DoubleSide }));
+  trackWorldGroup.add(roadMesh);
 
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: makeRoadTexture(), side: THREE.DoubleSide }));
-  scene.add(mesh);
-}
-buildTrackMesh();
-
-// Start/Finish Checkered Line & Gantry Arch
-function buildStartGantry() {
-  const p = trackPts[0];
-  const tan = trackTangents[0];
-  const angle = Math.atan2(tan.x, tan.z);
-
-  const group = new THREE.Group();
-  group.position.copy(p);
-  group.rotation.y = angle;
-
-  const line = new THREE.Mesh(
-    new THREE.PlaneGeometry(ROAD_HALF_WIDTH * 2, 5.2),
-    new THREE.MeshBasicMaterial({ map: makeCheckerTexture() })
-  );
+  // Start/Finish Gantry Arch
+  const sp = trackPts[0];
+  const stan = trackTangents[0];
+  const gantry = new THREE.Group();
+  gantry.position.copy(sp);
+  gantry.rotation.y = Math.atan2(stan.x, stan.z);
+  const line = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF_WIDTH * 2, 5.2), new THREE.MeshBasicMaterial({ map: checkerTex }));
   line.rotation.x = -Math.PI / 2;
   line.position.y = 0.12;
-  group.add(line);
+  gantry.add(line);
 
-  const pillarMat = new THREE.MeshLambertMaterial({ color: '#e2e8f0' });
-  const pL = new THREE.Mesh(new THREE.BoxGeometry(1.6, 13, 1.6), pillarMat);
+  const pillarColor = selectedTrackId === 'futuristic' ? '#06b6d4' : (selectedTrackId === 'wildwest' ? '#78350f' : '#e2e8f0');
+  const topColor = selectedTrackId === 'futuristic' ? '#ec4899' : (selectedTrackId === 'wildwest' ? '#92400e' : '#1e293b');
+  const pillarMat = new THREE.MeshLambertMaterial({ color: pillarColor });
+  const pL = new THREE.Mesh(new THREE.BoxGeometry(1.8, 13, 1.8), pillarMat);
   pL.position.set(-ROAD_HALF_WIDTH - 1.2, 6.5, 0);
   const pR = pL.clone();
   pR.position.x = ROAD_HALF_WIDTH + 1.2;
-  const topBar = new THREE.Mesh(
-    new THREE.BoxGeometry(ROAD_HALF_WIDTH * 2 + 4.5, 3.2, 1.8),
-    new THREE.MeshLambertMaterial({ color: '#1e293b' })
-  );
+  const topBar = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF_WIDTH * 2 + 4.5, 3.2, 1.8), new THREE.MeshLambertMaterial({ color: topColor }));
   topBar.position.set(0, 12.2, 0);
-  const banner = new THREE.Mesh(
-    new THREE.PlaneGeometry(ROAD_HALF_WIDTH * 2 + 2, 2.4),
-    new THREE.MeshBasicMaterial({ map: makeCheckerTexture(), side: THREE.DoubleSide })
-  );
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF_WIDTH * 2 + 2, 2.4), new THREE.MeshBasicMaterial({ map: checkerTex, side: THREE.DoubleSide }));
   banner.position.set(0, 12.2, 0.95);
+  gantry.add(pL, pR, topBar, banner);
+  trackWorldGroup.add(gantry);
 
-  group.add(pL, pR, topBar, banner);
-  scene.add(group);
-}
-buildStartGantry();
-
-// Boost Pads & Item Boxes along track
-const boostPads = [];
-const boostIndices = [42, 118, 215, 305];
-const boostTex = makeBoostPadTexture();
-boostIndices.forEach((idx) => {
-  const p = trackPts[idx];
-  const tan = trackTangents[idx];
-  const pad = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.5, 9.5),
-    new THREE.MeshBasicMaterial({ map: boostTex })
-  );
-  pad.rotation.x = -Math.PI / 2;
-  pad.rotation.z = -Math.atan2(tan.x, tan.z);
-  pad.position.set(p.x, p.y + 0.14, p.z);
-  scene.add(pad);
-  boostPads.push({ pos: p.clone(), radius: 5.5 });
-});
-
-const itemBoxes = [];
-const qTex = makeQuestionTexture();
-const itemBoxRows = [75, 170, 265];
-itemBoxRows.forEach((idx) => {
-  const p = trackPts[idx];
-  const r = trackRights[idx];
-  [-5.5, 0, 5.5].forEach((offset) => {
-    const bp = p.clone().addScaledVector(r, offset);
-    const cube = new THREE.Mesh(
-      new THREE.BoxGeometry(2.6, 2.6, 2.6),
-      new THREE.MeshLambertMaterial({ map: qTex })
-    );
-    cube.position.set(bp.x, bp.y + 2.2, bp.z);
-    scene.add(cube);
-    itemBoxes.push({ mesh: cube, pos: bp, active: true, respawn: 0 });
+  // Boost Pads
+  def.boostIndices.forEach((idx) => {
+    const p = trackPts[idx];
+    const tan = trackTangents[idx];
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 9.5), new THREE.MeshBasicMaterial({ map: boostTex }));
+    pad.rotation.x = -Math.PI / 2;
+    pad.rotation.z = -Math.atan2(tan.x, tan.z);
+    pad.position.set(p.x, p.y + 0.14, p.z);
+    trackWorldGroup.add(pad);
+    boostPads.push({ pos: p.clone(), radius: 5.5 });
   });
-});
 
-// Low-poly DS Pine Trees & Clouds
-function buildScenery() {
-  const trunkMat = new THREE.MeshLambertMaterial({ color: '#6b4423' });
-  const leafMat = new THREE.MeshLambertMaterial({ color: '#1f6e33' });
-  const leafMat2 = new THREE.MeshLambertMaterial({ color: '#2b8a3e' });
-
-  for (let i = 0; i < TRACK_SAMPLES; i += 6) {
-    const p = trackPts[i];
-    const r = trackRights[i];
-    [-1, 1].forEach((side) => {
-      if (Math.random() < 0.32) return;
-      const dist = ROAD_HALF_WIDTH + 8 + Math.random() * 34;
-      const tp = p.clone().addScaledVector(r, side * dist);
-      // Avoid placing trees on another section of road
-      let tooClose = false;
-      for (let j = 0; j < TRACK_SAMPLES; j += 4) {
-        if (tp.distanceTo(trackPts[j]) < ROAD_HALF_WIDTH + 5) { tooClose = true; break; }
-      }
-      if (tooClose) return;
-
-      const tree = new THREE.Group();
-      tree.position.set(tp.x, -0.3, tp.z);
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 3.2, 6), trunkMat);
-      trunk.position.y = 1.6;
-      const c1 = new THREE.Mesh(new THREE.ConeGeometry(3.8, 7.5, 6), leafMat);
-      c1.position.y = 6.2;
-      const c2 = new THREE.Mesh(new THREE.ConeGeometry(2.8, 5.5, 6), leafMat2);
-      c2.position.y = 9.4;
-      tree.add(trunk, c1, c2);
-      scene.add(tree);
+  // Item Boxes
+  def.itemRows.forEach((idx) => {
+    const p = trackPts[idx];
+    const r = trackRights[idx];
+    [-5.5, 0, 5.5].forEach((offset) => {
+      const bp = p.clone().addScaledVector(r, offset);
+      const cube = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 2.6), new THREE.MeshLambertMaterial({ map: qTex }));
+      cube.position.set(bp.x, bp.y + 2.2, bp.z);
+      trackWorldGroup.add(cube);
+      itemBoxes.push({ mesh: cube, pos: bp, active: true, respawn: 0 });
     });
-  }
+  });
 
-  // Fluffy DS clouds
-  const cloudMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-  for (let i = 0; i < 22; i++) {
-    const cloud = new THREE.Group();
-    cloud.position.set((Math.random() - 0.5) * 480 + 80, 62 + Math.random() * 25, (Math.random() - 0.5) * 480);
-    for (let b = 0; b < 3; b++) {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(14 + Math.random() * 14, 5, 10 + Math.random() * 8), cloudMat);
-      box.position.set((b - 1) * 9, (b === 1 ? 2.5 : 0), (Math.random() - 0.5) * 5);
-      cloud.add(box);
+  // Theme-Specific Scenery!
+  if (selectedTrackId === 'futuristic') {
+    // Glowing Neon Arches over track
+    const archMatCyan = new THREE.MeshBasicMaterial({ color: '#22d3ee' });
+    const archMatPink = new THREE.MeshBasicMaterial({ color: '#f472b6' });
+    for (let i = 28; i < TRACK_SAMPLES; i += 44) {
+      const p = trackPts[i];
+      const tan = trackTangents[i];
+      const arch = new THREE.Group();
+      arch.position.copy(p);
+      arch.rotation.y = Math.atan2(tan.x, tan.z);
+      const m = (i / 44) % 2 === 0 ? archMatCyan : archMatPink;
+      const aL = new THREE.Mesh(new THREE.BoxGeometry(1.0, 14, 1.0), m);
+      aL.position.set(-ROAD_HALF_WIDTH - 1.5, 7, 0);
+      const aR = aL.clone(); aR.position.x = ROAD_HALF_WIDTH + 1.5;
+      const aT = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF_WIDTH * 2 + 4, 1.0, 1.0), m);
+      aT.position.set(0, 14, 0);
+      arch.add(aL, aR, aT);
+      trackWorldGroup.add(arch);
     }
-    scene.add(cloud);
+
+    // Futuristic Cyber Skyscrapers with glowing strips
+    const bldgMat = new THREE.MeshLambertMaterial({ color: '#111827' });
+    for (let i = 0; i < TRACK_SAMPLES; i += 7) {
+      const p = trackPts[i];
+      const r = trackRights[i];
+      [-1, 1].forEach((side) => {
+        if (Math.random() < 0.35) return;
+        const dist = ROAD_HALF_WIDTH + 12 + Math.random() * 38;
+        const tp = p.clone().addScaledVector(r, side * dist);
+        let tooClose = false;
+        for (let j = 0; j < TRACK_SAMPLES; j += 4) {
+          if (tp.distanceTo(trackPts[j]) < ROAD_HALF_WIDTH + 7) { tooClose = true; break; }
+        }
+        if (tooClose) return;
+        const h = 18 + Math.random() * 44;
+        const w = 7 + Math.random() * 8;
+        const tower = new THREE.Group();
+        tower.position.set(tp.x, -0.3, tp.z);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), bldgMat);
+        body.position.y = h / 2;
+        const neonStrip = new THREE.Mesh(
+          new THREE.BoxGeometry(w + 0.4, 1.2, w + 0.4),
+          Math.random() < 0.5 ? archMatCyan : archMatPink
+        );
+        neonStrip.position.y = h - 2.5;
+        tower.add(body, neonStrip);
+        trackWorldGroup.add(tower);
+      });
+    }
+  } else if (selectedTrackId === 'wildwest') {
+    // Wild West Cacti & Red Rock Canyon Mesas
+    const cactusMat = new THREE.MeshLambertMaterial({ color: '#2e7d32' });
+    const rockMat = new THREE.MeshLambertMaterial({ color: '#b45309' });
+    const rockTopMat = new THREE.MeshLambertMaterial({ color: '#d97706' });
+    for (let i = 0; i < TRACK_SAMPLES; i += 6) {
+      const p = trackPts[i];
+      const r = trackRights[i];
+      [-1, 1].forEach((side) => {
+        if (Math.random() < 0.3) return;
+        const dist = ROAD_HALF_WIDTH + 8 + Math.random() * 36;
+        const tp = p.clone().addScaledVector(r, side * dist);
+        let tooClose = false;
+        for (let j = 0; j < TRACK_SAMPLES; j += 4) {
+          if (tp.distanceTo(trackPts[j]) < ROAD_HALF_WIDTH + 6) { tooClose = true; break; }
+        }
+        if (tooClose) return;
+
+        if (Math.random() < 0.65) {
+          // Saguaro Cactus
+          const cactus = new THREE.Group();
+          cactus.position.set(tp.x, -0.3, tp.z);
+          const trunk = new THREE.Mesh(new THREE.BoxGeometry(1.4, 8.5, 1.4), cactusMat);
+          trunk.position.y = 4.25;
+          const armL = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.1, 1.1), cactusMat);
+          armL.position.set(-1.6, 5.2, 0);
+          const armLUp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.0, 1.1), cactusMat);
+          armLUp.position.set(-2.6, 6.4, 0);
+          const armR = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.1, 1.1), cactusMat);
+          armR.position.set(1.5, 4.0, 0);
+          const armRUp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.8, 1.1), cactusMat);
+          armRUp.position.set(2.4, 5.1, 0);
+          cactus.rotation.y = Math.random() * Math.PI;
+          cactus.add(trunk, armL, armLUp, armR, armRUp);
+          trackWorldGroup.add(cactus);
+        } else {
+          // Red Canyon Rock Mesa
+          const mesa = new THREE.Group();
+          mesa.position.set(tp.x, -0.3, tp.z);
+          const h = 10 + Math.random() * 16;
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(5, 8, h, 6), rockMat);
+          base.position.y = h / 2;
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.2, 2.2, 6), rockTopMat);
+          cap.position.y = h + 1;
+          mesa.add(base, cap);
+          trackWorldGroup.add(mesa);
+        }
+      });
+    }
+  } else {
+    // Classic DS Pine Trees & Clouds
+    const trunkMat = new THREE.MeshLambertMaterial({ color: '#6b4423' });
+    const leafMat = new THREE.MeshLambertMaterial({ color: '#1f6e33' });
+    const leafMat2 = new THREE.MeshLambertMaterial({ color: '#2b8a3e' });
+    for (let i = 0; i < TRACK_SAMPLES; i += 6) {
+      const p = trackPts[i];
+      const r = trackRights[i];
+      [-1, 1].forEach((side) => {
+        if (Math.random() < 0.32) return;
+        const dist = ROAD_HALF_WIDTH + 8 + Math.random() * 34;
+        const tp = p.clone().addScaledVector(r, side * dist);
+        let tooClose = false;
+        for (let j = 0; j < TRACK_SAMPLES; j += 4) {
+          if (tp.distanceTo(trackPts[j]) < ROAD_HALF_WIDTH + 5) { tooClose = true; break; }
+        }
+        if (tooClose) return;
+        const tree = new THREE.Group();
+        tree.position.set(tp.x, -0.3, tp.z);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 3.2, 6), trunkMat);
+        trunk.position.y = 1.6;
+        const c1 = new THREE.Mesh(new THREE.ConeGeometry(3.8, 7.5, 6), leafMat);
+        c1.position.y = 6.2;
+        const c2 = new THREE.Mesh(new THREE.ConeGeometry(2.8, 5.5, 6), leafMat2);
+        c2.position.y = 9.4;
+        tree.add(trunk, c1, c2);
+        trackWorldGroup.add(tree);
+      });
+    }
+    const cloudMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    for (let i = 0; i < 20; i++) {
+      const cloud = new THREE.Group();
+      cloud.position.set((Math.random() - 0.5) * 480 + 80, 62 + Math.random() * 25, (Math.random() - 0.5) * 480);
+      for (let b = 0; b < 3; b++) {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(14 + Math.random() * 14, 5, 10 + Math.random() * 8), cloudMat);
+        box.position.set((b - 1) * 9, (b === 1 ? 2.5 : 0), (Math.random() - 0.5) * 5);
+        cloud.add(box);
+      }
+      trackWorldGroup.add(cloud);
+    }
   }
 }
-buildScenery();
+
+loadTrackWorld('classic');
 
 /* ================= TRACK PROJECTION HELPER ================= */
 function findClosestTrackIndex(pos, hintIdx = 0) {
@@ -669,6 +840,7 @@ function joinMpRoom(code, asHost) {
     })
     .on('broadcast', { event: 'start_race' }, ({ payload }) => {
       if (payload && Array.isArray(payload.grid)) {
+        if (payload.trackId) loadTrackWorld(payload.trackId);
         beginRace(payload.grid);
       }
     })
@@ -992,9 +1164,10 @@ function renderMinimap() {
   const h = miniCanvas.height;
   miniCtx.clearRect(0, 0, w, h);
 
-  // World bounds: x in [-40..210], z in [-190..180]
-  const mapX = (x) => ((x + 50) / 270) * (w - 24) + 12;
-  const mapY = (z) => ((z + 195) / 380) * (h - 24) + 12;
+  const spanX = Math.max(1, mapBounds.maxX - mapBounds.minX);
+  const spanZ = Math.max(1, mapBounds.maxZ - mapBounds.minZ);
+  const mapX = (x) => ((x - mapBounds.minX) / spanX) * (w - 24) + 12;
+  const mapY = (z) => ((z - mapBounds.minZ) / spanZ) * (h - 24) + 12;
 
   miniCtx.strokeStyle = 'rgba(255,255,255,0.45)';
   miniCtx.lineWidth = 7;
@@ -1232,6 +1405,25 @@ function buildRacerPicker() {
   });
 }
 
+function buildTrackPicker() {
+  const grid = document.getElementById('track-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  Object.values(TRACK_DEFS).forEach((t) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `track-tile ${t.id === selectedTrackId ? 'is-selected' : ''}`;
+    btn.innerHTML = `<strong>${t.name}</strong><small>${t.desc}</small>`;
+    btn.addEventListener('click', () => {
+      playKartSfx('seleccion.mp3', 0.4);
+      loadTrackWorld(t.id);
+      document.querySelectorAll('.track-tile').forEach((el) => el.classList.remove('is-selected'));
+      btn.classList.add('is-selected');
+    });
+    grid.appendChild(btn);
+  });
+}
+
 async function boot() {
   if (window.HQTGameShell && typeof window.HQTGameShell.initSession === 'function') {
     await window.HQTGameShell.initSession();
@@ -1246,6 +1438,7 @@ async function boot() {
 
   await loadAllKartSprites();
   buildRacerPicker();
+  buildTrackPicker();
 
   document.getElementById('hud-item-slot').addEventListener('click', () => {
     if (raceState === 'racing' && myRacer) useItem(myRacer);
@@ -1270,7 +1463,7 @@ async function boot() {
   document.getElementById('btn-mp-launch').addEventListener('click', () => {
     if (!mpChannel || !mpIsHost) return;
     const grid = buildMpGrid();
-    mpChannel.send({ type: 'broadcast', event: 'start_race', payload: { grid } });
+    mpChannel.send({ type: 'broadcast', event: 'start_race', payload: { grid, trackId: selectedTrackId } });
     beginRace(grid);
   });
   document.getElementById('btn-race-again').addEventListener('click', () => {

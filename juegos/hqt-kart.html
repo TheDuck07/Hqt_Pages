@@ -311,6 +311,37 @@
       color: #ffffff;
     }
 
+    /* Map Picker Grid */
+    .track-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .track-grid { grid-template-columns: 1fr; }
+    }
+    .track-tile {
+      background: #131c28;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      color: #fff;
+      transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .track-tile:hover { border-color: #5ce1e6; transform: translateY(-2px); }
+    .track-tile.is-selected {
+      border-color: #ffd65a;
+      background: rgba(255, 214, 90, 0.16);
+      box-shadow: 0 0 16px rgba(255, 214, 90, 0.25);
+    }
+    .track-tile strong { font-size: 0.9rem; color: #ffd65a; }
+    .track-tile small { font-size: 0.74rem; color: #b8c7d9; }
+
     /* Controls Tutorial */
     .controls-box {
       background: rgba(9, 14, 22, 0.78);
@@ -471,10 +502,16 @@
       </div>
 
       <div style="font-size:0.9rem; color:#cfd8e2;">
-        Elige tu corredor (3 vueltas · Pista estilo Mario Kart DS · 1 a 7 jugadores):
+        1. Elige tu corredor (7 pilotos pixel art):
       </div>
 
       <div class="racer-grid" id="racer-grid"></div>
+
+      <div style="font-size:0.9rem; color:#cfd8e2;">
+        2. Elige la pista (3 vueltas):
+      </div>
+
+      <div class="track-grid" id="track-grid"></div>
 
       <div class="controls-box">
         <span><kbd>W</kbd> / <kbd>↑</kbd> Acelerar</span>
@@ -520,6 +557,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js?v=7"></script>
   <script src="./game-shell.js?v=8"></script>
-  <script type="module" src="./hqt-kart.js?v=4"></script>
+  <script type="module" src="./hqt-kart.js?v=5"></script>
 </body>
 </html>
