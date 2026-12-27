@@ -243,7 +243,8 @@ function initCharacterStage() {
     if (!modelRoot) return;
     clickBounce = 1.0;
     if (egg33Unlocked && isDancingMode) {
-      // Clicking again after unlock alternates between the two dances
+      // Clicking again after unlock alternates between the two dances and keeps EZ4ENCE playing
+      window.dispatchEvent(new CustomEvent('hqt-operator-dance-play'));
       const other = DANCE_ANIMS.find((d) => d.key !== activeKey) || DANCE_ANIMS[0];
       await window.HQTCSCharacter.playDance(other.key);
       return;
@@ -252,8 +253,9 @@ function initCharacterStage() {
     if (operatorClicks >= 33 && !egg33Unlocked) {
       egg33Unlocked = true;
       const pick = DANCE_ANIMS[Math.floor(Math.random() * DANCE_ANIMS.length)];
-      await window.HQTCSCharacter.playDance(pick.key);
+      // Dispatch synchronously inside pointerup gesture so browser allows EZ4ENCE audio immediately
       window.dispatchEvent(new CustomEvent('hqt-easter-egg-33', { detail: { dance: pick.key } }));
+      await window.HQTCSCharacter.playDance(pick.key);
       // Preload the second dance clip and cycle dances while active
       const other = DANCE_ANIMS.find((d) => d.key !== pick.key);
       if (other) {

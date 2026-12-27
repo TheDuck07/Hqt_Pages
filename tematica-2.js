@@ -668,6 +668,13 @@
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
 
+  function isEz4EnceSong(song) {
+    if (!song) return false;
+    return String(song.file_name || '').toLowerCase().includes('ez4ence') ||
+      String(song.audio_url || '').toLowerCase().includes('ez4ence') ||
+      getSongCodeVariants(song).includes('33');
+  }
+
   function playTrack(index) {
     const list = getVisibleSongs();
     if (!list.length) return;
@@ -682,6 +689,15 @@
     document.getElementById('cs-radio-now-title').textContent = cleanSongTitle(song.title);
     document.getElementById('cs-radio-play').textContent = '⏸ PAUSA';
     document.getElementById('cs-radio-disc').classList.add('is-playing');
+    if (isEz4EnceSong(song)) {
+      if (window.HQTCSCharacter && typeof window.HQTCSCharacter.playDance === 'function') {
+        const dances = window.HQTCSCharacter.danceAnims || ['Silly_Dancing', 'Swing_Dancing'];
+        const pick = dances[Math.floor(Math.random() * dances.length)];
+        window.HQTCSCharacter.playDance(pick);
+      }
+    } else if (window.HQTCSCharacter && typeof window.HQTCSCharacter.stopDance === 'function') {
+      window.HQTCSCharacter.stopDance();
+    }
     renderRadioTracks();
   }
 
@@ -740,6 +756,9 @@
         state.audio.pause();
         playBtn.textContent = '▶ PLAY';
         disc.classList.remove('is-playing');
+        if (window.HQTCSCharacter && typeof window.HQTCSCharacter.stopDance === 'function') {
+          window.HQTCSCharacter.stopDance();
+        }
         if (state.menuBgmStarted) startMenuBgm();
       }
     });
@@ -1308,7 +1327,37 @@
   }
 
   /* ================= EASTER EGG "33" (33 CLICKS AL OPERADOR 3D) ================= */
+  function playEz4EnceImmediately() {
+    pauseMenuBgm();
+    const visible = getVisibleSongs();
+    const ezIdx = visible.findIndex((s) => isEz4EnceSong(s));
+    const ezUrl = (ezIdx >= 0 && visible[ezIdx].audio_url) ? visible[ezIdx].audio_url : './assets/csgo/ez4ence.m4a';
+    const ezTitle = (ezIdx >= 0 && visible[ezIdx].title) ? cleanSongTitle(visible[ezIdx].title) : 'EZ4ENCE — The Verkkars';
+
+    if (ezIdx >= 0) state.currentTrackIdx = ezIdx;
+    state.audio._hqtChannel = 'music';
+    const alreadyLoaded = String(state.audio.src || '').toLowerCase().includes('ez4ence');
+    if (!alreadyLoaded) {
+      state.audio.src = ezUrl;
+      state.audio.currentTime = 0;
+    }
+    state.audio.play().catch(() => {});
+
+    const titleEl = document.getElementById('cs-radio-now-title');
+    const playBtn = document.getElementById('cs-radio-play');
+    const disc = document.getElementById('cs-radio-disc');
+    if (titleEl) titleEl.textContent = ezTitle;
+    if (playBtn) playBtn.textContent = '⏸ PAUSA';
+    if (disc) disc.classList.add('is-playing');
+  }
+
   function initOperator33EasterEgg() {
+    window.addEventListener('hqt-operator-dance-play', () => {
+      if (state.audio.paused || !String(state.audio.src || '').toLowerCase().includes('ez4ence')) {
+        playEz4EnceImmediately();
+      }
+    });
+
     window.addEventListener('hqt-easter-egg-33', async () => {
       // 1) Desbloquear código "33" para la Radio (EZ4ENCE)
       if (!state.unlockedCodes.includes('33')) {
@@ -1316,7 +1365,12 @@
         saveUnlockedCodes();
       }
 
-      // 2) Registrar Easter Egg "egg-33" en el perfil de Supabase (+30 PTS automáticos)
+      // 2) Reproducir EZ4ENCE INMEDIATAMENTE dentro del gesto del clic (antes de cualquier await)
+      playEz4EnceImmediately();
+      renderRadioTracks();
+      renderStoreStrip();
+
+      // 3) Registrar Easter Egg "egg-33" en el perfil de Supabase (+30 PTS automáticos)
       let newlyUnlockedEgg = false;
       if (sb && state.user && state.profile) {
         const curEggs = Array.isArray(state.profile.found_eggs) ? [...state.profile.found_eggs] : [];
@@ -1333,33 +1387,10 @@
         }
       }
 
-      // 3) Actualizar UI (Radio, Perfil, Leaderboard, Store)
+      // 4) Actualizar Perfil y Leaderboard
       renderProfileDrawer();
       renderAuthModalState();
-      renderRadioTracks();
-      renderStoreStrip();
       fetchLeaderboard();
-
-      // 4) Reproducir inmediatamente EZ4ENCE en la Radio
-      const visible = getVisibleSongs();
-      const ezIdx = visible.findIndex((s) =>
-        String(s.file_name || '').toLowerCase().includes('ez4ence') ||
-        getSongCodeVariants(s).includes('33')
-      );
-      if (ezIdx >= 0) {
-        playTrack(ezIdx);
-      } else {
-        pauseMenuBgm();
-        state.audio._hqtChannel = 'music';
-        state.audio.src = './assets/csgo/ez4ence.m4a';
-        state.audio.play().catch(() => {});
-        const titleEl = document.getElementById('cs-radio-now-title');
-        const playBtn = document.getElementById('cs-radio-play');
-        const disc = document.getElementById('cs-radio-disc');
-        if (titleEl) titleEl.textContent = 'EZ4ENCE — The Verkkars';
-        if (playBtn) playBtn.textContent = '⏸ PAUSA';
-        if (disc) disc.classList.add('is-playing');
-      }
 
       showToast(
         newlyUnlockedEgg
