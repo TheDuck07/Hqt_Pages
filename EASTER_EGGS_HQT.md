@@ -38,6 +38,7 @@ Cada Easter Egg desbloqueado por primera vez otorga **`+30 PTS`** en el perfil d
 | **21** | `egg-4` | `4` | *(Silencio total)* | Pone la pantalla completamente negra en silencio absoluto durante **1 minuto (60 segundos)**; al terminar, disuelve lentamente la imagen de los monitores (`hqt-4-monitors.jpg`) junto con **`Mr. Sandman (Old and Distorted)`**. |
 | **22** | `egg-33` | **33 clics al Operador 3D** *(Temática #2 CS:GO)* | *(Baile + Radio)* | Al hacer clic **33 veces** sobre el operador 3D en el lobby de Temática #2, revela el Easter Egg **`33`**, el operador comienza a bailar (`Silly_Dancing` / `Swing_Dancing`) y se desbloquea + reproduce automáticamente **`EZ4ENCE — The Verkkars`** en la Radio (+30 PTS). |
 | **23** | `egg-minecraft` | `minecraft` | **DUCKY LAUNCHER v1.1.0 · INICIANDO DESCARGA...** *(en verde)* | Desbloquea **`egg-minecraft`** (+30 PTS) e inicia la descarga directa de **`Ducky Launcher Setup 1.1.0.exe`** (alojado en Google Drive) junto con un botón de descarga manual en pantalla. |
+| **24** | `egg-nya` | `nya` | *(Pantalla completa sin botones)* | Muestra a **Nyan Cat** tranquilo al centro con el tema `Nyan Cat Theme` (sin ningún botón). Al **0:27** todo se vuelve psicodélico con rayos y anillos arcoíris; al **0:57** explota en modo fiesta con cámara moviéndose, confeti y decenas de Nyan Cats volando; recién al **1:53** aparece el botón **← SALIR** (+30 PTS). |
 
 ---
 
