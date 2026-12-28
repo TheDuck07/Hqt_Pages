@@ -262,17 +262,37 @@ window.HQTGameShell = (() => {
     return Math.max(10, Math.min(100, scaled));
   }
 
+  const lastSaveByGame = new Map();
+
   async function saveScore(gameKey, score) {
-    const pts = gameKey === 'adivina'
+    const key = String(gameKey || 'unknown');
+    const now = Date.now();
+    if (now - (lastSaveByGame.get(key) || 0) < 3000) {
+      return { isRecord: false, best: getBestScore(key), earned: 0, skipped: true };
+    }
+    lastSaveByGame.set(key, now);
+
+    if (sb && (!authUser || !userProfile)) {
+      await initSession();
+    }
+
+    const pts = key === 'adivina'
       ? Math.max(0, Math.min(150, Math.round(Number(score) || 0)))
       : Math.max(10, Math.min(100, Math.round(Number(score) || 10)));
-    const prevBest = getBestScore(gameKey);
+    const prevBest = getBestScore(key);
     const isRecord = pts > prevBest;
 
-    if (sb && authUser && userProfile) {
-      const nextPts = (Number(userProfile.extra_pts) || 0) + pts;
-      const nextBest = { ...(userProfile.best_scores || {}) };
-      if (isRecord) nextBest[gameKey] = pts;
+    if (sb && authUser) {
+      const { data: fresh } = await sb
+        .from('profiles')
+        .select('extra_pts, best_scores')
+        .eq('id', authUser.id)
+        .maybeSingle();
+      const baseExtra = Number((fresh && fresh.extra_pts) ?? (userProfile && userProfile.extra_pts) ?? 0) || 0;
+      const baseBest = (fresh && fresh.best_scores) || (userProfile && userProfile.best_scores) || {};
+      const nextPts = baseExtra + pts;
+      const nextBest = { ...baseBest };
+      if (isRecord) nextBest[key] = pts;
       const { data } = await sb
         .from('profiles')
         .update({ extra_pts: nextPts, best_scores: nextBest })
@@ -284,7 +304,7 @@ window.HQTGameShell = (() => {
       const prefs = loadLocalPrefs();
       prefs.guestExtraPts = (Number(prefs.guestExtraPts) || 0) + pts;
       prefs.guestBestScores = { ...(prefs.guestBestScores || {}) };
-      if (isRecord) prefs.guestBestScores[gameKey] = pts;
+      if (isRecord) prefs.guestBestScores[key] = pts;
       saveLocalPrefs(prefs);
     }
 
@@ -355,6 +375,7 @@ window.HQTGameShell = (() => {
     getIslandItems,
     saveIslandItems,
     saveScore,
+    submitScore: saveScore,
     renderFinishScreen
   };
 })();

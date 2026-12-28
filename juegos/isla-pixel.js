@@ -1024,12 +1024,12 @@
   function getMyTotalPoints() {
     if (state.myProfile) {
       const eggs = Array.isArray(state.myProfile.found_eggs) ? state.myProfile.found_eggs.length : 0;
-      return eggs * 150 + (Number(state.myProfile.extra_pts) || 0);
+      return eggs * 30 + (Number(state.myProfile.extra_pts) || 0);
     }
     try {
       const prefs = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}');
       const eggs = Array.isArray(prefs.guestEggs) ? prefs.guestEggs.length : 0;
-      return eggs * 150 + (Number(prefs.guestExtraPts) || 0);
+      return eggs * 30 + (Number(prefs.guestExtraPts) || 0);
     } catch {
       return 0;
     }

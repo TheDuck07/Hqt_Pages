@@ -1007,8 +1007,13 @@ function finishRace() {
   document.getElementById('podium-overlay').hidden = false;
   playKartSfx(myRank <= 3 ? 'Win_2.mp3' : 'Error.mp3', 0.55);
 
-  if (window.HQTGameShell && typeof window.HQTGameShell.submitScore === 'function') {
-    window.HQTGameShell.submitScore('hqt_kart', earned);
+  if (window.HQTGameShell && typeof window.HQTGameShell.saveScore === 'function') {
+    window.HQTGameShell.saveScore('hqt_kart', earned).then((res) => {
+      if (res && res.earned > 0) {
+        const ptsEl = document.getElementById('podium-pts');
+        if (ptsEl) ptsEl.textContent = `+${res.earned} PTS GUARDADOS`;
+      }
+    }).catch(() => {});
   }
 }
 

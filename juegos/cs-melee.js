@@ -286,8 +286,12 @@
     document.getElementById('end-pts').textContent = `+${pts} PTS`;
     document.getElementById('end-overlay').hidden = false;
 
-    if (window.HQTGameShell && typeof window.HQTGameShell.submitScore === 'function') {
-      window.HQTGameShell.submitScore('cs_melee', pts);
+    if (window.HQTGameShell && typeof window.HQTGameShell.saveScore === 'function') {
+      window.HQTGameShell.saveScore('cs_melee', pts).then((res) => {
+        if (res && res.earned > 0) {
+          document.getElementById('end-pts').textContent = `+${res.earned} PTS GUARDADOS`;
+        }
+      }).catch(() => {});
     }
   }
 

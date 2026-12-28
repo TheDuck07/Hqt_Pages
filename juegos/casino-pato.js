@@ -197,12 +197,16 @@
     }
   }
 
+  const MAX_CASINO_BET = 50;
+
   /* ================= BLACKJACK & SLOTS FLOW ================= */
   function startHand(amount) {
-    if (amount <= 0 || amount > state.chips) return;
+    if (state.phase !== 'bet') return;
+    const clamped = Math.min(MAX_CASINO_BET, Math.max(0, Math.floor(Number(amount) || 0)));
+    if (clamped <= 0 || clamped > state.chips) return;
     state.mode = 'blackjack';
-    state.bet = amount;
-    adjustUserPoints(-amount);
+    state.bet = clamped;
+    adjustUserPoints(-clamped);
     state.pendingWin = 0;
     state.deck = buildDeck();
     state.playerHand = [state.deck.pop(), state.deck.pop()];
@@ -245,7 +249,8 @@
   }
 
   function doubleHand() {
-    if (state.phase !== 'playerTurn' || state.chips < state.bet) return;
+    if (state.phase !== 'playerTurn' || state.playerHand.length > 2) return;
+    if (state.bet * 2 > MAX_CASINO_BET * 2 || state.chips < state.bet) return;
     adjustUserPoints(-state.bet);
     state.bet *= 2;
     state.playerHand.push(state.deck.pop());
@@ -264,6 +269,7 @@
   }
 
   function standHand() {
+    if (state.phase !== 'playerTurn') return;
     state.phase = 'dealerTurn';
     state.hideDealerHole = false;
     syncUI();
@@ -302,11 +308,13 @@
   }
 
   function collectSafeWin() {
-    adjustUserPoints(state.pendingWin);
+    if ((state.phase !== 'winOffer' && state.phase !== 'slotReady') || state.pendingWin <= 0) return;
+    const payout = state.pendingWin;
     state.pendingWin = 0;
     state.bet = 0;
     state.mode = 'blackjack';
     state.phase = 'bet';
+    adjustUserPoints(payout);
     state.duckMood = 'idle';
     state.msg = `¡Puntos guardados! Ahora tienes ${state.chips} PTS.`;
     playSfx('jump.mp3', 0.5);
@@ -314,6 +322,7 @@
   }
 
   function enterSlotGamble() {
+    if (state.phase !== 'winOffer' || state.pendingWin <= 0) return;
     state.mode = 'slots';
     state.phase = 'slotReady';
     state.reels = [0, 0, 0];
@@ -349,6 +358,7 @@
   }
 
   function resolveSlots() {
+    if (state.phase !== 'slotSpin') return;
     const isJackpot = state.reels[0] === 0 && state.reels[1] === 0 && state.reels[2] === 0;
     if (isJackpot) {
       const doubled = state.pendingWin * 2;
@@ -391,13 +401,12 @@
     };
 
     if (state.phase === 'bet') {
-      if (state.chips <= 0) {
-        document.getElementById('casino-msg').textContent = 'No tienes puntos disponibles. Gana puntos en los otros minijuegos para volver a apostar.';
+      if (state.chips < 10) {
+        document.getElementById('casino-msg').textContent = 'Necesitas al menos 10 PTS disponibles. Gana puntos en los otros minijuegos para apostar.';
       } else {
-        [10, 25, 50, 100].forEach((amt) => {
+        [10, 25, 50].forEach((amt) => {
           addBtn(`APOSTAR ${amt} PTS`, 'is-gold', () => startHand(amt), state.chips < amt);
         });
-        addBtn(`ALL-IN (${state.chips} PTS)`, 'is-red', () => startHand(state.chips), state.chips <= 0);
       }
     } else if (state.phase === 'playerTurn') {
       addBtn('🃏 PEDIR CARTA', 'is-green', hitHand);
