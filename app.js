@@ -466,6 +466,18 @@
     });
   }
 
+  function isImageAvatarVal(v) {
+    const s = String(v || '').trim();
+    return s.startsWith('data:image/') || s.startsWith('http://') || s.startsWith('https://');
+  }
+
+  function getProfileAvatarImage(prof) {
+    if (!prof) return null;
+    if (isImageAvatarVal(prof.avatar_url)) return String(prof.avatar_url).trim();
+    if (isImageAvatarVal(prof.avatar)) return String(prof.avatar).trim();
+    return null;
+  }
+
   function updateNavbarAuth() {
     const label = document.getElementById('nav-auth-label');
     const adminNavBtn = document.getElementById('nav-admin-btn');
@@ -474,7 +486,14 @@
     if (state.isAdmin) {
       label.textContent = '★ ADMIN ACTIVO';
     } else if (state.profile) {
-      label.textContent = `${state.profile.avatar || '🎅'} ${state.profile.username.toUpperCase()}`;
+      const imgUrl = getProfileAvatarImage(state.profile);
+      const uname = escapeHtml((state.profile.username || 'AGENTE').toUpperCase());
+      if (imgUrl) {
+        label.innerHTML = `<img src="${escapeHtml(imgUrl)}" alt="" style="width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;border:1.5px solid rgba(0,0,0,0.3);" /><span>${uname}</span>`;
+      } else {
+        const em = escapeHtml(state.profile.avatar || '🎅');
+        label.innerHTML = `<span>${em} ${uname}</span>`;
+      }
     } else {
       label.textContent = 'INICIAR SESIÓN →';
     }
@@ -1598,10 +1617,10 @@
 
   function renderProfile() {
     const preview = document.getElementById('profile-avatar-preview');
-    const avatarUrl = state.profile && state.profile.avatar_url;
-    const avatarEmoji = (state.profile && state.profile.avatar) || '🎅';
+    const avatarImg = getProfileAvatarImage(state.profile);
+    const avatarEmoji = (state.profile && !isImageAvatarVal(state.profile.avatar) && state.profile.avatar) || '🎅';
 
-    if (avatarUrl) preview.innerHTML = `<img src="${escapeHtml(avatarUrl)}" alt="Avatar" />`;
+    if (avatarImg) preview.innerHTML = `<img src="${escapeHtml(avatarImg)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`;
     else preview.textContent = avatarEmoji;
 
     document.getElementById('profile-username').value = (state.profile && state.profile.username) || 'Invitado';
