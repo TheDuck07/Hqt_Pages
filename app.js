@@ -341,7 +341,7 @@
 
   async function fetchLeaderboard() {
     if (!sb) return;
-    const { data } = await sb.from('profiles').select('id, username, avatar, avatar_url, extra_pts, found_eggs, is_admin');
+    const { data } = await sb.from('profiles').select('id, username, avatar, avatar_url, extra_pts, found_eggs, is_admin, code_fragments, equipped_theme, equipped_title');
     state.profiles = data || [];
     renderLeaderboard();
   }
@@ -482,6 +482,11 @@
     const label = document.getElementById('nav-auth-label');
     const adminNavBtn = document.getElementById('nav-admin-btn');
     if (adminNavBtn) adminNavBtn.hidden = !state.isAdmin;
+
+    if (window.HQTPrestige && state.profile) {
+      const info = window.HQTPrestige.getDisplayPrestige(state.profile, getMyTotalPoints());
+      window.HQTPrestige.applyEquippedTheme(info.theme, info.isUnverified);
+    }
 
     if (state.isAdmin) {
       label.textContent = '★ ADMIN ACTIVO';
@@ -897,6 +902,9 @@
         name: p.username || 'PARTICIPANTE',
         eggs,
         pts,
+        code_fragments: p.code_fragments,
+        equipped_theme: p.equipped_theme,
+        equipped_title: p.equipped_title,
         isMe: Boolean(state.authUser && p.id === state.authUser.id)
       };
     });
@@ -928,23 +936,32 @@
     }
 
     const totalEggs = Math.max(1, state.eggsConfig.length);
+    const P = window.HQTPrestige;
     container.innerHTML = all
       .map((p, idx) => {
         const rank = idx + 1;
         const pct = Math.min(100, Math.round((p.eggs / totalEggs) * 100));
+        const info = P ? P.getDisplayPrestige(p, p.pts) : null;
+        const isUnverified = Boolean(info && info.isUnverified);
+        const titleTag = info && info.title && !isUnverified
+          ? `<span class="hqt-title-tag">${escapeHtml(info.title)}</span>`
+          : '';
+        const badgeHtml = info
+          ? P.renderSecurityBadgeHtml(info.rank, isUnverified)
+          : `<span class="lb-badge">${escapeHtml(p.badge)}</span>`;
         return `
-        <div class="lb-row rank-${rank} ${p.isMe ? 'is-me' : ''}">
+        <div class="lb-row rank-${rank} ${p.isMe ? 'is-me' : ''} ${isUnverified ? 'is-unverified' : ''}">
           <span class="lb-pos-box">${String(rank).padStart(2, '0')}</span>
           <div class="lb-player">
             <span class="lb-dot"></span>
-            <span class="lb-name">${escapeHtml(p.name.toUpperCase())}${p.isMe ? '<span class="lb-tag-me">TÚ</span>' : ''}</span>
+            <span class="lb-name">${escapeHtml(p.name.toUpperCase())}${titleTag}${p.isMe ? '<span class="lb-tag-me">TÚ</span>' : ''}</span>
           </div>
           <div class="lb-eggs-col">
             <span class="mono-label">${String(p.eggs).padStart(2, '0')} / ${String(totalEggs).padStart(2, '0')} EGGS</span>
             <div class="lb-eggs-bar"><div class="lb-eggs-fill" style="width:${pct}%"></div></div>
           </div>
           <span class="lb-pts">${p.pts.toLocaleString('es-ES')} PTS</span>
-          <div class="lb-badge-col"><span class="lb-badge">${escapeHtml(p.badge)}</span></div>
+          <div class="lb-badge-col">${badgeHtml}</div>
         </div>
       `;
       })
@@ -1635,6 +1652,20 @@
     document.getElementById('profile-total-pts').textContent = `${getMyTotalPoints().toLocaleString('es-ES')} PTS`;
     document.getElementById('profile-eggs-ratio').textContent = `${String(foundList.length).padStart(2, '0')} / ${String(totalEggs).padStart(2, '0')}`;
     document.getElementById('profile-eggs-badge').textContent = `${foundList.length} / ${totalEggs} DESBLOQUEADOS`;
+
+    if (window.HQTPrestige) {
+      const P = window.HQTPrestige;
+      const info = P.getDisplayPrestige(state.profile || { found_eggs: foundList }, getMyTotalPoints());
+      P.applyEquippedTheme(info.theme, info.isUnverified);
+      const secRankEl = document.getElementById('profile-security-rank');
+      const secSubEl = document.getElementById('profile-prestige-sub');
+      if (secRankEl) secRankEl.textContent = info.isUnverified ? '⚠ SIN VERIFICAR' : `${info.rank.badge} ${info.rank.code}`;
+      if (secSubEl) {
+        secSubEl.textContent = info.isUnverified
+          ? 'SELLO DE DESCONOCIDO · 0 SECRETOS'
+          : `${info.rank.short} · ❖ ${P.getCodeFragments(state.profile)} · ×${info.multiplier.toFixed(2)}`;
+      }
+    }
 
     document.getElementById('profile-achievements-grid').innerHTML = state.eggsConfig
       .map((egg, i) => {
@@ -2432,7 +2463,12 @@
       if (!isAdminRoute) return;
       const navLinks = document.getElementById('nav-links');
       if (navLinks) navLinks.style.display = 'none';
-      if (state.isAdmin) {
+      if (window.HQTPrestige && state.profile) {
+      const info = window.HQTPrestige.getDisplayPrestige(state.profile, getMyTotalPoints());
+      window.HQTPrestige.applyEquippedTheme(info.theme, info.isUnverified);
+    }
+
+    if (state.isAdmin) {
         switchView('admin');
       } else {
         switchView('login');

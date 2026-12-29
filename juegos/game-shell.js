@@ -307,26 +307,38 @@ window.HQTGameShell = (() => {
       await initSession();
     }
 
-    const pts = key === 'adivina'
+    const rawPts = key === 'adivina'
       ? Math.max(0, Math.min(150, Math.round(Number(score) || 0)))
       : Math.max(10, Math.min(100, Math.round(Number(score) || 10)));
+
+    // Passive Easter Egg Prestige Multiplier (+10% per secret, capped at 2.0x)
+    const eggCount = (userProfile && Array.isArray(userProfile.found_eggs))
+      ? userProfile.found_eggs.length
+      : (Array.isArray(loadLocalPrefs().guestEggs) ? loadLocalPrefs().guestEggs.length : 0);
+    const mult = Math.round(Math.min(2.0, 1 + eggCount * 0.10) * 100) / 100;
+    const pts = Math.min(key === 'adivina' ? 300 : 200, Math.round(rawPts * mult));
     const prevBest = getBestScore(key);
     const isRecord = pts > prevBest;
 
     if (sb && authUser) {
       const { data: fresh } = await sb
         .from('profiles')
-        .select('extra_pts, best_scores')
+        .select('extra_pts, best_scores, points_audit_log')
         .eq('id', authUser.id)
         .maybeSingle();
       const baseExtra = Number((fresh && fresh.extra_pts) ?? (userProfile && userProfile.extra_pts) ?? 0) || 0;
       const baseBest = (fresh && fresh.best_scores) || (userProfile && userProfile.best_scores) || {};
+      const prevLog = Array.isArray(fresh && fresh.points_audit_log) ? fresh.points_audit_log : [];
+      const nextLog = [
+        ...prevLog.slice(-19),
+        { source: `game:${key}`, raw: rawPts, mult, awarded: pts, ts: new Date().toISOString() }
+      ];
       const nextPts = baseExtra + pts;
       const nextBest = { ...baseBest };
       if (isRecord) nextBest[key] = pts;
       const { data } = await sb
         .from('profiles')
-        .update({ extra_pts: nextPts, best_scores: nextBest })
+        .update({ extra_pts: nextPts, best_scores: nextBest, points_audit_log: nextLog })
         .eq('id', authUser.id)
         .select()
         .single();
@@ -339,12 +351,17 @@ window.HQTGameShell = (() => {
       saveLocalPrefs(prefs);
     }
 
-    return { isRecord, best: Math.max(prevBest, pts), earned: pts };
+    return { isRecord, best: Math.max(prevBest, pts), earned: pts, basePts: rawPts, multiplier: mult, eggCount };
   }
 
   async function renderFinishScreen({ stage, statusEl, gameKey, score, message, onReplay, outcome = 'win' }) {
-    const earnedPts = normalizeGameReward(gameKey, score, outcome);
-    const { isRecord } = await saveScore(gameKey, earnedPts);
+    const baseEarnedPts = normalizeGameReward(gameKey, score, outcome);
+    const saveRes = await saveScore(gameKey, baseEarnedPts);
+    const { isRecord, earned: finalEarnedPts, multiplier = 1, eggCount = 0 } = saveRes;
+    const earnedPts = finalEarnedPts || baseEarnedPts;
+    const multBadge = multiplier > 1
+      ? `<div style="font-family:'DM Mono',monospace;font-size:0.78rem;color:#5ce1e6;margin-top:-6px;">⚡ BONO M.P.C. ×${multiplier.toFixed(2)} (+${Math.round((multiplier - 1) * 100)}% por ${eggCount} secretos)</div>`
+      : '';
     if (statusEl) statusEl.textContent = outcome === 'lose' ? 'GAME OVER' : '¡PARTIDA COMPLETADA!';
     // Stop all BGM and overlapping SFX so ONLY the Win or Game Over theme plays
     stopBgm();
@@ -382,6 +399,7 @@ window.HQTGameShell = (() => {
         ${visual}
         <h2 class="arcade-finish-title">${title}</h2>
         <div class="arcade-finish-score">+${earnedPts} PUNTOS</div>
+        ${multBadge}
         <p class="arcade-finish-msg">${message} ${isRecord ? '<strong>¡Nuevo récord guardado!</strong>' : ''}</p>
         <div class="arcade-finish-actions">
           <button type="button" class="arcade-btn arcade-btn-gold" id="arcade-replay-btn">JUGAR OTRA VEZ</button>

@@ -1224,7 +1224,16 @@
       const pct = Math.min(100, pts % 100);
       nameEl.textContent = state.profile.username || 'Agente HQT';
       renderAvatarContent(avEl, state.profile.avatar || '🎯');
-      rankEl.textContent = `Rango ${lvl} · ${pts} PTS`;
+      if (window.HQTPrestige) {
+        const P = window.HQTPrestige;
+        const info = P.getDisplayPrestige(state.profile, pts);
+        P.applyEquippedTheme(info.theme, info.isUnverified);
+        rankEl.textContent = info.isUnverified
+          ? `⚠ SIN VERIFICAR · ${pts} PTS`
+          : `${info.rank.badge} ${info.rank.code} ${info.rank.short} · ${pts} PTS · ×${info.multiplier.toFixed(2)}`;
+      } else {
+        rankEl.textContent = `Rango ${lvl} · ${pts} PTS`;
+      }
       xpEl.style.width = `${Math.max(8, pct)}%`;
       if (authBtn) {
         authBtn.textContent = '👤 VER MI PERFIL';
@@ -1261,18 +1270,31 @@
       list.innerHTML = `<div class="cs-player-row"><div><strong>Sin puntajes aún</strong><small>Juega para entrar al Top</small></div></div>`;
       return;
     }
-    list.innerHTML = state.leaderboard.slice(0, 6).map((p, idx) => `
-      <div class="cs-player-row">
+    const P = window.HQTPrestige;
+    list.innerHTML = state.leaderboard.slice(0, 6).map((p, idx) => {
+      const info = P ? P.getDisplayPrestige(p, p.points) : null;
+      const isUnverified = Boolean(info && info.isUnverified);
+      const titleTag = info && info.title && !isUnverified
+        ? ` <span class="hqt-title-tag" style="margin-left:4px;">${escapeHtml(info.title)}</span>`
+        : '';
+      const subLine = info
+        ? (isUnverified
+            ? '<span style="color:#94a3b8;">⚠ SIN VERIFICAR · Sello de Desconocido</span>'
+            : `<span style="color:${info.rank.color};">${info.rank.badge} ${info.rank.code} ${info.rank.short}</span> · ${info.eggCount} secretos`)
+        : 'En línea · HQT CS:GO';
+      return `
+      <div class="cs-player-row ${isUnverified ? 'is-unverified' : ''}">
         <div class="cs-player-left">
           ${renderLeaderboardAvatarHtml(p.avatar, idx)}
           <div class="cs-player-meta">
-            <strong>#${idx + 1} ${escapeHtml(p.username || 'Agente')}</strong>
-            <small>En línea · HQT CS:GO</small>
+            <strong>#${idx + 1} ${escapeHtml(p.username || 'Agente')}${titleTag}</strong>
+            <small>${subLine}</small>
           </div>
         </div>
         <span class="cs-player-pts">${Number(p.points) || 0} PTS</span>
       </div>
-    `).join('');
+    `;
+    }).join('');
   }
 
   /* ================= SUPABASE FETCHERS ================= */
@@ -1317,7 +1339,7 @@
 
   async function fetchLeaderboard() {
     if (!sb) return;
-    const { data } = await sb.from('profiles').select('username, found_eggs, extra_pts, avatar');
+    const { data } = await sb.from('profiles').select('username, found_eggs, extra_pts, avatar, code_fragments, equipped_theme, equipped_title');
     const ranked = (data || [])
       .map((p) => ({ ...p, points: computeProfilePoints(p) }))
       .sort((a, b) => b.points - a.points)
