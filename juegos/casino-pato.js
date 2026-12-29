@@ -8,6 +8,20 @@
 (() => {
   'use strict';
 
+  // Temporary maintenance lock while Temática #2 is being improved
+  (() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('preview') === '1' || params.get('admin') === '1') return;
+    const mount = () => {
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:999999;background:radial-gradient(circle at top,#1f2937,#090d14 70%);color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:"Space Grotesk",system-ui,sans-serif;';
+      ov.innerHTML = '<div style="font-size:3rem;">🔧</div><h1 style="font-size:clamp(1.6rem,4vw,2.4rem);color:#ffd65a;margin:0;">CASINO EN MANTENIMIENTO</h1><p style="max-width:460px;color:#cbd5e1;margin:0;">Los juegos están desactivados temporalmente mientras mejoramos la Temática #2.</p><a href="../index.html" style="margin-top:8px;padding:12px 26px;background:#ffd65a;color:#0f172a;font-weight:800;text-decoration:none;border-radius:8px;">← VOLVER A NAVIDAD</a>';
+      document.body.appendChild(ov);
+    };
+    if (document.body) mount();
+    else document.addEventListener('DOMContentLoaded', mount);
+  })();
+
   const canvas = document.getElementById('casino-canvas');
   const ctx = canvas.getContext('2d');
   const W = 480;

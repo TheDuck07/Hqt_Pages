@@ -1,15 +1,7 @@
 {
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/admin", "destination": "/index.html?admin=1" },
-    {
-      "source": "/",
-      "missing": [
-        { "type": "query", "key": "admin" },
-        { "type": "query", "key": "navidad" }
-      ],
-      "destination": "/tematica-2.html"
-    }
+    { "source": "/admin", "destination": "/index.html?admin=1" }
   ],
   "headers": [
     {

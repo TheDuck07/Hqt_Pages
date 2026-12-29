@@ -7,16 +7,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>HQT — Temática 02</title>
-  <script>
-    (() => {
-      const params = new URLSearchParams(window.location.search);
-      const isAdminRoute = params.get('admin') === '1' || window.location.pathname === '/admin';
-      if (params.get('navidad') !== '1' && !isAdminRoute) {
-        window.location.replace('./tematica-2.html');
-      }
-    })();
-  </script>
+  <title>HQT — Navidad en el Caos</title>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon-tree.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -393,19 +384,18 @@
       <div class="section-container">
         <div class="leaderboard-header reveal">
           <div>
-            <span class="mono-label text-gold">08 / ARCADE DE TEMPORADA · JUEGA EN LA WEB</span>
-            <h2 class="section-display-title">6 MINIJUEGOS NAVIDEÑOS</h2>
-            <p class="lb-subtitle">Juega directo desde el sitio web, supera récords y acumula puntos para la Tabla de
-              Calificación.</p>
+            <span class="mono-label text-gold">08 / ARCADE DE TEMPORADA · MANTENIMIENTO</span>
+            <h2 class="section-display-title">MINIJUEGOS NAVIDEÑOS</h2>
+            <p class="lb-subtitle">Los minijuegos están desactivados temporalmente mientras preparamos mejoras para la próxima temporada. ¡Volverán muy pronto!</p>
           </div>
           <div class="kpi-box kpi-red">
-            <strong>6 JUEGOS</strong>
-            <span class="mono-label">JUGABLES EN NAVEGADOR</span>
+            <strong>EN PAUSA</strong>
+            <span class="mono-label">DESACTIVADOS TEMPORALMENTE</span>
           </div>
         </div>
 
         <div class="minigames-grid">
-          <article class="mg-card mg-red reveal" data-game="rapidos">
+          <article class="mg-card mg-red reveal" data-game="rapidos" style="opacity:0.72;">
             <div class="mg-top">
               <img src="./assets/icon-tree.svg" alt="" class="mg-svg-icon svg-icon icon-light" />
               <span class="mg-record mono-label">RÉCORD: <strong data-best="rapidos">0</strong></span>
@@ -413,12 +403,12 @@
             <h3>RÁPIDOS PERO TONOTOS</h3>
             <p>Trivia y minijuegos cada vez mas rápidos ¿Podrás con la velocidad del rayo?</p>
             <div class="mg-footer">
-              <a href="./juegos/rapidos.html" class="mg-play-link">JUGAR AHORA →</a>
-              <span class="mono-label">WEB ARCADE</span>
+              <span class="mg-play-link" style="opacity:0.75; cursor:not-allowed; pointer-events:none;">🔧 DESACTIVADO</span>
+              <span class="mono-label">EN MANTENIMIENTO</span>
             </div>
           </article>
 
-          <article class="mg-card mg-gold reveal delay-1" data-game="isla">
+          <article class="mg-card mg-gold reveal delay-1" data-game="isla" style="opacity:0.72;">
             <div class="mg-top">
               <img src="./assets/icon-bell.svg" alt="" class="mg-svg-icon svg-icon icon-dark" />
               <span class="mg-record mono-label">RÉCORD: <strong data-best="isla">0</strong></span>
@@ -426,12 +416,12 @@
             <h3>ISLA NAVIDEÑA</h3>
             <p>Contruye tu propia casa navideña con tus puntos acumulados</p>
             <div class="mg-footer">
-              <a href="./juegos/isla.html" class="mg-play-link">JUGAR AHORA →</a>
-              <span class="mono-label">WEB ARCADE</span>
+              <span class="mg-play-link" style="opacity:0.75; cursor:not-allowed; pointer-events:none;">🔧 DESACTIVADO</span>
+              <span class="mono-label">EN MANTENIMIENTO</span>
             </div>
           </article>
 
-          <article class="mg-card mg-pine reveal delay-2" data-game="adivina">
+          <article class="mg-card mg-pine reveal delay-2" data-game="adivina" style="opacity:0.72;">
             <div class="mg-top">
               <img src="./assets/icon-wreath.svg" alt="" class="mg-svg-icon svg-icon icon-light" />
               <span class="mg-record mono-label">RÉCORD: <strong data-best="adivina">0</strong></span>
@@ -439,12 +429,12 @@
             <h3>ADIVINA EL TEMA</h3>
             <p>Adivina la canción y pon su nombre</p>
             <div class="mg-footer">
-              <a href="./juegos/adivina.html" class="mg-play-link">JUGAR AHORA →</a>
-              <span class="mono-label">WEB ARCADE</span>
+              <span class="mg-play-link" style="opacity:0.75; cursor:not-allowed; pointer-events:none;">🔧 DESACTIVADO</span>
+              <span class="mono-label">EN MANTENIMIENTO</span>
             </div>
           </article>
 
-          <article class="mg-card mg-amber reveal" data-game="esquiva">
+          <article class="mg-card mg-amber reveal" data-game="esquiva" style="opacity:0.72;">
             <div class="mg-top">
               <img src="./assets/icon-mistletoe.svg" alt="" class="mg-svg-icon svg-icon icon-dark" />
               <span class="mg-record mono-label">RÉCORD: <strong data-best="esquiva">0</strong></span>
@@ -452,12 +442,12 @@
             <h3>ESQUIVA A PATO</h3>
             <p>Salta obstáculos invernales y sobrevive el mayor tiempo posible en la pista.</p>
             <div class="mg-footer">
-              <a href="./juegos/esquiva.html" class="mg-play-link">JUGAR AHORA →</a>
-              <span class="mono-label">WEB ARCADE</span>
+              <span class="mg-play-link" style="opacity:0.75; cursor:not-allowed; pointer-events:none;">🔧 DESACTIVADO</span>
+              <span class="mono-label">EN MANTENIMIENTO</span>
             </div>
           </article>
 
-          <article class="mg-card mg-snow reveal delay-1" data-game="encuentra">
+          <article class="mg-card mg-snow reveal delay-1" data-game="encuentra" style="opacity:0.72;">
             <div class="mg-top">
               <img src="./assets/icon-tree.svg" alt="" class="mg-svg-icon svg-icon icon-dark" />
               <span class="mg-record mono-label">RÉCORD: <strong data-best="encuentra">0</strong></span>
@@ -465,8 +455,8 @@
             <h3>ENCUENTRA A PATO</h3>
             <p>Encuentra y memoriza donde esta el pato</p>
             <div class="mg-footer">
-              <a href="./juegos/encuentra.html" class="mg-play-link">JUGAR AHORA →</a>
-              <span class="mono-label">WEB ARCADE</span>
+              <span class="mg-play-link" style="opacity:0.75; cursor:not-allowed; pointer-events:none;">🔧 DESACTIVADO</span>
+              <span class="mono-label">EN MANTENIMIENTO</span>
             </div>
           </article>
 

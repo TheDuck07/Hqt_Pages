@@ -4,6 +4,37 @@
 'use strict';
 
 window.HQTGameShell = (() => {
+  const GAMES_MAINTENANCE_MODE = true;
+  const LOCKED_GAME_PAGES = [
+    'rapidos', 'isla', 'adivina', 'esquiva.html', 'encuentra',
+    'hqt-kart', 'cs-melee', 'casino-pato'
+  ];
+
+  (function enforceGamesMaintenance() {
+    if (!GAMES_MAINTENANCE_MODE) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('preview') === '1' || params.get('admin') === '1') return;
+    const path = String(window.location.pathname || '').toLowerCase();
+    const isLocked = LOCKED_GAME_PAGES.some((slug) => path.includes(slug));
+    if (!isLocked) return;
+
+    const mountLock = () => {
+      if (document.getElementById('hqt-games-lock')) return;
+      const overlay = document.createElement('div');
+      overlay.id = 'hqt-games-lock';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:radial-gradient(circle at top,#1f2937,#090d14 70%);color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:"Space Grotesk",system-ui,sans-serif;';
+      overlay.innerHTML = `
+        <div style="font-size:3rem;">🔧</div>
+        <h1 style="font-size:clamp(1.6rem,4vw,2.4rem);letter-spacing:0.06em;color:#ffd65a;margin:0;">MINIJUEGOS EN MANTENIMIENTO</h1>
+        <p style="max-width:460px;color:#cbd5e1;font-size:0.98rem;line-height:1.5;margin:0;">Los juegos están desactivados temporalmente mientras mejoramos la Temática #2. ¡Volverán muy pronto!</p>
+        <a href="../index.html" style="margin-top:8px;padding:12px 26px;background:#ffd65a;color:#0f172a;font-weight:800;text-decoration:none;border-radius:8px;letter-spacing:0.05em;">← VOLVER A NAVIDAD</a>
+      `;
+      document.body.appendChild(overlay);
+    };
+    if (document.body) mountLock();
+    else document.addEventListener('DOMContentLoaded', mountLock);
+  })();
+
   const LOCAL_CACHE_KEY = 'estaciones_navidad_local_v6';
   const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
   let authUser = null;
