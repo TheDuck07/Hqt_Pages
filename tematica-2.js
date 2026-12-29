@@ -1277,6 +1277,9 @@
       const titleTag = info && info.title && !isUnverified
         ? ` <span class="hqt-title-tag" style="margin-left:4px;">${escapeHtml(info.title)}</span>`
         : '';
+      const eggBadges = P
+        ? P.renderLeaderboardEggBadgesHtml(p.found_eggs, p.username, isUnverified, './')
+        : '';
       const subLine = info
         ? (isUnverified
             ? '<span style="color:#94a3b8;">⚠ SIN VERIFICAR · Sello de Desconocido</span>'
@@ -1287,7 +1290,7 @@
         <div class="cs-player-left">
           ${renderLeaderboardAvatarHtml(p.avatar, idx)}
           <div class="cs-player-meta">
-            <strong>#${idx + 1} ${escapeHtml(p.username || 'Agente')}${titleTag}</strong>
+            <strong>#${idx + 1} ${escapeHtml(p.username || 'Agente')}${eggBadges}${titleTag}</strong>
             <small>${subLine}</small>
           </div>
         </div>
@@ -1419,6 +1422,9 @@
           ? '★ EASTER EGG "33" DESBLOQUEADO (+30 PTS) · 💃 ¡EZ4ENCE sonando y añadido a la Radio!'
           : '💃 ¡EASTER EGG "33" ACTIVADO · EZ4ENCE sonando y disponible en la Radio!'
       );
+      if (window.HQTPrestige && newlyUnlockedEgg) {
+        window.HQTPrestige.showEggAchievementToast('egg-33');
+      }
     });
   }
 

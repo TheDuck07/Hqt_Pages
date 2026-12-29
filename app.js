@@ -486,6 +486,7 @@
     if (window.HQTPrestige && state.profile) {
       const info = window.HQTPrestige.getDisplayPrestige(state.profile, getMyTotalPoints());
       window.HQTPrestige.applyEquippedTheme(info.theme, info.isUnverified);
+      window.HQTPrestige.notifyUnseenEggRewards(Array.isArray(state.profile.found_eggs) ? state.profile.found_eggs : []);
     }
 
     if (state.isAdmin) {
@@ -901,6 +902,7 @@
         id: p.id,
         name: p.username || 'PARTICIPANTE',
         eggs,
+        found_eggs: Array.isArray(p.found_eggs) ? p.found_eggs : [],
         pts,
         code_fragments: p.code_fragments,
         equipped_theme: p.equipped_theme,
@@ -946,6 +948,9 @@
         const titleTag = info && info.title && !isUnverified
           ? `<span class="hqt-title-tag">${escapeHtml(info.title)}</span>`
           : '';
+        const eggBadges = P
+          ? P.renderLeaderboardEggBadgesHtml(p.found_eggs, p.name, isUnverified, './')
+          : '';
         const badgeHtml = info
           ? P.renderSecurityBadgeHtml(info.rank, isUnverified)
           : `<span class="lb-badge">${escapeHtml(p.badge)}</span>`;
@@ -954,7 +959,7 @@
           <span class="lb-pos-box">${String(rank).padStart(2, '0')}</span>
           <div class="lb-player">
             <span class="lb-dot"></span>
-            <span class="lb-name">${escapeHtml(p.name.toUpperCase())}${titleTag}${p.isMe ? '<span class="lb-tag-me">TÚ</span>' : ''}</span>
+            <span class="lb-name">${escapeHtml(p.name.toUpperCase())}${eggBadges}${titleTag}${p.isMe ? '<span class="lb-tag-me">TÚ</span>' : ''}</span>
           </div>
           <div class="lb-eggs-col">
             <span class="mono-label">${String(p.eggs).padStart(2, '0')} / ${String(totalEggs).padStart(2, '0')} EGGS</span>
@@ -2466,6 +2471,7 @@
       if (window.HQTPrestige && state.profile) {
       const info = window.HQTPrestige.getDisplayPrestige(state.profile, getMyTotalPoints());
       window.HQTPrestige.applyEquippedTheme(info.theme, info.isUnverified);
+      window.HQTPrestige.notifyUnseenEggRewards(Array.isArray(state.profile.found_eggs) ? state.profile.found_eggs : []);
     }
 
     if (state.isAdmin) {

@@ -482,6 +482,15 @@
   async function unlockEgg200() {
     try {
       const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+      if (sb && window.HQTPrestige) {
+        const { data: sess } = await sb.auth.getSession();
+        const user = sess && sess.session ? sess.session.user : null;
+        const res = await window.HQTPrestige.claimEggDiscovery(sb, user, null, 'egg-200');
+        if (res && res.firstTime) {
+          window.HQTPrestige.showEggAchievementToast('egg-200');
+        }
+        return;
+      }
       if (sb) {
         const { data: sess } = await sb.auth.getSession();
         const user = sess && sess.session ? sess.session.user : null;
@@ -504,6 +513,7 @@
         guestEggs.push('egg-200');
         prefs.guestEggs = guestEggs;
         localStorage.setItem(key, JSON.stringify(prefs));
+        if (window.HQTPrestige) window.HQTPrestige.showEggAchievementToast('egg-200');
       }
     } catch { /* ignore */ }
   }

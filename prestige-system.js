@@ -23,6 +23,115 @@ window.HQTPrestige = (() => {
     FIRST_BLOOD_BONUSES: { 1: 2000, 2: 1000, 3: 500 }
   };
 
+  const MONIGOTE_NAMES = ['fire', 'hqt', 'doweeh', 'judaz', 'depercul', 'alice', 'kure', 'lolita', 'ninja'];
+
+  const EGG_REWARDS = {
+    'egg-pato': { icon: '🦆', title: '¡Logro desbloqueado!', desc: 'Pato de hule en la puerta de tu casa (Isla)' },
+    'egg-200': { icon: '🖼️', title: '¡Logro desbloqueado!', desc: 'Cuadro "HQT!" desbloqueado para tu casa' },
+    'egg-hs': { icon: '🟩', title: '¡Logro desbloqueado!', desc: 'Bloque de tierra Minecraft afuera de tu casa' },
+    'egg-2023': { icon: '🕺', title: '¡Logro desbloqueado!', desc: 'Insignia Monigote 2023 en la tabla' },
+    'egg-cita': { icon: '🌹', title: '¡Logro desbloqueado!', desc: 'Insignia Rosa 🌹 en la tabla' },
+    'egg-totem': { icon: '🗿', title: '¡Logro desbloqueado!', desc: 'Altar con Tótem amarillo para tu casa' },
+    'egg-finos': { icon: '🎩', title: '¡Logro desbloqueado!', desc: 'Sombrero de Copa para tu personaje (Isla)' },
+    'egg-4': { icon: '📺', title: '¡Logro desbloqueado!', desc: 'Tele vieja con estática para tu casa' },
+    'egg-33': { icon: '🎯', title: '¡Logro desbloqueado!', desc: 'Marco con Sniper para las paredes de tu casa' },
+    'egg-nya': { icon: '🌈', title: '¡Logro desbloqueado!', desc: 'Mascota Nyan Cat desbloqueada en la Isla' }
+  };
+
+  function pickMonigoteForUser(username) {
+    const s = String(username || 'hqt').toLowerCase();
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return MONIGOTE_NAMES[h % MONIGOTE_NAMES.length];
+  }
+
+  function renderLeaderboardEggBadgesHtml(foundEggs, username, isUnverified = false, assetPrefix = './') {
+    if (isUnverified || !Array.isArray(foundEggs) || !foundEggs.length) return '';
+    let html = '';
+    if (foundEggs.includes('egg-2023')) {
+      const m = pickMonigoteForUser(username);
+      html += `<img src="${assetPrefix}assets/easter-eggs/monigotes/${m}.png" alt="2023" title="Insignia 2023 (${m})" class="hqt-egg-badge-img" />`;
+    }
+    if (foundEggs.includes('egg-cita')) {
+      html += `<span class="hqt-egg-rose-badge" title="Insignia Cita con Doweeh">🌹</span>`;
+    }
+    return html;
+  }
+
+  const mcToastQueue = [];
+  let mcToastActive = false;
+
+  function processMcToastQueue() {
+    if (mcToastActive || !mcToastQueue.length) return;
+    injectThemeStyles();
+    mcToastActive = true;
+    const item = mcToastQueue.shift();
+
+    let host = document.getElementById('hqt-mc-toast-host');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'hqt-mc-toast-host';
+      document.body.appendChild(host);
+    }
+
+    const card = document.createElement('div');
+    card.className = 'hqt-mc-toast';
+    card.innerHTML = `
+      <div class="hqt-mc-icon">${item.icon || '★'}</div>
+      <div class="hqt-mc-body">
+        <div class="hqt-mc-title">${item.title || '¡Logro desbloqueado!'}</div>
+        <div class="hqt-mc-desc">${item.desc || ''}</div>
+      </div>
+    `;
+    host.appendChild(card);
+    requestAnimationFrame(() => card.classList.add('is-in'));
+
+    setTimeout(() => {
+      card.classList.remove('is-in');
+      card.classList.add('is-out');
+      setTimeout(() => {
+        card.remove();
+        mcToastActive = false;
+        processMcToastQueue();
+      }, 360);
+    }, 4800);
+  }
+
+  function showEggAchievementToast(eggId) {
+    const reward = EGG_REWARDS[eggId];
+    if (!reward) return false;
+    try {
+      const seen = JSON.parse(localStorage.getItem('hqt_seen_egg_rewards_v1') || '[]');
+      if (!seen.includes(eggId)) {
+        seen.push(eggId);
+        localStorage.setItem('hqt_seen_egg_rewards_v1', JSON.stringify(seen));
+      }
+    } catch { /* ignore */ }
+    mcToastQueue.push(reward);
+    processMcToastQueue();
+    return true;
+  }
+
+  function notifyUnseenEggRewards(foundEggs) {
+    if (!Array.isArray(foundEggs) || !foundEggs.length) return;
+    let seen = [];
+    try {
+      seen = JSON.parse(localStorage.getItem('hqt_seen_egg_rewards_v1') || '[]');
+      if (!Array.isArray(seen)) seen = [];
+    } catch { seen = []; }
+
+    const toShow = foundEggs.filter((id) => EGG_REWARDS[id] && !seen.includes(id));
+    if (!toShow.length) return;
+    toShow.forEach((id) => {
+      seen.push(id);
+      mcToastQueue.push(EGG_REWARDS[id]);
+    });
+    try {
+      localStorage.setItem('hqt_seen_egg_rewards_v1', JSON.stringify(seen));
+    } catch { /* ignore */ }
+    processMcToastQueue();
+  }
+
   const SECURITY_RANKS = [
     { level: 0, minEggs: 0, code: 'NVL-0', name: 'Invitado / Civil', short: 'CIVIL', badge: '○', color: '#94a3b8', bg: 'rgba(148,163,184,0.16)' },
     { level: 1, minEggs: 1, code: 'NVL-1', name: 'Curioso', short: 'CURIOSO', badge: '◈', color: '#5ce1e6', bg: 'rgba(92,225,230,0.16)' },
@@ -256,6 +365,92 @@ window.HQTPrestige = (() => {
       .lb-row.is-unverified, .cs-player-row.is-unverified {
         opacity: 0.82;
         filter: saturate(0.45);
+      }
+
+      /* Leaderboard Easter Egg Badges (2023 Monigote & Cita Rose) */
+      .hqt-egg-badge-img {
+        width: 20px;
+        height: 20px;
+        object-fit: contain;
+        image-rendering: pixelated;
+        vertical-align: middle;
+        margin-left: 5px;
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
+      }
+      .hqt-egg-rose-badge {
+        display: inline-block;
+        margin-left: 4px;
+        font-size: 0.92rem;
+        line-height: 1;
+        vertical-align: middle;
+        filter: drop-shadow(0 1px 3px rgba(244, 63, 94, 0.55));
+      }
+
+      /* Minecraft-Style Top-Right Achievement Toast */
+      #hqt-mc-toast-host {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        z-index: 1000002;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        pointer-events: none;
+      }
+      .hqt-mc-toast {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 270px;
+        max-width: min(350px, 90vw);
+        padding: 10px 13px;
+        background: #212121;
+        border: 3px solid #101010;
+        box-shadow:
+          inset 0 0 0 2px #585858,
+          inset 0 0 0 4px #2c2c2c,
+          0 10px 26px rgba(0, 0, 0, 0.68);
+        font-family: 'DM Mono', 'Share Tech Mono', monospace;
+        transform: translateX(125%);
+        opacity: 0;
+        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      }
+      .hqt-mc-toast.is-in {
+        transform: translateX(0);
+        opacity: 1;
+      }
+      .hqt-mc-toast.is-out {
+        transform: translateX(125%);
+        opacity: 0;
+      }
+      .hqt-mc-icon {
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+        background: #141414;
+        border: 2px solid #4a4a4a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+      }
+      .hqt-mc-body {
+        min-width: 0;
+        flex: 1;
+      }
+      .hqt-mc-title {
+        color: #ffff55;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-shadow: 2px 2px 0 #3f3f00;
+        margin-bottom: 2px;
+      }
+      .hqt-mc-desc {
+        color: #ffffff;
+        font-size: 0.74rem;
+        line-height: 1.25;
+        text-shadow: 1px 1px 0 #111111;
       }
 
       /* THEME: MODO MATRIX */
@@ -523,6 +718,7 @@ window.HQTPrestige = (() => {
     CONFIG,
     SECURITY_RANKS,
     BLACK_MARKET_ITEMS,
+    EGG_REWARDS,
     getSecurityRank,
     getMinigameMultiplier,
     applyMinigameMultiplier,
@@ -539,6 +735,9 @@ window.HQTPrestige = (() => {
     purchaseBlackMarketItem,
     equipCosmetic,
     fetchDiscoverersWall,
-    renderSecurityBadgeHtml
+    renderSecurityBadgeHtml,
+    renderLeaderboardEggBadgesHtml,
+    showEggAchievementToast,
+    notifyUnseenEggRewards
   };
 })();

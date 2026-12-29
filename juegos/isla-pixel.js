@@ -33,7 +33,8 @@
       { id: 'punk', label: 'PUNK' },
       { id: 'pelon', label: 'PELÓN' },
       { id: 'redbull', label: 'GORRO REDBULL' },
-      { id: 'casco_trooper', label: '★ CASCO TROOPER', reqFc: true }
+      { id: 'casco_trooper', label: '★ CASCO TROOPER', reqFc: true },
+      { id: 'sombrero_copa', label: '🎩 SOMBRERO DE COPA', reqEgg: 'egg-finos' }
     ],
     face: [
       { id: 'kawaii', label: 'OJOS KAWAII' },
@@ -84,6 +85,10 @@
     { id: 'corolla', name: 'Toyota Corolla', cat: 'muebles', reqPts: 800, w: 50, h: 24 },
     { id: 'cuadro_dibujos', name: 'Dibujos..', cat: 'muebles', reqPts: 0, reqFc: true, w: 28, h: 26 },
     { id: 'servidor_arreglado', name: 'Servidor Arreglado', cat: 'muebles', reqPts: 0, reqTurbio: true, w: 22, h: 32 },
+    { id: 'cuadro_hqt', name: 'Cuadro "HQT!"', cat: 'muebles', reqPts: 0, reqEgg: 'egg-200', w: 28, h: 20 },
+    { id: 'altar_totem', name: 'Altar Tótem', cat: 'muebles', reqPts: 0, reqEgg: 'egg-totem', w: 22, h: 30 },
+    { id: 'tele_estatica', name: 'Tele Estática', cat: 'muebles', reqPts: 0, reqEgg: 'egg-4', w: 24, h: 22 },
+    { id: 'marco_sniper', name: 'Marco Sniper', cat: 'muebles', reqPts: 0, reqEgg: 'egg-33', w: 34, h: 18 },
 
     // Navidad y Decoración Pared/Luz
     { id: 'calcetines', name: 'Calcetines', cat: 'navidad', reqPts: 0, w: 20, h: 14 },
@@ -113,7 +118,8 @@
     // Mascotas
     { id: 'perro', name: 'Perro', cat: 'mascotas', reqPts: 150, w: 22, h: 18 },
     { id: 'gato', name: 'Gato', cat: 'mascotas', reqPts: 150, w: 20, h: 18 },
-    { id: 'pato_mascota', name: 'Pato', cat: 'mascotas', reqPts: 200, w: 18, h: 18 }
+    { id: 'pato_mascota', name: 'Pato', cat: 'mascotas', reqPts: 200, w: 18, h: 18 },
+    { id: 'nyan_cat', name: 'Nyan Cat', cat: 'mascotas', reqPts: 0, reqEgg: 'egg-nya', w: 26, h: 16 }
   ];
 
   function getCatalogItem(id) {
@@ -128,6 +134,23 @@
       if (localStorage.getItem('hqt_fnf_fc_unlocked') === '1') return true;
     } catch { /* ignore */ }
     return Boolean(state.myProfile && state.myProfile.best_scores && state.myProfile.best_scores.fnf_fc);
+  }
+
+  function getMyFoundEggsList() {
+    const out = new Set();
+    if (state.myProfile && Array.isArray(state.myProfile.found_eggs)) {
+      state.myProfile.found_eggs.forEach((e) => out.add(e));
+    }
+    try {
+      const prefs = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}');
+      if (Array.isArray(prefs.guestEggs)) prefs.guestEggs.forEach((e) => out.add(e));
+    } catch { /* ignore */ }
+    return Array.from(out);
+  }
+
+  function hasEggUnlocked(eggId) {
+    if (!eggId) return true;
+    return getMyFoundEggsList().includes(eggId);
   }
 
   function hasTurbioWon() {
@@ -581,6 +604,96 @@
         px(ctx, ox + 13, oy - 1, 2, 2, '#0C0D0C');
         px(ctx, ox + 9, oy + 2, 6, 4, '#FFD65A');
         break;
+
+      case 'cuadro_hqt':
+        // Framed Golden/Wood Painting with "HQT!"
+        px(ctx, ox - 14, oy - 10, 28, 20, '#5C3415');
+        px(ctx, ox - 13, oy - 9, 26, 18, '#FFD65A');
+        px(ctx, ox - 11, oy - 7, 22, 14, '#111827');
+        ctx.fillStyle = '#FFD65A';
+        ctx.font = 'bold 7px "DM Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('HQT!', ox, oy + 2);
+        break;
+
+      case 'altar_totem':
+        // Stone Pedestal Altar with Glowing Yellow Totem
+        px(ctx, ox - 10, oy + 4, 20, 8, '#475569');
+        px(ctx, ox - 8, oy - 2, 16, 6, '#64748B');
+        px(ctx, ox - 9, oy - 3, 18, 2, '#94A3B8');
+        // Yellow Totem of Undying on altar
+        px(ctx, ox - 4, oy - 14, 8, 10, '#FACC15');
+        px(ctx, ox - 7, oy - 11, 14, 4, '#EAB308');
+        px(ctx, ox - 3, oy - 12, 2, 2, '#22C55E'); // emerald eyes
+        px(ctx, ox + 1, oy - 12, 2, 2, '#22C55E');
+        px(ctx, ox - 2, oy - 7, 4, 3, '#FEF08A');
+        if (Math.floor(tick / 10) % 2 === 0) {
+          px(ctx, ox - 7, oy - 15, 2, 2, '#4DFF88');
+          px(ctx, ox + 6, oy - 14, 2, 2, '#FEF08A');
+        }
+        break;
+
+      case 'tele_estatica': {
+        // Old Retro CRT TV with animated static
+        px(ctx, ox - 5, oy - 14, 2, 5, '#64748B'); // left antenna
+        px(ctx, ox + 3, oy - 14, 2, 5, '#64748B'); // right antenna
+        px(ctx, ox - 12, oy - 9, 24, 18, '#3B2314'); // wood cabinet
+        px(ctx, ox - 10, oy - 7, 16, 13, '#111827'); // CRT screen
+        px(ctx, ox + 7, oy - 6, 3, 3, '#CBD5E1'); // dial 1
+        px(ctx, ox + 7, oy - 1, 3, 3, '#94A3B8'); // dial 2
+        // Animated static pixels
+        const seed = Math.floor(tick / 3);
+        for (let sy = 0; sy < 11; sy += 2) {
+          for (let sx = 0; sx < 14; sx += 2) {
+            const v = ((sx * 17 + sy * 31 + seed * 13) % 7);
+            const col = v < 2 ? '#FFFFFF' : (v < 4 ? '#94A3B8' : '#1E293B');
+            px(ctx, ox - 9 + sx, oy - 6 + sy, 2, 2, col);
+          }
+        }
+        px(ctx, ox - 9, oy + 9, 4, 2, '#1E293B'); // legs
+        px(ctx, ox + 5, oy + 9, 4, 2, '#1E293B');
+        break;
+      }
+
+      case 'marco_sniper':
+        // Wall Frame displaying an AWP Tactical Sniper Rifle
+        px(ctx, ox - 17, oy - 9, 34, 18, '#3B2314');
+        px(ctx, ox - 15, oy - 7, 30, 14, '#18222D');
+        px(ctx, ox - 16, oy - 8, 32, 1, '#E4AE39');
+        px(ctx, ox - 16, oy + 7, 32, 1, '#E4AE39');
+        // AWP Sniper silhouette (olive green body + black barrel & scope)
+        px(ctx, ox - 13, oy - 1, 14, 4, '#4D7C0F'); // stock & receiver
+        px(ctx, ox - 13, oy + 1, 5, 3, '#3F6212'); // buttstock
+        px(ctx, ox + 1, oy - 1, 12, 2, '#0F172A'); // long barrel
+        px(ctx, ox + 12, oy - 2, 2, 3, '#334155'); // muzzle brake
+        px(ctx, ox - 6, oy - 4, 8, 2, '#0F172A'); // scope
+        px(ctx, ox - 4, oy - 2, 1, 2, '#475569'); // scope mount
+        px(ctx, ox - 1, oy - 2, 1, 2, '#475569');
+        px(ctx, ox - 5, oy + 3, 3, 2, '#1E293B'); // mag
+        break;
+
+      case 'nyan_cat': {
+        // Pixel-art Nyan Cat with rainbow trail
+        const wave = Math.floor(tick / 6) % 2;
+        const rCols = ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#38BDF8', '#A855F7'];
+        for (let i = 0; i < rCols.length; i++) {
+          px(ctx, ox - 13, oy - 5 + i * 2 + (wave ? 0 : 1), 10, 2, rCols[i]);
+        }
+        // Pop-tart body
+        px(ctx, ox - 4, oy - 6, 12, 10, '#FDBA74');
+        px(ctx, ox - 3, oy - 5, 10, 8, '#F472B6');
+        px(ctx, ox - 1, oy - 3, 2, 2, '#EC4899');
+        px(ctx, ox + 3, oy - 1, 2, 2, '#EC4899');
+        // Grey cat head
+        px(ctx, ox + 5, oy - 4, 7, 7, '#6B7280');
+        px(ctx, ox + 5, oy - 6, 2, 2, '#6B7280');
+        px(ctx, ox + 10, oy - 6, 2, 2, '#6B7280');
+        px(ctx, ox + 7, oy - 2, 1, 1, '#0C0D0C');
+        px(ctx, ox + 10, oy - 2, 1, 1, '#0C0D0C');
+        px(ctx, ox + 6, oy, 1, 1, '#FB7185');
+        px(ctx, ox + 11, oy, 1, 1, '#FB7185');
+        break;
+      }
     }
 
     ctx.restore();
@@ -864,6 +977,12 @@
       px(ctx, ox - 2 + dirShift, oy - 14 + bob, 4, 1, '#0C0D0C');
       px(ctx, ox - 5, oy - 13 + bob, 2, 2, '#6B7280');
       px(ctx, ox + 3, oy - 13 + bob, 2, 2, '#6B7280');
+    } else if (hair === 'sombrero_copa') {
+      // Gentleman's Black Top Hat with Gold Band ("Finos")
+      px(ctx, ox - 8, oy - 21 + bob, 16, 2, '#111827'); // wide brim
+      px(ctx, ox - 5, oy - 29 + bob, 10, 8, '#111827'); // tall crown
+      px(ctx, ox - 4, oy - 29 + bob, 2, 7, '#374151'); // silk highlight
+      px(ctx, ox - 5, oy - 23 + bob, 10, 2, '#FFD65A'); // golden ribbon
     }
 
     if (dancing) {
@@ -1107,6 +1226,9 @@
     updateHud();
     renderCatalog();
     renderNeighborsList();
+    if (window.HQTPrestige) {
+      window.HQTPrestige.notifyUnseenEggRewards(getMyFoundEggsList());
+    }
     maybeShowFcUnlockModal();
   }
 
@@ -1225,6 +1347,34 @@
       // Rising cozy chimney smoke puff
       const smY = (state.tick / 2 + h.x) % 18;
       px(ctx, h.x + 12, h.y - 24 - smY, 4, 3, 'rgba(255,255,255,0.65)');
+
+      // Easter Egg House Exterior Rewards (retroactive from owner's found_eggs)
+      const ownerEggs = h.isMine
+        ? getMyFoundEggsList()
+        : (h.owner && Array.isArray(h.owner.found_eggs) ? h.owner.found_eggs : []);
+
+      // "Pato" -> Rubber duck right by the front door
+      if (ownerEggs.includes('egg-pato')) {
+        const dx = Math.round(h.x + 9);
+        const dy = Math.round(h.y + 15);
+        px(ctx, dx - 3, dy, 6, 4, '#FACC15');
+        px(ctx, dx - 2, dy - 3, 4, 3, '#FDE047');
+        px(ctx, dx + 2, dy - 2, 2, 1, '#F97316'); // beak
+        px(ctx, dx, dy - 2, 1, 1, '#0C0D0C'); // eye
+      }
+
+      // "Héroes del servidor" -> Minecraft Grass/Dirt block outside the house
+      if (ownerEggs.includes('egg-hs')) {
+        const bx = Math.round(h.x - 19);
+        const by = Math.round(h.y + 10);
+        px(ctx, bx, by, 10, 10, '#78492A'); // dirt
+        px(ctx, bx, by, 10, 3, '#4ADE80'); // grass top
+        px(ctx, bx + 2, by + 3, 2, 2, '#22C55E');
+        px(ctx, bx + 6, by + 3, 2, 1, '#22C55E');
+        px(ctx, bx + 2, by + 6, 2, 2, '#5C3415');
+        px(ctx, bx + 6, by + 7, 2, 2, '#925B36');
+        px(ctx, bx, by + 9, 10, 1, '#3B2314');
+      }
     });
   }
 
@@ -1480,6 +1630,19 @@
       drawPixelAvatar(ctx, av.x, av.y, av.facing, av.walking, state.tick, av.name, av.character, true, av.dancing, av.chatText);
     });
 
+    // Live Nyan Cat Pet following the player when Easter Egg "NYA" is unlocked
+    if (hasEggUnlocked('egg-nya')) {
+      if (typeof state.nyanPetX !== 'number') {
+        state.nyanPetX = state.player.x - 22;
+        state.nyanPetY = state.player.y - 4;
+      }
+      const targetX = state.player.x - state.player.facing * 22;
+      const targetY = state.player.y - 4 + Math.sin(state.tick * 0.14) * 3;
+      state.nyanPetX += (targetX - state.nyanPetX) * 0.08;
+      state.nyanPetY += (targetY - state.nyanPetY) * 0.08;
+      drawItemSprite(ctx, 'nyan_cat', Math.round(state.nyanPetX), Math.round(state.nyanPetY), state.tick, 0);
+    }
+
     if (state.mode === 'plaza') drawSnowParticles(ctx);
 
     requestAnimationFrame(renderLoop);
@@ -1650,11 +1813,22 @@
     const pts = getMyTotalPoints();
     const fcUnlocked = hasFnfFcUnlocked();
     const turbioWon = hasTurbioWon();
-    const filtered = CATALOG.filter((c) => c.cat === state.selectedCat && (!c.reqFc || fcUnlocked) && (!c.reqTurbio || turbioWon));
+    const filtered = CATALOG.filter((c) =>
+      c.cat === state.selectedCat &&
+      (!c.reqFc || fcUnlocked) &&
+      (!c.reqTurbio || turbioWon) &&
+      (!c.reqEgg || hasEggUnlocked(c.reqEgg))
+    );
 
     grid.innerHTML = '';
     filtered.forEach((item) => {
-      const unlocked = item.reqFc ? fcUnlocked : item.reqTurbio ? turbioWon : pts >= item.reqPts;
+      const unlocked = item.reqFc
+        ? fcUnlocked
+        : item.reqTurbio
+          ? turbioWon
+          : item.reqEgg
+            ? hasEggUnlocked(item.reqEgg)
+            : pts >= item.reqPts;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `px-cat-item ${!unlocked ? 'is-locked' : ''} ${state.placingItemId === item.id ? 'is-selected' : ''}`;
@@ -1679,7 +1853,7 @@
 
       const req = document.createElement('span');
       req.className = 'px-req-tag';
-      req.textContent = item.reqFc ? '★ 100% FC' : item.reqTurbio ? '★ SECRETO' : (unlocked ? 'LISTO' : `${item.reqPts} PTS`);
+      req.textContent = item.reqFc ? '★ 100% FC' : (item.reqTurbio || item.reqEgg) ? '★ SECRETO' : (unlocked ? 'LISTO' : `${item.reqPts} PTS`);
 
       btn.appendChild(miniCanvas);
       btn.appendChild(label);
@@ -1739,7 +1913,7 @@
           <span class="mono-label text-gold">${g.title}</span>
           <div class="char-opt-row">
             ${CHAR_OPTIONS[g.key]
-              .filter((opt) => !opt.reqFc || fcUnlocked)
+              .filter((opt) => (!opt.reqFc || fcUnlocked) && (!opt.reqEgg || hasEggUnlocked(opt.reqEgg)))
               .map(
                 (opt) => `
               <button type="button" class="char-chip ${state.draftCharacter[g.key] === opt.id ? 'is-active' : ''}" data-ckey="${g.key}" data-cval="${opt.id}">
