@@ -752,6 +752,7 @@ function createKartEntity({ id, name, kartId, isPlayer, isRemote, remoteId, grid
     offMapTimer: 0,
     offMapVel: new THREE.Vector3(),
     duckPenaltyTimer: 0,
+    obstacleGraceTimer: 0,
     shrinkTimer: 0,
     catStunTimer: 0,
     baseSpriteScale: sprite.scale.clone(),
@@ -1273,30 +1274,37 @@ function updateRacerPhysics(r, dt) {
   }
 
   if (r.shrinkTimer > 0) r.shrinkTimer = Math.max(0, r.shrinkTimer - dt);
+  if (r.obstacleGraceTimer > 0) r.obstacleGraceTimer = Math.max(0, r.obstacleGraceTimer - dt);
 
-  // 1) Knocked off map by Wrecking Ball -> 3s flight + clean respawn on road center
+  // 1) Knocked off map by Wrecking Ball -> 3s flight + respawn a bit behind the obstacle
   if (r.offMapTimer > 0) {
     r.offMapTimer -= dt;
     r.pos.addScaledVector(r.offMapVel, dt);
     r.offMapVel.y -= 26 * dt;
     r.pose = 'crash';
     if (r.offMapTimer <= 0) {
-      const roadPt = trackPts[r.trackIdx];
-      const nextPt = trackPts[(r.trackIdx + 1) % TRACK_SAMPLES];
+      const safeIdx = (r.trackIdx - 8 + TRACK_SAMPLES) % TRACK_SAMPLES;
+      r.trackIdx = safeIdx;
+      const roadPt = trackPts[safeIdx];
+      const nextPt = trackPts[(safeIdx + 1) % TRACK_SAMPLES];
       r.pos.copy(roadPt);
       r.heading = Math.atan2(nextPt.x - roadPt.x, nextPt.z - roadPt.z);
       r.speed = 0;
       r.offMapVel.set(0, 0, 0);
-      if (r.isPlayer) showKartAlert('✅ REINCORPORADO A LA PISTA', 1.6, '#4dff88');
+      r.obstacleGraceTimer = 2.2;
+      if (r.isPlayer) showKartAlert('✅ REINCORPORADO UN POCO ATRÁS · ¡AHORA PASA!', 2.0, '#4dff88');
     }
     return;
   }
 
-  // 2) Duckling penalty (5s completely still)
+  // 2) Duckling penalty (5s completely still, then brief grace so you never loop)
   if (r.duckPenaltyTimer > 0) {
     r.duckPenaltyTimer = Math.max(0, r.duckPenaltyTimer - dt);
     r.speed = 0;
     r.pose = 'straight';
+    if (r.duckPenaltyTimer <= 0) {
+      r.obstacleGraceTimer = 2.5;
+    }
     return;
   }
 
@@ -1614,7 +1622,7 @@ function tick() {
         wb.pivot.rotation.z = swingAngle;
         wb.ball.getWorldPosition(wb.worldPos);
         for (const r of racers) {
-          if (r.offMapTimer > 0 || r.starTimer > 0) continue;
+          if (r.offMapTimer > 0 || r.starTimer > 0 || r.obstacleGraceTimer > 0) continue;
           const d = Math.hypot(r.pos.x - wb.worldPos.x, r.pos.z - wb.worldPos.z);
           if (d < 3.6 && Math.abs(r.pos.y - wb.worldPos.y) < 4.5) {
             r.offMapTimer = 3.0;
@@ -1628,7 +1636,7 @@ function tick() {
         }
       }
 
-      // C. Crossing Ducklings: stepping on one freezes kart for 5s!
+      // C. Crossing Ducklings: stepping on one pushes kart slightly back + freezes for 5s!
       for (const duck of crossingDucks) {
         const lat = Math.sin(raceClock * duck.speed + duck.phase) * (ROAD_HALF_WIDTH - 1.6);
         const dirSign = Math.cos(raceClock * duck.speed + duck.phase) >= 0 ? 1 : -1;
@@ -1637,14 +1645,21 @@ function tick() {
         duck.mesh.rotation.y = Math.atan2(duck.right.x * dirSign, duck.right.z * dirSign);
 
         for (const r of racers) {
-          if (r.offMapTimer > 0 || r.starTimer > 0 || r.duckPenaltyTimer > 0) continue;
+          if (r.offMapTimer > 0 || r.starTimer > 0 || r.duckPenaltyTimer > 0 || r.obstacleGraceTimer > 0) continue;
           const d = Math.hypot(r.pos.x - duck.worldPos.x, r.pos.z - duck.worldPos.z);
           if (d < 2.6) {
             r.duckPenaltyTimer = 5.0;
             r.speed = 0;
+            // Push kart a bit backward behind the duck crossing so it never loops
+            const backIdx = (r.trackIdx - 6 + TRACK_SAMPLES) % TRACK_SAMPLES;
+            r.trackIdx = backIdx;
+            const backPt = trackPts[backIdx];
+            const nextPt = trackPts[(backIdx + 1) % TRACK_SAMPLES];
+            r.pos.copy(backPt);
+            r.heading = Math.atan2(nextPt.x - backPt.x, nextPt.z - backPt.z);
             if (r.isPlayer) {
               playKartSfx('Error.mp3', 0.65);
-              showKartAlert('🦆 ¡PISASTE UN PATITO! AMONESTACIÓN: 5s QUIETO', 4.8, '#facc15');
+              showKartAlert('🦆 ¡PISASTE UN PATITO! RETROCEDES Y ESPERAS 5s', 4.8, '#facc15');
             }
           }
         }
