@@ -70,46 +70,68 @@ window.launchRapidosPeroTonotos = function launchRapidosPeroTonotos({
   }
 
   /* =========================================================
-     TRIVIA BANK (NAVIDAD + DATOS GENERALES + VIDEOJUEGOS)
+     TRIVIA BANK (AÑO NUEVO + VIDEOJUEGOS)
   ========================================================= */
   const TRIVIA_POOL = [
-    // Navidad
-    { tag: '🎄 NAVIDAD', q: '¿Cómo se llama el reno de nariz roja?', opts: ['Cometa', 'Rodolfo', 'Trueno', 'Pato'], ans: 1 },
-    { tag: '🎄 NAVIDAD', q: '¿Qué planta navideña invita a darse un beso debajo?', opts: ['Pino', 'Muérdago', 'Cactus', 'Trébol'], ans: 1 },
-    { tag: '🎄 NAVIDAD', q: '¿Qué día se celebra la Nochebuena?', opts: ['24 de Dic', '25 de Dic', '31 de Dic', '6 de Ene'], ans: 0 },
-    { tag: '🎄 NAVIDAD', q: '¿Qué deja Santa Claus a los que se portaron mal?', opts: ['Papas', 'Carbón', 'Hielo', 'Pasto'], ans: 1 },
-    { tag: '🎄 NAVIDAD', q: '¿En qué país nació la tradición del árbol de Navidad moderno?', opts: ['Alemania', 'México', 'Japón', 'Brasil'], ans: 0 },
-    { tag: '🎄 NAVIDAD', q: '¿Cómo se llama el villano verde que odia la Navidad?', opts: ['Shrek', 'El Grinch', 'Yoda', 'Hulk'], ans: 1 },
-    // Datos Generales
-    { tag: '🌍 GENERAL', q: '¿Cuál es el planeta rojo del sistema solar?', opts: ['Venus', 'Marte', 'Júpiter', 'Saturno'], ans: 1 },
-    { tag: '🌍 GENERAL', q: '¿Cuál es el océano más grande del mundo?', opts: ['Atlántico', 'Índico', 'Pacífico', 'Ártico'], ans: 2 },
-    { tag: '🌍 GENERAL', q: '¿Cuál es la capital de Japón?', opts: ['Seúl', 'Kioto', 'Tokio', 'Osaka'], ans: 2 },
-    { tag: '🌍 GENERAL', q: '¿Cuántos lados tiene un hexágono?', opts: ['5', '6', '7', '8'], ans: 1 },
-    { tag: '🌍 GENERAL', q: '¿Cuál es el animal terrestre más rápido?', opts: ['León', 'Guepardo', 'Caballo', 'Pato'], ans: 1 },
-    { tag: '🌍 GENERAL', q: '¿Qué gas respiramos principalmente para vivir?', opts: ['Helio', 'Oxígeno', 'Neón', 'Metano'], ans: 1 },
+    // Año Nuevo
+    { tag: '🎆 AÑO NUEVO', q: '¿Cuántas uvas se comen tradicionalmente a la medianoche de Año Nuevo?', opts: ['10 uvas', '12 uvas', '24 uvas', '7 uvas'], ans: 1 },
+    { tag: '🎆 AÑO NUEVO', q: '¿Qué día se celebra la Nochevieja?', opts: ['24 de Dic', '30 de Dic', '31 de Dic', '1 de Ene'], ans: 2 },
+    { tag: '🎆 AÑO NUEVO', q: '¿En qué famosa plaza de Nueva York baja la gran bola brillante en Año Nuevo?', opts: ['Central Park', 'Times Square', 'Wall Street', 'Brooklyn'], ans: 1 },
+    { tag: '🎆 AÑO NUEVO', q: 'Según la tradición en Latinoamérica, ¿qué color de ropa interior atrae dinero?', opts: ['Verde', 'Amarillo', 'Azul', 'Negro'], ans: 1 },
+    { tag: '🎆 AÑO NUEVO', q: '¿Qué hacen muchas personas con una maleta a medianoche para atraer viajes?', opts: ['La queman', 'Salen a dar una vuelta', 'La esconden', 'La llenan de agua'], ans: 1 },
+    { tag: '🎆 AÑO NUEVO', q: '¿Cuál es uno de los primeros lugares del planeta en recibir el Año Nuevo?', opts: ['Kiribati / Samoa', 'México', 'España', 'Argentina'], ans: 0 },
+    { tag: '🎆 AÑO NUEVO', q: '¿Qué país celebra el Año Nuevo con un espectáculo gigante en la Ópera de Sídney?', opts: ['Canadá', 'Australia', 'Japón', 'Francia'], ans: 1 },
+    { tag: '🎆 AÑO NUEVO', q: '¿Cuántos campanazos marcan la llegada exacta del Año Nuevo?', opts: ['6', '10', '12', '24'], ans: 2 },
+    { tag: '🎆 AÑO NUEVO', q: '¿Qué bebida espumosa es la más clásica para el brindis de medianoche?', opts: ['Champaña / Sidra', 'Café', 'Leche', 'Té verde'], ans: 0 },
+    { tag: '🎆 AÑO NUEVO', q: '¿Qué tradición consiste en quemar un muñeco viejo para dejar atrás lo malo del año?', opts: ['Año Viejo', 'Piñata', 'Fogata de San Juan', 'Carnaval'], ans: 0 },
+
+    // Counter-Strike
+    { tag: '🎯 CS:GO', q: 'En Counter-Strike, ¿cuál es el rifle francotirador icónico que mata de 1 tiro al pecho?', opts: ['AK-47', 'AWP', 'P90', 'Glock-18'], ans: 1 },
+    { tag: '🎯 CS:GO', q: 'En Counter-Strike, ¿qué mapa clásico del desierto es el más famoso de la historia?', opts: ['Dust 2', 'Rust', 'Nuketown', 'Shipment'], ans: 0 },
+    { tag: '🎯 CS:GO', q: 'En Counter-Strike, ¿qué objeto reduce el tiempo para desactivar la bomba C4?', opts: ['Chaleco', 'Kit de Desactivación', 'Granada de humo', 'Tazer Zeus'], ans: 1 },
+    { tag: '🎯 CS:GO', q: 'En Counter-Strike, ¿qué hace una granada Flashbang?', opts: ['Quema el suelo', 'Ciega temporalmente', 'Cura vida', 'Rompe paredes'], ans: 1 },
+
     // Peak
     { tag: '⛰️ PEAK', q: 'En el juego PEAK, ¿cuál es el objetivo principal?', opts: ['Escalar hasta la cima', 'Construir autos', 'Cocinar pizzas', 'Pescar tiburones'], ans: 0 },
     { tag: '⛰️ PEAK', q: 'En PEAK, ¿qué debes cuidar para no caer mientras escalas?', opts: ['Tu gasolina', 'Tu estamina/energía', 'Tu munición', 'Tu Wi-Fi'], ans: 1 },
     { tag: '⛰️ PEAK', q: 'En PEAK, ¿qué pasa si le tiras un coco a tu amigo desde arriba?', opts: ['Se cura', 'Lo noqueas / tiras', 'Le da alas', 'Nada'], ans: 1 },
     { tag: '⛰️ PEAK', q: 'En PEAK, ¿para qué sirve la cuerda que lanzas desde arriba?', opts: ['Para pescar', 'Ayudar a subir amigos', 'Hacer fuego', 'Decorar'], ans: 1 },
+
     // Left 4 Dead
     { tag: '🧟 LEFT 4 DEAD', q: 'En Left 4 Dead, ¿qué infectada llora y te derriba si la molestas?', opts: ['Tank', 'Hunter', 'Witch', 'Smoker'], ans: 2 },
     { tag: '🧟 LEFT 4 DEAD', q: '¿Cuántos sobrevivientes forman un equipo en Left 4 Dead?', opts: ['2', '4', '6', '8'], ans: 1 },
     { tag: '🧟 LEFT 4 DEAD', q: 'En Left 4 Dead, ¿qué infectado te atrapa con su lengua larga?', opts: ['Boomer', 'Smoker', 'Charger', 'Spitter'], ans: 1 },
     { tag: '🧟 LEFT 4 DEAD', q: 'En Left 4 Dead, ¿qué atrae a la horda si te vomita encima?', opts: ['Bilis de Boomer', 'Agua', 'Botiquín', 'Adrenalina'], ans: 0 },
+
     // Minecraft
     { tag: '⛏️ MINECRAFT', q: 'En Minecraft, ¿qué mob verde explota al acercarte?', opts: ['Enderman', 'Creeper', 'Skeleton', 'Slime'], ans: 1 },
     { tag: '⛏️ MINECRAFT', q: '¿Qué pico necesitas en Minecraft para picar Obsidiana?', opts: ['Madera', 'Piedra', 'Hierro', 'Diamante'], ans: 3 },
     { tag: '⛏️ MINECRAFT', q: '¿Qué pasa si duermes en una cama en el Nether?', opts: ['Guardas spawn', 'Explota', 'Llueve', 'Aparece Herobrine'], ans: 1 },
     { tag: '⛏️ MINECRAFT', q: '¿Cuántos bloques de obsidiana mínimo necesitas para un portal al Nether?', opts: ['6', '10', '20', '32'], ans: 1 },
+    { tag: '⛏️ MINECRAFT', q: '¿Qué objeto te salva automáticamente de morir si lo llevas en la mano?', opts: ['Tótem de la Inmortalidad', 'Brújula', 'Reloj', 'Esmeralda'], ans: 0 },
+
     // R.E.P.O.
     { tag: '🤖 R.E.P.O.', q: 'En R.E.P.O., ¿qué debes hacer con los objetos valiosos?', opts: ['Romperlos', 'Llevarlos sin dañarlos', 'Comértelos', 'Enterrarlos'], ans: 1 },
     { tag: '🤖 R.E.P.O.', q: 'En R.E.P.O., ¿qué pasa si golpeas un objeto frágil contra la pared?', opts: ['Pierde valor', 'Se duplica', 'Se vuelve oro', 'Nada'], ans: 0 },
     { tag: '🤖 R.E.P.O.', q: 'En R.E.P.O., ¿dónde colocas el botín para cobrar el dinero?', opts: ['En el techo', 'Punto de extracción', 'En la basura', 'En el agua'], ans: 1 },
+
     // Among Us
     { tag: '🚀 AMONG US', q: 'En Among Us, ¿quién puede usar las alcantarillas (vents) por defecto?', opts: ['Tripulante', 'Impostor', 'Fantasma', 'Nadie'], ans: 1 },
     { tag: '🚀 AMONG US', q: 'En Among Us, ¿dónde convocas una reunión sin cuerpo?', opts: ['En Electricidad', 'Botón de Emergencia', 'En la Vent', 'En el Mapa'], ans: 1 },
-    { tag: '🚀 AMONG US', q: 'En Among Us, ¿cuál es el mapa clásico de la nave espacial?', opts: ['The Skeld', 'Dust 2', 'Nuketown', 'Tilted Towers'], ans: 0 }
+    { tag: '🚀 AMONG US', q: 'En Among Us, ¿cuál es el mapa clásico de la nave espacial?', opts: ['The Skeld', 'Dust 2', 'Nuketown', 'Tilted Towers'], ans: 0 },
+
+    // Videojuegos Clásicos & Cultura Gamer
+    { tag: '🎮 VIDEOJUEGOS', q: 'En Undertale, ¿qué esqueleto tiene el famoso tema "Megalovania"?', opts: ['Papyrus', 'Sans', 'Toriel', 'Asgore'], ans: 1 },
+    { tag: '🎮 VIDEOJUEGOS', q: 'En Mario Kart, ¿qué objeto persigue directamente al jugador en 1° lugar?', opts: ['Plátano', 'Caparazón Azul', 'Champiñón', 'Moneda'], ans: 1 },
+    { tag: '🎮 VIDEOJUEGOS', q: 'En GTA San Andreas, ¿cómo se llama el protagonista?', opts: ['Tommy Vercetti', 'Carl "CJ" Johnson', 'Trevor Philips', 'Niko Bellic'], ans: 1 },
+    { tag: '🎮 VIDEOJUEGOS', q: 'En Hollow Knight, ¿cómo se llama el arma principal del Caballero?', opts: ['Aguijón (Nail)', 'Espada Maestra', 'Katana', 'Hacha'], ans: 0 },
+    { tag: '🎮 VIDEOJUEGOS', q: 'En Portal, ¿qué inteligencia artificial te promete un pastel?', opts: ['Cortana', 'GLaDOS', 'JARVIS', 'Siri'], ans: 1 },
+    { tag: '🎮 VIDEOJUEGOS', q: '¿Qué empresa creó las sagas Super Mario, Zelda y Pokémon?', opts: ['Sony', 'Nintendo', 'Valve', 'EA'], ans: 1 },
+    { tag: '🎮 VIDEOJUEGOS', q: 'En Five Nights at Freddy\'s, ¿qué debes vigilar para que no entren los animatrónicos?', opts: ['Las cámaras y puertas', 'El combustible', 'El clima', 'Las llantas'], ans: 0 },
+    { tag: '🎮 VIDEOJUEGOS', q: 'En The Legend of Zelda, ¿cómo se llama el héroe que vistes de verde?', opts: ['Zelda', 'Link', 'Ganon', 'Epona'], ans: 1 },
+    { tag: '🎮 VIDEOJUEGOS', q: 'En Plants vs. Zombies, ¿qué planta produce soles para plantar más defensas?', opts: ['Lanzaguisantes', 'Girasol', 'Nuez', 'Repetidora'], ans: 1 },
+    { tag: '🎮 VIDEOJUEGOS', q: '¿Cómo se llama el personaje azul súper veloz mascota de SEGA?', opts: ['Knuckles', 'Sonic', 'Tails', 'Shadow'], ans: 1 },
+    { tag: '🎮 VIDEOJUEGOS', q: 'En Terraria, ¿cuál suele ser el primer gran jefe ojo que enfrentas de noche?', opts: ['Ojo de Cthulhu', 'Ender Dragon', 'Bowser', 'Wither'], ans: 0 }
   ];
 
   // Shuffle trivia pool for this session

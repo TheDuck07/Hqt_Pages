@@ -11,6 +11,91 @@
   <link rel="stylesheet" href="../styles.css?v=22" />
   <link rel="stylesheet" href="./game-shell.css?v=22" />
   <style>
+    /* Responsive Fullscreen Arcade Layout (Fixes menu clipping & topbar overlap) */
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 50% 18%, #162238 0%, #090d16 72%);
+      color: #f8fafc;
+    }
+    .enc-shell {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 16px 24px;
+      gap: 12px;
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+    .enc-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(12, 17, 28, 0.9);
+      border: 2px solid rgba(92, 225, 230, 0.45);
+      border-radius: 12px;
+    }
+    .enc-hud-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .enc-pill {
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .enc-pill.is-gold { border-color: #FFD65A; color: #FFD65A; }
+    .enc-pill.is-status {
+      border-color: #5CE1E6;
+      color: #5CE1E6;
+      white-space: normal;
+      text-align: center;
+      max-width: 420px;
+    }
+    .enc-ctrl-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .enc-ctrl-btn:hover { border-color: #FFD65A; color: #FFD65A; }
+    .enc-ctrl-btn.is-exit { border-color: #ef4444; color: #fca5a5; }
+    .enc-stage-wrap {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .enc-stage-wrap .arcade-cabinet-menu {
+      min-height: auto !important;
+      max-width: 820px;
+      width: 100%;
+      padding: clamp(22px, 4vw, 38px) clamp(16px, 3vw, 28px);
+      gap: 14px;
+    }
+    .enc-stage-wrap .arcade-skew-logo {
+      font-size: clamp(2.2rem, 7vw, 4.6rem);
+    }
+
     /* x4 Speed DISCO FEVER MODE */
     .shell-table.is-disco-mode {
       position: relative;
@@ -188,38 +273,40 @@
       gap: 8px;
     }
 
-    @media (max-width: 600px) {
-      .arcade-stage-card { min-height: auto !important; padding: 14px 10px !important; }
-      .arcade-cabinet-menu { min-height: auto !important; padding: 24px 14px !important; }
-      .shell-table { height: 240px; }
+    @media (max-width: 640px) {
+      .enc-shell { padding: 8px 10px 18px; }
+      .enc-topbar { padding: 8px 10px; justify-content: center; }
+      .enc-pill { font-size: 0.68rem; padding: 4px 8px; }
+      .shell-table { height: 245px; }
+      .shell-round-pill { font-size: 0.64rem; padding: 5px 10px; }
       .cup-unit { bottom: 26px; }
     }
   </style>
   <script src="../audio-mixer.js"></script>
 </head>
-<body class="theme-snow">
-  <header class="arcade-topbar">
-    <a href="../tematica-2.html" class="arcade-back-btn">← VOLVER AL MENÚ</a>
-    <div class="arcade-brand-title">05 · ENCUENTRA A PATO</div>
-    <span class="arcade-user-pill" id="arcade-user-pill">INVITADO</span>
-  </header>
+<body>
+  <div class="enc-shell">
+    <header class="enc-topbar">
+      <div class="enc-hud-group">
+        <span class="enc-pill is-gold">PUNTOS: <strong id="mg-live-score">0</strong></span>
+        <span class="enc-pill is-status" id="mg-live-status">LISTO PARA JUGAR</span>
+        <span class="enc-pill">TIEMPO: <strong id="mg-live-timer">00:00</strong></span>
+      </div>
+      <div class="enc-hud-group">
+        <button type="button" class="enc-ctrl-btn" id="btn-local-mute">AUDIO: ON</button>
+        <a href="../tematica-2.html" class="enc-ctrl-btn is-exit">← SALIR</a>
+      </div>
+    </header>
 
-  <main class="arcade-main">
-    <div class="arcade-hud-bar mono-label">
-      <span>PUNTOS: <strong id="mg-live-score">0</strong></span>
-      <span id="mg-live-status">LISTO PARA JUGAR</span>
-      <span>TIEMPO: <strong id="mg-live-timer">00:00</strong></span>
-    </div>
-
-    <div class="arcade-stage-card" id="arcade-stage">
+    <main class="enc-stage-wrap" id="arcade-stage">
       <div class="arcade-cabinet-menu menu-encuentra">
-        <div class="arcade-coin-blink">★ INSERT COIN · SHOW DE VASOS POU ★</div>
+        <div class="arcade-coin-blink">★ SHOW DE VASOS POU · HQT ★</div>
         <h1 class="arcade-skew-logo">ENCUENTRA A PATO</h1>
         <div class="arcade-sub-pill">2 A 6 VASOS · 1 ERROR = GAME OVER · x4 MODO DISCOTECA</div>
         <p class="arcade-menu-desc">
           Sigue el vaso donde se esconde Pato mientras aumenta la velocidad. ¡Llega a velocidad <strong>x4.00</strong> para desatar el <strong>Modo Discoteca</strong> con luces y remix!
         </p>
-        <div style="background:rgba(12,13,12,0.82); border:2px solid #FFD65A; border-radius:12px; padding:10px 16px; max-width:600px; width:100%; font-family:'DM Mono',monospace; font-size:0.76rem; color:#e2e8f0; display:flex; flex-direction:column; gap:5px; margin-bottom:6px;">
+        <div style="background:rgba(12,13,12,0.82); border:2px solid #FFD65A; border-radius:12px; padding:10px 16px; max-width:600px; width:100%; font-family:'DM Mono',monospace; font-size:0.76rem; color:#e2e8f0; display:flex; flex-direction:column; gap:5px;">
           <div style="color:#FFD65A; font-weight:700;">🎮 TUTORIAL DE CONTROLES</div>
           <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px;">
             <span><strong style="color:#FFD65A;">1. OBSERVA</strong> DÓNDE SE ESCONDE PATO</span>
@@ -227,10 +314,10 @@
             <span><strong style="color:#FFD65A;">3. CLIC / TOQUE</strong> LEVANTA EL VASO CORRECTO</span>
           </div>
         </div>
-        <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-game">▶ PRESS START</button>
+        <button type="button" class="arcade-btn arcade-btn-gold" id="btn-start-game" style="font-size:1.35rem; padding:14px 36px;">▶ PRESS START</button>
       </div>
-    </div>
-  </main>
+    </main>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="../supabase-config.js?v=10"></script>
@@ -483,6 +570,22 @@
 
       document.addEventListener('DOMContentLoaded', async () => {
         await window.HQTGameShell.initSession();
+        const muteBtn = document.getElementById('btn-local-mute');
+        if (muteBtn) {
+          muteBtn.addEventListener('click', () => {
+            const next = !window.HQTGameShell.isMuted();
+            window.HQTGameShell.setMuted(next);
+            muteBtn.textContent = next ? 'AUDIO: OFF' : 'AUDIO: ON';
+          });
+        }
+        window.addEventListener('resize', () => {
+          if (!cupElements.length) return;
+          const dims = getCupDimensions(cupElements.length);
+          cupElements.forEach((cup) => {
+            cup.style.setProperty('--cup-w', `${dims.w}px`);
+            cup.style.setProperty('--cup-h', `${dims.h}px`);
+          });
+        });
         document.getElementById('btn-start-game').addEventListener('click', startGame);
       });
     })();
