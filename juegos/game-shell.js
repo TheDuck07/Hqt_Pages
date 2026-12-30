@@ -311,11 +311,14 @@ window.HQTGameShell = (() => {
       ? Math.max(0, Math.min(150, Math.round(Number(score) || 0)))
       : Math.max(10, Math.min(100, Math.round(Number(score) || 10)));
 
-    // Passive Easter Egg Prestige Multiplier (+10% per secret, capped at +50% / 1.5x for current roles)
+    // Role-based Easter Egg Prestige Multiplier:
+    // NVL-0 (0): +0% | NVL-1 (1-2): +10% | NVL-2 (3-5): +30% | NVL-3 (6+): +50%
     const eggCount = (userProfile && Array.isArray(userProfile.found_eggs))
       ? userProfile.found_eggs.length
       : (Array.isArray(loadLocalPrefs().guestEggs) ? loadLocalPrefs().guestEggs.length : 0);
-    const mult = Math.round(Math.min(1.5, 1 + eggCount * 0.10) * 100) / 100;
+    const mult = window.HQTPrestige
+      ? window.HQTPrestige.getMinigameMultiplier(eggCount)
+      : (eggCount >= 6 ? 1.5 : eggCount >= 3 ? 1.3 : eggCount >= 1 ? 1.1 : 1.0);
     const pts = Math.min(key === 'adivina' ? 225 : 150, Math.round(rawPts * mult));
     const prevBest = getBestScore(key);
     const isRecord = pts > prevBest;

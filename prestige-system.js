@@ -133,10 +133,10 @@ window.HQTPrestige = (() => {
   }
 
   const SECURITY_RANKS = [
-    { level: 0, minEggs: 0, code: 'NVL-0', name: 'Invitado / Civil', short: 'CIVIL', badge: '○', color: '#94a3b8', bg: 'rgba(148,163,184,0.16)' },
-    { level: 1, minEggs: 1, code: 'NVL-1', name: 'Curioso', short: 'CURIOSO', badge: '◈', color: '#5ce1e6', bg: 'rgba(92,225,230,0.16)' },
-    { level: 2, minEggs: 3, code: 'NVL-2', name: 'Investigador', short: 'INVESTIGADOR', badge: '❖', color: '#ffd65a', bg: 'rgba(255,214,90,0.18)' },
-    { level: 3, minEggs: 6, code: 'NVL-3', name: 'Agente M.P.C. / Clasificado', short: 'AGENTE M.P.C.', badge: '👁', color: '#ff4757', bg: 'rgba(255,71,87,0.20)' }
+    { level: 0, minEggs: 0, mult: 1.0, code: 'NVL-0', name: 'Invitado / Civil', short: 'CIVIL', badge: '○', color: '#94a3b8', bg: 'rgba(148,163,184,0.16)' },
+    { level: 1, minEggs: 1, mult: 1.1, code: 'NVL-1', name: 'Curioso', short: 'CURIOSO', badge: '◈', color: '#5ce1e6', bg: 'rgba(92,225,230,0.16)' },
+    { level: 2, minEggs: 3, mult: 1.3, code: 'NVL-2', name: 'Investigador', short: 'INVESTIGADOR', badge: '❖', color: '#ffd65a', bg: 'rgba(255,214,90,0.18)' },
+    { level: 3, minEggs: 6, mult: 1.5, code: 'NVL-3', name: 'Agente M.P.C. / Clasificado', short: 'AGENTE M.P.C.', badge: '👁', color: '#ff4757', bg: 'rgba(255,71,87,0.20)' }
   ];
 
   const BLACK_MARKET_ITEMS = [
@@ -224,9 +224,8 @@ window.HQTPrestige = (() => {
   }
 
   function getMinigameMultiplier(eggCount) {
-    const n = Math.max(0, Number(eggCount) || 0);
-    const raw = 1 + n * CONFIG.MULT_PER_EGG;
-    return Math.round(Math.min(CONFIG.MAX_MULTIPLIER, raw) * 100) / 100;
+    const rank = getSecurityRank(eggCount);
+    return rank && typeof rank.mult === 'number' ? rank.mult : 1.0;
   }
 
   function applyMinigameMultiplier(basePts, eggCount) {

@@ -312,8 +312,8 @@
       ? userProfile.found_eggs.length
       : (() => { try { const p = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}'); return Array.isArray(p.guestEggs) ? p.guestEggs.length : 0; } catch { return 0; } })();
     if (eggCount <= 0 || netProfit <= 0) return { bonus: 0, mult: 1, eggCount: 0 };
-    // +10% bonus on net profit per secret (capped at +50% / 1.5x and +25 PTS per winning hand)
-    const mult = Math.round(Math.min(1.5, 1 + eggCount * 0.10) * 100) / 100;
+    // Role-based bonus on net profit: NVL-1 (+10%), NVL-2 (+30%), NVL-3 (+50%), capped at +25 PTS/hand
+    const mult = eggCount >= 6 ? 1.5 : eggCount >= 3 ? 1.3 : eggCount >= 1 ? 1.1 : 1.0;
     const bonus = Math.min(25, Math.round(netProfit * (mult - 1)));
     return { bonus, mult, eggCount };
   }
