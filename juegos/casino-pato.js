@@ -312,8 +312,8 @@
       ? userProfile.found_eggs.length
       : (() => { try { const p = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}'); return Array.isArray(p.guestEggs) ? p.guestEggs.length : 0; } catch { return 0; } })();
     if (eggCount <= 0 || netProfit <= 0) return { bonus: 0, mult: 1, eggCount: 0 };
-    // +10% bonus on net profit per secret (capped at +25 PTS per winning hand to keep economy safe)
-    const mult = Math.round(Math.min(2.0, 1 + eggCount * 0.10) * 100) / 100;
+    // +10% bonus on net profit per secret (capped at +50% / 1.5x and +25 PTS per winning hand)
+    const mult = Math.round(Math.min(1.5, 1 + eggCount * 0.10) * 100) / 100;
     const bonus = Math.min(25, Math.round(netProfit * (mult - 1)));
     return { bonus, mult, eggCount };
   }

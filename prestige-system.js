@@ -15,7 +15,7 @@ window.HQTPrestige = (() => {
   const CONFIG = {
     EGG_BASE_POINTS: 30,
     MULT_PER_EGG: 0.10,
-    MAX_MULTIPLIER: 2.0,
+    MAX_MULTIPLIER: 1.5,
     DAILY_BASE_PTS: 40,
     DAILY_COOLDOWN_MS: 24 * 60 * 60 * 1000,
     ANTI_FARM_POINTS_THRESHOLD: 800,

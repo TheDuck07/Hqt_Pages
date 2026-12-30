@@ -311,12 +311,12 @@ window.HQTGameShell = (() => {
       ? Math.max(0, Math.min(150, Math.round(Number(score) || 0)))
       : Math.max(10, Math.min(100, Math.round(Number(score) || 10)));
 
-    // Passive Easter Egg Prestige Multiplier (+10% per secret, capped at 2.0x)
+    // Passive Easter Egg Prestige Multiplier (+10% per secret, capped at +50% / 1.5x for current roles)
     const eggCount = (userProfile && Array.isArray(userProfile.found_eggs))
       ? userProfile.found_eggs.length
       : (Array.isArray(loadLocalPrefs().guestEggs) ? loadLocalPrefs().guestEggs.length : 0);
-    const mult = Math.round(Math.min(2.0, 1 + eggCount * 0.10) * 100) / 100;
-    const pts = Math.min(key === 'adivina' ? 300 : 200, Math.round(rawPts * mult));
+    const mult = Math.round(Math.min(1.5, 1 + eggCount * 0.10) * 100) / 100;
+    const pts = Math.min(key === 'adivina' ? 225 : 150, Math.round(rawPts * mult));
     const prevBest = getBestScore(key);
     const isRecord = pts > prevBest;
 
