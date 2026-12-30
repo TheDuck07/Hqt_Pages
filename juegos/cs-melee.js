@@ -289,7 +289,9 @@
     if (window.HQTGameShell && typeof window.HQTGameShell.saveScore === 'function') {
       window.HQTGameShell.saveScore('cs_melee', pts).then((res) => {
         if (res && res.earned > 0) {
-          document.getElementById('end-pts').textContent = `+${res.earned} PTS GUARDADOS`;
+          document.getElementById('end-pts').textContent = res.multiplier > 1
+            ? `+${res.earned} PTS GUARDADOS (⚡ ×${res.multiplier.toFixed(2)} M.P.C.)`
+            : `+${res.earned} PTS GUARDADOS`;
         }
       }).catch(() => {});
     }

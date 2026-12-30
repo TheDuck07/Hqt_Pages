@@ -7,7 +7,16 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>HQT — Navidad en el Caos</title>
+  <title>HQT — Temática 02</title>
+  <script>
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      const isAdminRoute = params.get('admin') === '1' || window.location.pathname === '/admin';
+      if (params.get('navidad') !== '1' && !isAdminRoute) {
+        window.location.replace('./tematica-2.html');
+      }
+    })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon-tree.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

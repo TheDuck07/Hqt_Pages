@@ -8,20 +8,6 @@
 (() => {
   'use strict';
 
-  // Temporary maintenance lock while Temática #2 is being improved
-  (() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('preview') === '1' || params.get('admin') === '1') return;
-    const mount = () => {
-      const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;z-index:999999;background:radial-gradient(circle at top,#1f2937,#090d14 70%);color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:"Space Grotesk",system-ui,sans-serif;';
-      ov.innerHTML = '<div style="font-size:3rem;">🔧</div><h1 style="font-size:clamp(1.6rem,4vw,2.4rem);color:#ffd65a;margin:0;">CASINO EN MANTENIMIENTO</h1><p style="max-width:460px;color:#cbd5e1;margin:0;">Los juegos están desactivados temporalmente mientras mejoramos la Temática #2.</p><a href="../index.html" style="margin-top:8px;padding:12px 26px;background:#ffd65a;color:#0f172a;font-weight:800;text-decoration:none;border-radius:8px;">← VOLVER A NAVIDAD</a>';
-      document.body.appendChild(ov);
-    };
-    if (document.body) mount();
-    else document.addEventListener('DOMContentLoaded', mount);
-  })();
-
   const canvas = document.getElementById('casino-canvas');
   const ctx = canvas.getContext('2d');
   const W = 480;
@@ -321,16 +307,31 @@
     setTimeout(stepDealer, 420);
   }
 
+  function getCasinoEggBonus(netProfit) {
+    const eggCount = userProfile && Array.isArray(userProfile.found_eggs)
+      ? userProfile.found_eggs.length
+      : (() => { try { const p = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}'); return Array.isArray(p.guestEggs) ? p.guestEggs.length : 0; } catch { return 0; } })();
+    if (eggCount <= 0 || netProfit <= 0) return { bonus: 0, mult: 1, eggCount: 0 };
+    // +10% bonus on net profit per secret (capped at +25 PTS per winning hand to keep economy safe)
+    const mult = Math.round(Math.min(2.0, 1 + eggCount * 0.10) * 100) / 100;
+    const bonus = Math.min(25, Math.round(netProfit * (mult - 1)));
+    return { bonus, mult, eggCount };
+  }
+
   function collectSafeWin() {
     if ((state.phase !== 'winOffer' && state.phase !== 'slotReady') || state.pendingWin <= 0) return;
-    const payout = state.pendingWin;
+    const netProfit = Math.max(0, state.pendingWin - state.bet);
+    const buff = getCasinoEggBonus(netProfit);
+    const payout = state.pendingWin + buff.bonus;
     state.pendingWin = 0;
     state.bet = 0;
     state.mode = 'blackjack';
     state.phase = 'bet';
     adjustUserPoints(payout);
     state.duckMood = 'idle';
-    state.msg = `¡Puntos guardados! Ahora tienes ${state.chips} PTS.`;
+    state.msg = buff.bonus > 0
+      ? `¡Cobrado +${payout} PTS (incluye ⚡ +${buff.bonus} PTS buff M.P.C. ×${buff.mult.toFixed(2)})! Saldo: ${state.chips} PTS.`
+      : `¡Puntos guardados! Ahora tienes ${state.chips} PTS.`;
     playSfx('jump.mp3', 0.5);
     syncUI();
   }

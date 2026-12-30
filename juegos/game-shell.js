@@ -4,7 +4,7 @@
 'use strict';
 
 window.HQTGameShell = (() => {
-  const GAMES_MAINTENANCE_MODE = true;
+  const GAMES_MAINTENANCE_MODE = false;
   const LOCKED_GAME_PAGES = [
     'rapidos', 'isla', 'adivina', 'esquiva.html', 'encuentra',
     'hqt-kart', 'cs-melee', 'casino-pato'

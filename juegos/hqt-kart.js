@@ -1011,7 +1011,11 @@ function finishRace() {
     window.HQTGameShell.saveScore('hqt_kart', earned).then((res) => {
       if (res && res.earned > 0) {
         const ptsEl = document.getElementById('podium-pts');
-        if (ptsEl) ptsEl.textContent = `+${res.earned} PTS GUARDADOS`;
+        if (ptsEl) {
+          ptsEl.textContent = res.multiplier > 1
+            ? `+${res.earned} PTS GUARDADOS (⚡ ×${res.multiplier.toFixed(2)} M.P.C.)`
+            : `+${res.earned} PTS GUARDADOS`;
+        }
       }
     }).catch(() => {});
   }
