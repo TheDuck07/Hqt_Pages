@@ -18,7 +18,7 @@ const KART_ROSTER = [
   { id: 'winter',  name: 'Xray',           color: '#a5f3fc', maxSpd: 61, accel: 37, turn: 2.42 }
 ];
 
-const TOTAL_LAPS = 3;
+const TOTAL_LAPS = 5;
 const ROAD_HALF_WIDTH = 13.5;
 const TRACK_SAMPLES = 360;
 
@@ -641,8 +641,24 @@ function findClosestTrackIndex(pos, hintIdx = 0) {
 
 /* ================= RACERS, HAZARDS, EXPLOSIONS & PROJECTILES ================= */
 const racers = [];
-const bananas = [];
-const shells = [];
+const bombs = [];
+const rockets = [];
+const homingCats = [];
+const coneBarriers = [];
+const wreckingBalls = [];
+const crossingDucks = [];
+let lap3ObstaclesActive = false;
+let alertBannerTimer = 0;
+
+function showKartAlert(text, durationSec = 2.8, color = '#ffd65a') {
+  const el = document.getElementById('kart-event-alert');
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = color;
+  el.style.borderColor = color;
+  el.hidden = false;
+  alertBannerTimer = durationSec;
+}
 const explosionParticles = [];
 let cameraShakeTimer = 0;
 
@@ -733,32 +749,241 @@ function createKartEntity({ id, name, kartId, isPlayer, isRemote, remoteId, grid
     boostTimer: 0,
     starTimer: 0,
     spinTimer: 0,
+    offMapTimer: 0,
+    offMapVel: new THREE.Vector3(),
+    duckPenaltyTimer: 0,
+    shrinkTimer: 0,
+    catStunTimer: 0,
+    baseSpriteScale: sprite.scale.clone(),
     item: null,
     aiLane: (Math.random() - 0.5) * 9,
     aiSpeedFactor: 0.88 + Math.random() * 0.14
   };
 }
 
-function dropBanana(pos) {
-  const mesh = new THREE.Mesh(
-    new THREE.ConeGeometry(1.1, 1.9, 6),
-    new THREE.MeshLambertMaterial({ color: '#facc15' })
+function dropBomb(pos) {
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.SphereGeometry(1.15, 10, 8),
+    new THREE.MeshLambertMaterial({ color: '#111827' })
   );
-  mesh.position.set(pos.x, pos.y + 0.95, pos.z);
-  scene.add(mesh);
-  bananas.push({ mesh, pos: pos.clone(), life: 35 });
+  const cap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.35, 0.42, 0.45, 6),
+    new THREE.MeshLambertMaterial({ color: '#475569' })
+  );
+  cap.position.y = 1.1;
+  const spark = new THREE.Mesh(
+    new THREE.SphereGeometry(0.34, 6, 6),
+    new THREE.MeshBasicMaterial({ color: '#ef4444' })
+  );
+  spark.position.y = 1.5;
+  group.add(body, cap, spark);
+  group.position.set(pos.x, pos.y + 1.15, pos.z);
+  scene.add(group);
+  bombs.push({ mesh: group, spark, pos: pos.clone(), life: 35 });
 }
 
-function fireShell(owner) {
-  const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(1.2, 10, 8),
-    new THREE.MeshLambertMaterial({ color: '#22c55e' })
+function fireRocket(owner) {
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.52, 0.52, 2.5, 8),
+    new THREE.MeshLambertMaterial({ color: '#f8fafc' })
   );
+  body.rotation.x = Math.PI / 2;
+  const nose = new THREE.Mesh(
+    new THREE.ConeGeometry(0.56, 1.0, 8),
+    new THREE.MeshLambertMaterial({ color: '#ef4444' })
+  );
+  nose.rotation.x = Math.PI / 2;
+  nose.position.z = 1.7;
+  const flame = new THREE.Mesh(
+    new THREE.ConeGeometry(0.45, 1.1, 6),
+    new THREE.MeshBasicMaterial({ color: '#f97316' })
+  );
+  flame.rotation.x = -Math.PI / 2;
+  flame.position.z = -1.65;
+  group.add(body, nose, flame);
+
   const dir = new THREE.Vector3(Math.sin(owner.heading), 0, Math.cos(owner.heading));
-  const startPos = owner.pos.clone().addScaledVector(dir, 5.2);
-  mesh.position.set(startPos.x, startPos.y + 1.2, startPos.z);
-  scene.add(mesh);
-  shells.push({ mesh, pos: startPos, dir, ownerId: owner.id, speed: 95, life: 6 });
+  const startPos = owner.pos.clone().addScaledVector(dir, 5.4);
+  group.position.set(startPos.x, startPos.y + 1.4, startPos.z);
+  group.rotation.y = owner.heading;
+  scene.add(group);
+  rockets.push({ mesh: group, flame, pos: startPos, dir, ownerId: owner.id, speed: 112, life: 6 });
+}
+
+function triggerLightning(owner) {
+  const flash = document.getElementById('lightning-flash');
+  if (flash) {
+    flash.classList.add('is-on');
+    setTimeout(() => flash.classList.remove('is-on'), 120);
+  }
+  playKartSfx('aviso.mp3', 0.65);
+  playKartSfx('Explosion.mp3', 0.45);
+  racers.forEach((r) => {
+    if (r.id === owner.id) return;
+    if (r.starTimer > 0) return;
+    r.shrinkTimer = 7.0;
+    r.speed *= 0.65;
+  });
+  showKartAlert(
+    owner.isPlayer
+      ? '⚡ ¡RAYO ACTIVADO! TODOS LOS RIVALES ENCOGIDOS'
+      : `⚡ ¡${owner.name.toUpperCase()} LANZÓ UN RAYO! ERES PEQUEÑO POR 7s`,
+    3.2,
+    '#fde047'
+  );
+}
+
+function fireHomingCat(owner) {
+  // Lock onto the racer directly ahead of owner
+  const sorted = [...racers].sort((a, b) => getRaceProgress(b) - getRaceProgress(a));
+  const idx = sorted.findIndex((r) => r.id === owner.id);
+  let target = idx > 0 ? sorted[idx - 1] : sorted.find((r) => r.id !== owner.id);
+  if (!target) return;
+
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(1.4, 1.0, 1.8),
+    new THREE.MeshLambertMaterial({ color: '#f97316' })
+  );
+  const head = new THREE.Mesh(
+    new THREE.BoxGeometry(1.2, 1.05, 1.1),
+    new THREE.MeshLambertMaterial({ color: '#fb923c' })
+  );
+  head.position.set(0, 0.55, 0.9);
+  const earL = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.55, 4), new THREE.MeshLambertMaterial({ color: '#ea580c' }));
+  earL.position.set(-0.4, 1.25, 0.9);
+  const earR = earL.clone();
+  earR.position.x = 0.4;
+  group.add(body, head, earL, earR);
+
+  const dir = new THREE.Vector3(Math.sin(owner.heading), 0, Math.cos(owner.heading));
+  const startPos = owner.pos.clone().addScaledVector(dir, 4.5);
+  group.position.set(startPos.x, startPos.y + 1.4, startPos.z);
+  scene.add(group);
+  homingCats.push({ mesh: group, pos: startPos, ownerId: owner.id, targetId: target.id, speed: 92, life: 9 });
+  if (owner.isPlayer) {
+    showKartAlert(`🐱 ¡GATO LANZADO CONTRA ${target.name.toUpperCase()}!`, 2.2, '#fb923c');
+  }
+}
+
+/* ================= LAP 3+ OBSTACLES (CONES, WRECKING BALLS, CROSSING DUCKS) ================= */
+function getTrackFrameAt(idx) {
+  const i = ((idx % TRACK_SAMPLES) + TRACK_SAMPLES) % TRACK_SAMPLES;
+  const p = trackPts[i];
+  const next = trackPts[(i + 1) % TRACK_SAMPLES];
+  const tangent = next.clone().sub(p).setY(0).normalize();
+  const right = new THREE.Vector3(-tangent.z, 0, tangent.x);
+  return { pos: p, tangent, right };
+}
+
+function clearLap3Obstacles() {
+  coneBarriers.forEach((c) => scene.remove(c.mesh));
+  coneBarriers.length = 0;
+  wreckingBalls.forEach((w) => scene.remove(w.root));
+  wreckingBalls.length = 0;
+  crossingDucks.forEach((d) => scene.remove(d.mesh));
+  crossingDucks.length = 0;
+  lap3ObstaclesActive = false;
+}
+
+function spawnLap3Obstacles() {
+  if (lap3ObstaclesActive) return;
+  lap3ObstaclesActive = true;
+  showKartAlert('⚠️ ¡VUELTA 3! OBSTÁCULOS ACTIVOS: CONOS, BOLAS DE DEMOLICIÓN Y PATITOS', 4.0, '#ff6b81');
+  playKartSfx('aviso.mp3', 0.65);
+
+  // 1) Traffic Cones blocking half of the road at 3 sections
+  const coneSpots = [
+    { idx: 85, side: -1 },
+    { idx: 195, side: 1 },
+    { idx: 305, side: -1 }
+  ];
+  coneSpots.forEach(({ idx, side }) => {
+    const { pos, right } = getTrackFrameAt(idx);
+    for (let k = 0; k < 5; k++) {
+      const lateral = side * (2.2 + k * 2.3);
+      const cPos = pos.clone().addScaledVector(right, lateral);
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.25, 1.7), new THREE.MeshLambertMaterial({ color: '#ea580c' }));
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.2, 8), new THREE.MeshLambertMaterial({ color: '#f97316' }));
+      cone.position.y = 1.1;
+      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.52, 0.45, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+      stripe.position.y = 1.25;
+      g.add(base, cone, stripe);
+      g.position.set(cPos.x, cPos.y + 0.15, cPos.z);
+      scene.add(g);
+      coneBarriers.push({ mesh: g, pos: cPos, radius: 1.85 });
+    }
+  });
+
+  // 2) Giant Swinging Wrecking Balls at 2 sections
+  [135, 255].forEach((idx, bIdx) => {
+    const { pos, tangent, right } = getTrackFrameAt(idx);
+    const root = new THREE.Group();
+    root.position.copy(pos);
+    const yaw = Math.atan2(tangent.x, tangent.z);
+    root.rotation.y = yaw;
+
+    // Steel overhead gantry arch
+    const postMat = new THREE.MeshLambertMaterial({ color: '#334155' });
+    const postL = new THREE.Mesh(new THREE.BoxGeometry(1.4, 15, 1.4), postMat);
+    postL.position.set(-ROAD_HALF_WIDTH - 1.2, 7.5, 0);
+    const postR = postL.clone();
+    postR.position.x = ROAD_HALF_WIDTH + 1.2;
+    const beam = new THREE.Mesh(new THREE.BoxGeometry((ROAD_HALF_WIDTH + 1.8) * 2, 1.4, 1.6), new THREE.MeshLambertMaterial({ color: '#eab308' }));
+    beam.position.set(0, 14.8, 0);
+
+    // Pivot & swinging chain + iron ball
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 14.2, 0);
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 11.2, 6), new THREE.MeshLambertMaterial({ color: '#94a3b8' }));
+    chain.position.y = -5.6;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 10), new THREE.MeshLambertMaterial({ color: '#1e293b' }));
+    ball.position.y = -11.4;
+    const dangerBand = new THREE.Mesh(new THREE.TorusGeometry(2.62, 0.22, 6, 16), new THREE.MeshBasicMaterial({ color: '#ef4444' }));
+    dangerBand.position.y = -11.4;
+    dangerBand.rotation.x = Math.PI / 2;
+
+    pivot.add(chain, ball, dangerBand);
+    root.add(postL, postR, beam, pivot);
+    scene.add(root);
+
+    wreckingBalls.push({
+      root,
+      pivot,
+      ball,
+      basePos: pos.clone(),
+      right: right.clone(),
+      phase: bIdx * Math.PI,
+      worldPos: new THREE.Vector3()
+    });
+  });
+
+  // 3) Cute Crossing Ducklings waddling across the road at 3 sections
+  [55, 165, 280].forEach((idx, dIdx) => {
+    const { pos, right } = getTrackFrameAt(idx);
+    for (let k = 0; k < 2; k++) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.9), new THREE.MeshLambertMaterial({ color: '#facc15' }));
+      body.position.y = 0.7;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 1.1), new THREE.MeshLambertMaterial({ color: '#fde047' }));
+      head.position.set(0, 1.55, 0.55);
+      const beak = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.65), new THREE.MeshLambertMaterial({ color: '#f97316' }));
+      beak.position.set(0, 1.45, 1.2);
+      g.add(body, head, beak);
+      scene.add(g);
+      crossingDucks.push({
+        mesh: g,
+        basePos: pos.clone(),
+        right: right.clone(),
+        phase: dIdx * 2.1 + k * 0.65,
+        speed: 0.95 + dIdx * 0.12,
+        worldPos: new THREE.Vector3()
+      });
+    }
+  });
 }
 
 /* ================= INPUT STATE ================= */
@@ -868,13 +1093,19 @@ let lastSyncTime = 0;
 function clearRaceEntities() {
   racers.forEach((r) => scene.remove(r.group));
   racers.length = 0;
-  bananas.forEach((b) => scene.remove(b.mesh));
-  bananas.length = 0;
-  shells.forEach((s) => scene.remove(s.mesh));
-  shells.length = 0;
+  bombs.forEach((b) => scene.remove(b.mesh));
+  bombs.length = 0;
+  rockets.forEach((s) => scene.remove(s.mesh));
+  rockets.length = 0;
+  homingCats.forEach((c) => scene.remove(c.mesh));
+  homingCats.length = 0;
+  clearLap3Obstacles();
   explosionParticles.forEach((ep) => scene.remove(ep.mesh));
   explosionParticles.length = 0;
   cameraShakeTimer = 0;
+  alertBannerTimer = 0;
+  const alEl = document.getElementById('kart-event-alert');
+  if (alEl) alEl.hidden = true;
   itemBoxes.forEach((ib) => { ib.active = true; ib.respawn = 0; ib.mesh.visible = true; });
 }
 
@@ -964,13 +1195,18 @@ function useItem(r) {
     r.starTimer = 5.0;
     r.boostTimer = 5.0;
     if (r.isPlayer) playKartSfx('jump.mp3', 0.5);
-  } else if (item === 'banana') {
-    const back = r.pos.clone().addScaledVector(new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading)), -5.0);
-    dropBanana(back);
-    if (r.isPlayer) playKartSfx('seleccion.mp3', 0.4);
-  } else if (item === 'shell') {
-    fireShell(r);
-    if (r.isPlayer) playKartSfx('seleccion.mp3', 0.4);
+  } else if (item === 'bomb') {
+    const back = r.pos.clone().addScaledVector(new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading)), -5.2);
+    dropBomb(back);
+    if (r.isPlayer) playKartSfx('seleccion.mp3', 0.45);
+  } else if (item === 'rocket') {
+    fireRocket(r);
+    if (r.isPlayer) playKartSfx('jump.mp3', 0.5);
+  } else if (item === 'lightning') {
+    triggerLightning(r);
+  } else if (item === 'cat') {
+    fireHomingCat(r);
+    if (r.isPlayer) playKartSfx('seleccion.mp3', 0.5);
   }
 }
 
@@ -1036,6 +1272,42 @@ function updateRacerPhysics(r, dt) {
     return;
   }
 
+  if (r.shrinkTimer > 0) r.shrinkTimer = Math.max(0, r.shrinkTimer - dt);
+
+  // 1) Knocked off map by Wrecking Ball -> 3s flight + clean respawn on road center
+  if (r.offMapTimer > 0) {
+    r.offMapTimer -= dt;
+    r.pos.addScaledVector(r.offMapVel, dt);
+    r.offMapVel.y -= 26 * dt;
+    r.pose = 'crash';
+    if (r.offMapTimer <= 0) {
+      const roadPt = trackPts[r.trackIdx];
+      const nextPt = trackPts[(r.trackIdx + 1) % TRACK_SAMPLES];
+      r.pos.copy(roadPt);
+      r.heading = Math.atan2(nextPt.x - roadPt.x, nextPt.z - roadPt.z);
+      r.speed = 0;
+      r.offMapVel.set(0, 0, 0);
+      if (r.isPlayer) showKartAlert('✅ REINCORPORADO A LA PISTA', 1.6, '#4dff88');
+    }
+    return;
+  }
+
+  // 2) Duckling penalty (5s completely still)
+  if (r.duckPenaltyTimer > 0) {
+    r.duckPenaltyTimer = Math.max(0, r.duckPenaltyTimer - dt);
+    r.speed = 0;
+    r.pose = 'straight';
+    return;
+  }
+
+  // 3) Homing Cat attack stun (2s immobile)
+  if (r.catStunTimer > 0) {
+    r.catStunTimer = Math.max(0, r.catStunTimer - dt);
+    r.speed = 0;
+    r.pose = 'crash';
+    return;
+  }
+
   if (r.spinTimer > 0) {
     r.spinTimer -= dt;
     r.speed *= Math.pow(0.25, dt);
@@ -1096,7 +1368,8 @@ function updateRacerPhysics(r, dt) {
       else if (gap < -45) aiMult *= 0.88;
     }
 
-    const maxSpd = r.spec.maxSpd * boostMult * offRoadMult * aiMult;
+    const shrinkMult = r.shrinkTimer > 0 ? 0.68 : 1.0;
+    const maxSpd = r.spec.maxSpd * boostMult * offRoadMult * aiMult * shrinkMult;
     if (accelIn > 0) {
       r.speed = Math.min(maxSpd, r.speed + r.spec.accel * boostMult * dt);
     } else if (accelIn < 0) {
@@ -1130,6 +1403,9 @@ function updateRacerPhysics(r, dt) {
     if (prevIdx > TRACK_SAMPLES * 0.82 && r.trackIdx < TRACK_SAMPLES * 0.18 && r.maxCheckpoint >= 1) {
       r.lap += 1;
       r.maxCheckpoint = 0;
+      if (r.lap >= 3 && !lap3ObstaclesActive) {
+        spawnLap3Obstacles();
+      }
       if (r.lap > TOTAL_LAPS && !r.finished) {
         r.finished = true;
         r.finishTime = raceClock;
@@ -1155,7 +1431,7 @@ function updateRacerPhysics(r, dt) {
       ib.respawn = 5.0;
       ib.mesh.visible = false;
       if (!r.item) {
-        const pool = ['mushroom', 'banana', 'shell', 'star'];
+        const pool = ['mushroom', 'bomb', 'rocket', 'star', 'lightning', 'cat'];
         r.item = pool[Math.floor(Math.random() * pool.length)];
         if (r.isPlayer) playKartSfx('jump.mp3', 0.62);
       }
@@ -1205,8 +1481,8 @@ function renderMinimap() {
 
 /* ================= MAIN RENDER LOOP ================= */
 const clock = new THREE.Clock();
-const ITEM_ICONS = { mushroom: '🍄', banana: '🍌', shell: '🐢', star: '⭐' };
-const ITEM_NAMES = { mushroom: 'TURBO', banana: 'BANANA', shell: 'CAPARAZÓN', star: 'ESTRELLA' };
+const ITEM_ICONS = { mushroom: '🍄', bomb: '💣', rocket: '🚀', star: '⭐', lightning: '⚡', cat: '🐱' };
+const ITEM_NAMES = { mushroom: 'TURBO', bomb: 'BOMBA', rocket: 'COHETE', star: 'ESTRELLA', lightning: 'RAYO', cat: 'GATO' };
 
 function tick() {
   requestAnimationFrame(tick);
@@ -1223,18 +1499,27 @@ function tick() {
     }
   });
 
+  if (alertBannerTimer > 0) {
+    alertBannerTimer -= dt;
+    if (alertBannerTimer <= 0) {
+      const alEl = document.getElementById('kart-event-alert');
+      if (alEl) alEl.hidden = true;
+    }
+  }
+
   if (raceState === 'racing') {
     raceClock += dt;
     racers.forEach((r) => updateRacerPhysics(r, dt));
 
-    // Update bananas & check collisions
-    for (let i = bananas.length - 1; i >= 0; i--) {
-      const b = bananas[i];
+    // Update Bombs (replaced Banana) & check collisions
+    for (let i = bombs.length - 1; i >= 0; i--) {
+      const b = bombs[i];
       b.life -= dt;
+      if (b.spark) b.spark.scale.setScalar(0.85 + Math.sin(raceClock * 16 + i) * 0.35);
       let hit = false;
       for (const r of racers) {
-        if (r.starTimer <= 0 && r.spinTimer <= 0 && r.pos.distanceTo(b.pos) < 2.8) {
-          r.spinTimer = 1.35;
+        if (r.offMapTimer <= 0 && r.starTimer <= 0 && r.spinTimer <= 0 && r.pos.distanceTo(b.pos) < 3.1) {
+          r.spinTimer = 1.5;
           hit = true;
           spawnCrashExplosion(r.pos, r.isPlayer);
           break;
@@ -1242,20 +1527,21 @@ function tick() {
       }
       if (hit || b.life <= 0) {
         scene.remove(b.mesh);
-        bananas.splice(i, 1);
+        bombs.splice(i, 1);
       }
     }
 
-    // Update shells
-    for (let i = shells.length - 1; i >= 0; i--) {
-      const s = shells[i];
+    // Update Rockets (replaced Shell) & check collisions
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const s = rockets[i];
       s.life -= dt;
       s.pos.addScaledVector(s.dir, s.speed * dt);
-      s.mesh.position.set(s.pos.x, s.pos.y + 1.2, s.pos.z);
+      s.mesh.position.set(s.pos.x, s.pos.y + 1.4, s.pos.z);
+      if (s.flame) s.flame.scale.setScalar(0.8 + Math.random() * 0.5);
       let hit = false;
       for (const r of racers) {
-        if (r.id !== s.ownerId && r.starTimer <= 0 && r.spinTimer <= 0 && r.pos.distanceTo(s.pos) < 3.4) {
-          r.spinTimer = 1.6;
+        if (r.id !== s.ownerId && r.offMapTimer <= 0 && r.starTimer <= 0 && r.spinTimer <= 0 && r.pos.distanceTo(s.pos) < 3.5) {
+          r.spinTimer = 1.7;
           hit = true;
           spawnCrashExplosion(r.pos, r.isPlayer);
           break;
@@ -1263,7 +1549,105 @@ function tick() {
       }
       if (hit || s.life <= 0) {
         scene.remove(s.mesh);
-        shells.splice(i, 1);
+        rockets.splice(i, 1);
+      }
+    }
+
+    // Update Homing Cats (locks onto racer ahead & freezes them for 2s)
+    for (let i = homingCats.length - 1; i >= 0; i--) {
+      const c = homingCats[i];
+      c.life -= dt;
+      const target = racers.find((r) => r.id === c.targetId);
+      let hit = false;
+      if (target && target.offMapTimer <= 0) {
+        const toTarget = target.pos.clone().sub(c.pos);
+        toTarget.y = 0;
+        const dist = toTarget.length();
+        if (dist < 3.4) {
+          if (target.starTimer <= 0) {
+            target.catStunTimer = 2.0;
+            target.speed = 0;
+            spawnCrashExplosion(target.pos, target.isPlayer);
+            if (target.isPlayer) {
+              showKartAlert('🐱 ¡UN GATO TE ATACÓ! INMOVILIZADO POR 2s', 2.2, '#fb923c');
+              playKartSfx('Error.mp3', 0.6);
+            }
+          }
+          hit = true;
+        } else {
+          toTarget.normalize();
+          c.pos.addScaledVector(toTarget, c.speed * dt);
+          c.pos.y = target.pos.y + 1.3 + Math.abs(Math.sin(raceClock * 14 + i)) * 0.9;
+          c.mesh.position.copy(c.pos);
+          c.mesh.rotation.y = Math.atan2(toTarget.x, toTarget.z);
+        }
+      }
+      if (hit || c.life <= 0 || !target) {
+        scene.remove(c.mesh);
+        homingCats.splice(i, 1);
+      }
+    }
+
+    // Update Lap 3+ Obstacles (Traffic Cones, Wrecking Balls, Crossing Ducks)
+    if (lap3ObstaclesActive) {
+      // A. Traffic Cones: solid barrier pushing karts out
+      for (const cone of coneBarriers) {
+        for (const r of racers) {
+          if (r.offMapTimer > 0) continue;
+          const dx = r.pos.x - cone.pos.x;
+          const dz = r.pos.z - cone.pos.z;
+          const dist = Math.hypot(dx, dz);
+          const minDist = cone.radius + 1.4;
+          if (dist < minDist && dist > 0.001) {
+            const push = minDist - dist;
+            r.pos.x += (dx / dist) * push;
+            r.pos.z += (dz / dist) * push;
+            r.speed *= 0.45;
+            if (r.isPlayer) playKartSfx('Error.mp3', 0.3);
+          }
+        }
+      }
+
+      // B. Swinging Wrecking Balls: knocks kart off the map for 3s
+      for (const wb of wreckingBalls) {
+        const swingAngle = Math.sin(raceClock * 2.1 + wb.phase) * 0.72;
+        wb.pivot.rotation.z = swingAngle;
+        wb.ball.getWorldPosition(wb.worldPos);
+        for (const r of racers) {
+          if (r.offMapTimer > 0 || r.starTimer > 0) continue;
+          const d = Math.hypot(r.pos.x - wb.worldPos.x, r.pos.z - wb.worldPos.z);
+          if (d < 3.6 && Math.abs(r.pos.y - wb.worldPos.y) < 4.5) {
+            r.offMapTimer = 3.0;
+            const knockDir = wb.right.clone().multiplyScalar(Math.cos(raceClock * 2.1 + wb.phase) >= 0 ? 1 : -1);
+            r.offMapVel.set(knockDir.x * 36, 26, knockDir.z * 36);
+            spawnCrashExplosion(r.pos, r.isPlayer);
+            if (r.isPlayer) {
+              showKartAlert('💥 ¡BOLA DE DEMOLICIÓN! SACADO DEL MAPA (3s)', 3.0, '#ff4757');
+            }
+          }
+        }
+      }
+
+      // C. Crossing Ducklings: stepping on one freezes kart for 5s!
+      for (const duck of crossingDucks) {
+        const lat = Math.sin(raceClock * duck.speed + duck.phase) * (ROAD_HALF_WIDTH - 1.6);
+        const dirSign = Math.cos(raceClock * duck.speed + duck.phase) >= 0 ? 1 : -1;
+        duck.worldPos.copy(duck.basePos).addScaledVector(duck.right, lat);
+        duck.mesh.position.set(duck.worldPos.x, duck.worldPos.y + Math.abs(Math.sin(raceClock * 10 + duck.phase)) * 0.35, duck.worldPos.z);
+        duck.mesh.rotation.y = Math.atan2(duck.right.x * dirSign, duck.right.z * dirSign);
+
+        for (const r of racers) {
+          if (r.offMapTimer > 0 || r.starTimer > 0 || r.duckPenaltyTimer > 0) continue;
+          const d = Math.hypot(r.pos.x - duck.worldPos.x, r.pos.z - duck.worldPos.z);
+          if (d < 2.6) {
+            r.duckPenaltyTimer = 5.0;
+            r.speed = 0;
+            if (r.isPlayer) {
+              playKartSfx('Error.mp3', 0.65);
+              showKartAlert('🦆 ¡PISASTE UN PATITO! AMONESTACIÓN: 5s QUIETO', 4.8, '#facc15');
+            }
+          }
+        }
       }
     }
 
@@ -1312,8 +1696,15 @@ function tick() {
       r.sprite.material.map = tex;
       r.sprite.material.needsUpdate = true;
     }
+    if (r.baseSpriteScale) {
+      const sMult = r.shrinkTimer > 0 ? 0.52 : 1.0;
+      r.sprite.scale.set(r.baseSpriteScale.x * sMult, r.baseSpriteScale.y * sMult, 1);
+      r.sprite.position.y = r.shrinkTimer > 0 ? 1.55 : 2.9;
+    }
     if (r.starTimer > 0) {
       r.sprite.material.color.setHSL((performance.now() * 0.002) % 1, 0.85, 0.72);
+    } else if (r.duckPenaltyTimer > 0 || r.catStunTimer > 0) {
+      r.sprite.material.color.setHex(Math.floor(performance.now() / 120) % 2 ? 0xff7b7b : 0xffffff);
     } else {
       r.sprite.material.color.setHex(0xffffff);
     }
